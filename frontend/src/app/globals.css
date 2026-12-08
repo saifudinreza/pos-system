@@ -98,6 +98,13 @@ body {
   [class~="border-2"],
   [class~="border-3"],
   [class~="border-4"] { border-radius: var(--radius); }
+
+  /* Tema gelap: kolom isian tanpa class bg-* memakai warna latar (terlihat "masuk" ke kartu),
+     bukan abu-abu bawaan browser. Class bg-* tetap menang. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select {
+    background-color: var(--bg);
+    color: var(--text);
+  }
 }
 
 h1, h2, h3, h4, h5, h6,
