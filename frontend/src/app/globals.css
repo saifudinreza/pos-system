@@ -1329,6 +1329,17 @@ select:focus-visible {
   --cream:   rgb(var(--cream-rgb));
   --gray:    rgb(var(--gray-rgb));
   --shadow:  #0F2A24;          /* bayangan offset hijau tua, khas neobrutalism di latar terang */
+  /* Warna semantik versi gelap: versi tema gelap (#4ADE80 dst.) terlalu pucat di kartu putih */
+  --success-rgb: 5 150 105;    /* #059669 */
+  --danger-rgb:  220 38 38;    /* #DC2626 */
+  --warning-rgb: 217 119 6;    /* #D97706 */
+  --info-rgb:    37 99 235;    /* #2563EB */
+  --accent-rgb:  124 58 237;   /* #7C3AED */
+  --success: rgb(var(--success-rgb));
+  --danger:  rgb(var(--danger-rgb));
+  --warning: rgb(var(--warning-rgb));
+  --info:    rgb(var(--info-rgb));
+  --accent:  rgb(var(--accent-rgb));
   --background: var(--bg);
   --foreground: var(--text);
   color: var(--text);

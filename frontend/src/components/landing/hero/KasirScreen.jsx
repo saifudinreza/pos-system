@@ -1,7 +1,7 @@
 // ============================================================
 // KasirScreen.jsx, isi layar utama mesin POS di hero
 //
-// Tiruan halaman /kasir (Mode Kasir): navbar hitam, bar shift, grid
+// Tiruan halaman /kasir (Mode Kasir, tema terang sage .theme-kasir): navbar gelap, bar shift, grid
 // produk, dan panel keranjang. Isinya digerakkan `step` dari
 // demoFlow.js: produk yang diklik disorot, keranjang bertambah,
 // tombol bayar tertekan, lalu cap LUNAS.
@@ -40,13 +40,14 @@ const BowlIcon = () => (
   </svg>
 );
 
-const hardShadow = { boxShadow: "0.15em 0.15em 0 var(--ink)" };
+const hardShadow = { boxShadow: "0.15em 0.15em 0 var(--shadow)" };
 
 export default function KasirScreen({ step = FINAL_STEP }) {
   const cart = cartAt(step);
 
   return (
-    <div aria-hidden="true" className="h-full flex flex-col bg-brand-cream text-brand-black font-grotesk text-[length:1.45cqw] leading-normal select-none">
+    // theme-kasir: palet terang sage yang sama dengan halaman /kasir asli (lihat akhir globals.css)
+    <div aria-hidden="true" className="theme-kasir h-full flex flex-col bg-brand-cream text-brand-black font-grotesk text-[length:1.45cqw] leading-normal select-none">
       {/* Navbar kasir */}
       <div className="h-[3.6em] shrink-0 bg-brand-black text-white flex items-center justify-between px-[1.3em]">
         <div className="flex items-center gap-[0.8em]">
@@ -104,7 +105,7 @@ export default function KasirScreen({ step = FINAL_STEP }) {
                   className={`relative border-[0.15em] border-brand-black rounded-[0.8em] overflow-hidden transition-[transform,background-color] duration-200 ${
                     out ? "opacity-40 bg-white" : active ? "bg-brand-yellow -translate-x-[0.12em] -translate-y-[0.12em]" : "bg-white"
                   }`}
-                  style={{ boxShadow: out ? "none" : active ? "0.34em 0.34em 0 var(--ink)" : "0.22em 0.22em 0 var(--ink)" }}
+                  style={{ boxShadow: out ? "none" : active ? "0.34em 0.34em 0 var(--shadow)" : "0.22em 0.22em 0 var(--shadow)" }}
                 >
                   <div className="relative aspect-[4/3] bg-brand-cream flex items-center justify-center text-brand-black">
                     {p.drink ? <CupIcon /> : <BowlIcon />}
@@ -178,7 +179,7 @@ export default function KasirScreen({ step = FINAL_STEP }) {
               <span className="flex-1 text-center bg-white border-[0.15em] border-brand-black py-[0.7em] text-[0.75em] font-bold" style={hardShadow}>TUNAI</span>
               <span
                 className={`flex-1 text-center bg-brand-yellow border-[0.15em] border-brand-black py-[0.7em] text-[0.75em] font-bold transition-[transform,box-shadow] duration-150 ${cart.paid ? "translate-x-[0.22em] translate-y-[0.22em]" : ""}`}
-                style={{ boxShadow: cart.paid ? "none" : "0.22em 0.22em 0 var(--ink)" }}
+                style={{ boxShadow: cart.paid ? "none" : "0.22em 0.22em 0 var(--shadow)" }}
               >
                 QRIS
               </span>
@@ -188,7 +189,7 @@ export default function KasirScreen({ step = FINAL_STEP }) {
           {/* Cap LUNAS setelah pembayaran */}
           {cart.paid && (
             <div className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2">
-              <div className="hero-stamp border-[0.25em] border-success bg-white/90 px-[1em] py-[0.25em] text-success font-black text-[1.6em] tracking-[0.12em]" style={{ boxShadow: "0.2em 0.2em 0 var(--ink)" }}>
+              <div className="hero-stamp border-[0.25em] border-success bg-white/90 px-[1em] py-[0.25em] text-success font-black text-[1.6em] tracking-[0.12em]" style={{ boxShadow: "0.2em 0.2em 0 var(--shadow)" }}>
                 LUNAS
               </div>
             </div>

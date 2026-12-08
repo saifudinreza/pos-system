@@ -24,7 +24,7 @@ const TODAY_X = 210;
 const DATES = ["27/09", "28/09", "29/09", "30/09", "01/10", "02/10", "03/10"];
 
 const card = "border-[0.15em] border-brand-black rounded-[0.3em]";
-const cardShadow = { boxShadow: "0.22em 0.22em 0 var(--ink)" };
+const cardShadow = { boxShadow: "0.22em 0.22em 0 var(--shadow)" };
 
 export default function LaporanScreen({ step = FINAL_STEP }) {
   const r = reportAt(step);
