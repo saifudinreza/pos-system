@@ -1345,3 +1345,10 @@ select:focus-visible {
   color: var(--text);
 }
 
+
+/* .theme-kasir menggelapkan info & accent, jadi teks di atasnya harus putih (5,2:1 dan 5,7:1),
+   bukan --ink seperti di tema gelap. success/warning tetap teks gelap. */
+.theme-kasir .bg-info,
+.theme-kasir .bg-accent {
+  color: #fff;
+}
