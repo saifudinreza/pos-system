@@ -42,7 +42,7 @@ export default function CTASection() {
           {/* Dekorasi latar, titik-titik kecil ala neobrutalist */}
           <div className="absolute inset-0 opacity-5 rounded-md"
             style={{
-              backgroundImage: "radial-gradient(circle, #FFE500 1px, transparent 1px)",
+              backgroundImage: "radial-gradient(circle, #D8C28A 1px, transparent 1px)",
               backgroundSize: "24px 24px",
             }}
           />

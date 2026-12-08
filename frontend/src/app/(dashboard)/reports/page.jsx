@@ -56,7 +56,7 @@ const PRESETS = [
 const ChartTooltip = ({ active, payload, label, currency }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border-2 border-brand-black px-3 py-2" style={{ boxShadow: "3px 3px 0 var(--ink)" }}>
+    <div className="bg-white border-2 border-brand-black px-3 py-2" style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
       <p className="text-xs font-black mb-1">{label}</p>
       <p className="text-sm font-black font-mono">
         {currency ? formatCurrency(payload[0]?.value ?? 0) : `${payload[0]?.value ?? 0} item`}
@@ -225,7 +225,7 @@ export default function ReportsPage() {
   if (denied) return (
     <div className="flex flex-col items-center justify-center py-24 gap-4 page-fade">
       <div className="w-20 h-20 bg-red-100 border-2 border-brand-black flex items-center justify-center"
-        style={{ boxShadow: "4px 4px 0 var(--ink)" }}>
+        style={{ boxShadow: "4px 4px 0 var(--shadow)" }}>
         <span className="text-4xl"></span>
       </div>
       <h2 className="text-2xl font-black font-grotesk">Akses Ditolak</h2>
@@ -295,7 +295,7 @@ export default function ReportsPage() {
                 onClick={() => setPreset(p.id)}
                 className={`px-3 py-1.5 text-sm font-bold border-2 border-brand-black transition-colors
                   ${preset === p.id ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
-                style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
               >
                 {p.label}
               </button>
@@ -309,7 +309,7 @@ export default function ReportsPage() {
                 onChange={(e) => setFilterYear(e.target.value)}
                 min="2020" max="2099"
                 className="w-24 px-3 py-1.5 text-sm font-mono border-2 border-brand-black outline-none"
-                style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
               />
             )}
           </div>
@@ -317,15 +317,15 @@ export default function ReportsPage() {
           {/* Custom date range */}
           {preset === "custom" && (
             <div className="flex items-center gap-3 flex-wrap p-3 bg-brand-cream border-2 border-brand-black"
-              style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
+              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
               <Calendar size={16} className="text-brand-black/50 shrink-0" />
               <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)}
                 className="px-3 py-1.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow bg-white"
-                style={{ boxShadow: "1px 1px 0 var(--ink)" }} />
+                style={{ boxShadow: "1px 1px 0 var(--shadow)" }} />
               <span className="font-bold text-brand-black/50">s/d</span>
               <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)}
                 className="px-3 py-1.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow bg-white"
-                style={{ boxShadow: "1px 1px 0 var(--ink)" }} />
+                style={{ boxShadow: "1px 1px 0 var(--shadow)" }} />
               <NeoButton size="sm" variant="primary" onClick={fetchSales}>Tampilkan</NeoButton>
             </div>
           )}
@@ -398,11 +398,11 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={250}>
                   <LineChart data={chartData} margin={{ top: 5, right: 15, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#0A0A0A" strokeOpacity={0.06} />
+                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#0A0A0A", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
                       tickLine={false}
                     />
                     <YAxis
@@ -415,10 +415,10 @@ export default function ReportsPage() {
                     <Line
                       type="monotone"
                       dataKey="total_revenue"
-                      stroke="#FFE500"
+                      stroke="#D8C28A"
                       strokeWidth={3}
-                      dot={{ r: 4, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
+                      dot={{ r: 4, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -435,21 +435,21 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={topBarData} margin={{ top: 5, right: 15, left: 0, bottom: 50 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#0A0A0A" strokeOpacity={0.06} vertical={false} />
+                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} vertical={false} />
                     <XAxis
                       dataKey="name"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#0A0A0A", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
                       tickLine={false}
                       angle={-35}
                       textAnchor="end"
                       interval={0}
                     />
                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#FFE500", fillOpacity: 0.15 }} />
-                    <Bar dataKey="qty" stroke="#0A0A0A" strokeWidth={2}>
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#D8C28A", fillOpacity: 0.15 }} />
+                    <Bar dataKey="qty" stroke="#081E19" strokeWidth={2}>
                       {topBarData.map((_, i) => (
-                        <Cell key={i} fill={i % 2 === 0 ? "#FFE500" : "#0A0A0A"} />
+                        <Cell key={i} fill={i % 2 === 0 ? "#D8C28A" : "#8FA39B"} />
                       ))}
                     </Bar>
                   </BarChart>

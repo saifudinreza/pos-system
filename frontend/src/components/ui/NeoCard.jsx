@@ -2,7 +2,7 @@
 // Analogi: seperti kartu pos, berbatas tebal, bayangan tegas, bersih
 // React.memo: kartu dipakai di banyak komponen, memo cegah re-render sia-sia
 //
-// Sudut sengaja TEGAS (tanpa radius) agar sama dengan landing page dan layar kasir.
+// Sudut membulat (soft brutalism): md = rounded-neo-lg (14px), lg = rounded-neo-xl (20px).
 
 import { memo } from "react";
 
@@ -15,9 +15,9 @@ const VARIANTS = {
 
 // Ukuran: md = kartu dashboard (border 2px, shadow 4px), lg = kartu landing (border 3px, shadow 6px)
 // Bayangan terpisah per warna; kartu gelap memakai bayangan kuning agar tidak hilang di latar gelap.
-const BORDER = { md: "border-2", lg: "border-3" };
+const BORDER = { md: "border-2 rounded-neo-lg", lg: "border-3 rounded-neo-xl" };
 const SHADOW = {
-  ink:    { md: "shadow-[4px_4px_0_var(--ink)]",    lg: "shadow-[6px_6px_0_var(--ink)]" },
+  ink:    { md: "shadow-[4px_4px_0_var(--shadow)]",    lg: "shadow-[6px_6px_0_var(--shadow)]" },
   yellow: { md: "shadow-[4px_4px_0_var(--yellow)]", lg: "shadow-[6px_6px_0_var(--yellow)]" },
 };
 

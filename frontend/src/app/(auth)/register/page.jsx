@@ -51,7 +51,7 @@ const Field = ({ name, label, type = "text", placeholder, value, onChange, error
           className={`w-full px-3 py-2.5 text-sm border-2 outline-none transition-colors rounded-md [&::-ms-reveal]:hidden
             ${isPassword ? "pr-10" : ""}
             ${error ? "border-red-500" : "border-brand-black focus:border-brand-yellow"}`}
-          style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
         />
         {isPassword && (
           <button
@@ -217,12 +217,12 @@ function RegisterForm() {
           <span className="font-black text-3xl font-grotesk">KasirAI</span>
         </div>
 
-        <div className="bg-white border-3 border-brand-black p-8 rounded-md" style={{ boxShadow: "6px 6px 0 var(--ink)" }}>
+        <div className="bg-white border-3 border-brand-black p-8 rounded-md" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
           <h1 className="font-black text-2xl font-grotesk mb-1">Daftar Akun</h1>
           <div className="flex items-center gap-2 mb-6">
             <p className="text-sm text-brand-black/50 font-medium">Paket dipilih:</p>
             <span className={`text-xs font-black px-2 py-0.5 border-2 border-brand-black rounded ${plan === "pro" ? "bg-brand-yellow" : "bg-white"}`}
-              style={{ boxShadow: "1px 1px 0 var(--ink)" }}>
+              style={{ boxShadow: "1px 1px 0 var(--shadow)" }}>
               {planLabel}
             </span>
           </div>
@@ -250,7 +250,7 @@ function RegisterForm() {
                     : tenantStatus === "join" ? "border-blue-400"
                     : tenantStatus === "new"  ? "border-green-400"
                     : "border-brand-black focus:border-brand-yellow"}`}
-                style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
               />
               {errors.store_name && <p className="text-xs text-red-500 font-semibold">{errors.store_name}</p>}
               <TenantStatus status={tenantStatus} tenantInfo={tenantInfo} />
@@ -268,8 +268,8 @@ function RegisterForm() {
 
             <button
               type="submit" disabled={isLoading || tenantStatus === "checking"}
-              className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors rounded-md"
-              style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+              className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors rounded-md"
+              style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
             >
               {isLoading ? "Mendaftar..." : tenantStatus === "join" ? "Bergabung ke Toko →" : "Buat Toko & Daftar →"}
             </button>

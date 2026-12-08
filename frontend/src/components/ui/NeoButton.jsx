@@ -16,7 +16,7 @@ const VARIANTS = {
   primary:      "bg-brand-yellow text-brand-black border-brand-black hover:bg-brand-yellow/80",
   secondary:    "bg-white text-brand-black border-brand-black hover:bg-brand-yellow/40",
   dark:         "bg-brand-black text-white border-brand-black hover:bg-brand-black/85",
-  cta:          "bg-brand-black text-white border-brand-black hover:bg-brand-black/90",
+  cta:          "bg-brand-yellow text-brand-black border-brand-black hover:bg-brand-yellow/90", // tema gelap: aksi utama = aksen emas
   inverse:      "bg-brand-yellow text-brand-black border-brand-yellow hover:bg-brand-yellow/90",
   outlineLight: "bg-transparent text-white border-white/60 hover:border-white hover:bg-white/10",
   danger:       "bg-danger text-white border-brand-black hover:bg-danger/90",
@@ -25,24 +25,19 @@ const VARIANTS = {
 
 // Warna bayangan per varian (key ke SHADOWS)
 const SHADOW_COLOR = {
+  // Tema gelap: semua tombol memakai bayangan gelap yang sama (--shadow), bukan emas.
   primary: "ink", secondary: "ink", dark: "ink", danger: "ink",
-  cta: "yellow", inverse: "yellow",
+  cta: "ink", inverse: "ink",
   outlineLight: "none", ghost: "none",
 };
 
 // Daftar LITERAL supaya Tailwind JIT mengenali semua class (jangan disusun dinamis)
 const SHADOWS = {
   ink: {
-    sm: "shadow-[2px_2px_0_var(--ink)]",
-    md: "shadow-[3px_3px_0_var(--ink)]",
-    lg: "shadow-[4px_4px_0_var(--ink)]",
-    xl: "shadow-[5px_5px_0_var(--ink)]",
-  },
-  yellow: {
-    sm: "shadow-[2px_2px_0_var(--yellow)]",
-    md: "shadow-[3px_3px_0_var(--yellow)]",
-    lg: "shadow-[4px_4px_0_var(--yellow)]",
-    xl: "shadow-[5px_5px_0_var(--yellow)]",
+    sm: "shadow-[2px_2px_0_var(--shadow)]",
+    md: "shadow-[3px_3px_0_var(--shadow)]",
+    lg: "shadow-[4px_4px_0_var(--shadow)]",
+    xl: "shadow-[5px_5px_0_var(--shadow)]",
   },
   none: { sm: "", md: "", lg: "", xl: "" },
 };
@@ -64,7 +59,7 @@ export function neoButtonClass({ variant = "primary", size = "md", disabled = fa
   const s = SIZES[size] ? size : "md";
   const shadow = SHADOWS[SHADOW_COLOR[v]][s];
   return [
-    "inline-flex items-center justify-center gap-2 font-bold border-2 select-none",
+    "inline-flex items-center justify-center gap-2 font-bold border-2 rounded-neo select-none",
     "transition-all duration-100",
     "focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-black",
     VARIANTS[v],

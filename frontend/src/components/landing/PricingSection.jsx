@@ -100,7 +100,7 @@ function ComparisonTable() {
       <div className="overflow-x-auto">
         <table
           className="w-full min-w-[640px] bg-white border-3 border-brand-black text-sm"
-          style={{ boxShadow: "4px 4px 0 var(--ink)" }}
+          style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
         >
           <thead>
             <tr className="bg-brand-black text-white text-left">
@@ -150,8 +150,8 @@ const PricingCard = ({ plan, billing }) => {
       `}
       style={{
         boxShadow: plan.highlighted
-          ? "6px 6px 0 var(--ink)"
-          : "4px 4px 0 var(--ink)",
+          ? "6px 6px 0 var(--shadow)"
+          : "4px 4px 0 var(--shadow)",
       }}
     >
       {/* Badge "Paling Populer", hanya di plan yang highlighted */}
@@ -217,7 +217,7 @@ const PricingCard = ({ plan, billing }) => {
       <ul className="space-y-2.5 flex-1">
         {plan.features.map((f) => (
           <li key={f} className="flex items-start gap-2 text-sm font-medium text-brand-black">
-            <span aria-hidden="true" className="shrink-0 font-black text-green-700">✓</span> {f}
+            <span aria-hidden="true" className={`shrink-0 font-black ${plan.highlighted ? "text-brand-deep" : "text-green-700"}`}>✓</span> {f}
           </li>
         ))}
         {/* Fitur yang tidak tersedia */}
@@ -256,7 +256,7 @@ export default function PricingSection() {
         <Reveal className="text-center mb-12">
           <div
             className="inline-block bg-brand-yellow border-2 border-brand-black px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-4 rounded-md"
-            style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
           >
              HARGA
           </div>
@@ -273,7 +273,7 @@ export default function PricingSection() {
               Analogi: seperti tombol pilih ukuran baju, pilih salah satu */}
           <div
             className="inline-flex mt-6 border-2 border-brand-black overflow-hidden rounded-md"
-            style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+            style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
           >
             <button
               onClick={() => setBilling("monthly")}

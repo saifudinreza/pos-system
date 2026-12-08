@@ -95,7 +95,7 @@ export default function UpgradeModal() {
     >
       <div
         className="w-full max-w-md bg-white border-3 border-brand-black p-6"
-        style={{ boxShadow: "8px 8px 0 var(--ink)" }}
+        style={{ boxShadow: "8px 8px 0 var(--shadow)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-4">

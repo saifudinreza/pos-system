@@ -3,7 +3,7 @@
 //
 // Next.js file convention: menghasilkan /manifest.webmanifest
 // yang dipakai browser saat user "Add to Home Screen".
-// Warna mengikuti brand: cream (#FFFBEB) + yellow (#FFE500).
+// Warna mengikuti brand: latar hijau tua (#0F2A24) + aksen emas (#D8C28A).
 //
 //  Icon di sini (web-app-manifest-*.png) juga harus masuk
 // exclusion matcher middleware.js, sudah ada di daftar.
@@ -17,8 +17,8 @@ export default function manifest() {
       "Kasir POS + AI Assistant untuk kelola penjualan, stok, dan laporan bisnis.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFFBEB",
-    theme_color: "#FFE500",
+    background_color: "#0F2A24",
+    theme_color: "#0F2A24",
     icons: [
       {
         src: "/web-app-manifest-192x192.png",

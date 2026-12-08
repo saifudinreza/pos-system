@@ -28,7 +28,7 @@ const RESEND_SECONDS = 60; // sama dengan jeda kirim ulang di backend
 const inputClass =
   "w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow";
 const primaryBtn =
-  "w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors";
+  "w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors";
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState("email"); // email | verify | done
@@ -115,7 +115,7 @@ export default function ForgotPasswordPage() {
           <span className="font-black text-3xl font-grotesk">KasirAI</span>
         </div>
 
-        <div className="bg-white border-3 border-brand-black p-8" style={{ boxShadow: "6px 6px 0 var(--ink)" }}>
+        <div className="bg-white border-3 border-brand-black p-8" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
           {step === "done" && (
             <>
               <h1 className="font-black text-2xl font-grotesk mb-3">Password Berhasil Diganti</h1>
@@ -125,8 +125,8 @@ export default function ForgotPasswordPage() {
               </p>
               <Link
                 href="/login"
-                className="block w-full text-center py-3 bg-brand-yellow border-2 border-brand-black font-black text-base hover:bg-yellow-300 transition-colors"
-                style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+                className="block w-full text-center py-3 bg-brand-yellow border-2 border-brand-black font-black text-base hover:bg-brand-yellow/80 transition-colors"
+                style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
               >
                 Masuk Sekarang →
               </Link>
@@ -155,11 +155,11 @@ export default function ForgotPasswordPage() {
                     value={email} onChange={(e) => setEmail(e.target.value)}
                     placeholder="nama@email.com"
                     className={inputClass}
-                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                 </div>
 
-                <button type="submit" disabled={busy} className={primaryBtn} style={{ boxShadow: "3px 3px 0 var(--ink)" }}>
+                <button type="submit" disabled={busy} className={primaryBtn} style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
                   {busy ? "Mengirim kode..." : "Kirim Kode →"}
                 </button>
               </form>
@@ -199,7 +199,7 @@ export default function ForgotPasswordPage() {
                     value={form.otp} onChange={handleChange}
                     placeholder="123456"
                     className={`${inputClass} text-center text-2xl font-black tracking-[0.5em] font-mono`}
-                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                 </div>
 
@@ -210,7 +210,7 @@ export default function ForgotPasswordPage() {
                     value={form.password} onChange={handleChange}
                     placeholder="min. 8 karakter"
                     className={inputClass}
-                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                 </div>
 
@@ -221,11 +221,11 @@ export default function ForgotPasswordPage() {
                     value={form.password_confirmation} onChange={handleChange}
                     placeholder="ulangi password baru"
                     className={inputClass}
-                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                 </div>
 
-                <button type="submit" disabled={busy} className={primaryBtn} style={{ boxShadow: "3px 3px 0 var(--ink)" }}>
+                <button type="submit" disabled={busy} className={primaryBtn} style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
                   {busy ? "Menyimpan..." : "Ganti Password →"}
                 </button>
               </form>

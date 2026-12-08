@@ -5,22 +5,43 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark; /* scrollbar, dropdown <select>, date picker native ikut gelap */
   /* ===== TOKEN WARNA (SUMBER TUNGGAL) =====
      Triplet RGB dibaca tailwind.config.js (rgb(var(--x-rgb) / <alpha-value>)),
      jadi class seperti bg-brand-black/50 tetap bekerja. Versi penuh (--ink dst)
-     dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--ink)".
+     dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--shadow)".
      Ubah warna HANYA di sini. Aturan pemakaian: lihat frontend/DESIGN_SYSTEM.md */
-  --ink-rgb:     10 10 10;     /* teks, border, shadow */
-  --yellow-rgb:  255 229 0;    /* identitas brand: CTA utama & penanda aktif */
-  --cream-rgb:   255 251 235;  /* latar utama */
-  --gray-rgb:    245 245 240;  /* latar section alternatif */
-  --success-rgb: 0 194 124;    /* berhasil / lunas / aman */
-  --danger-rgb:  255 59 59;    /* error / bahaya / hapus */
-  --warning-rgb: 255 159 28;   /* peringatan / stok menipis */
-  --info-rgb:    0 102 255;    /* informasi netral */
-  --accent-rgb:  139 92 246;   /* aksen sekunder (dekorasi, grafik) */
+  /* TEMA GELAP "hutan & emas". Komposisi: 60% latar · 30% permukaan · 10% aksen.
+     Nama token lama dipertahankan agar ratusan class tidak perlu diganti:
+       brand-cream  = latar halaman (60%)      bg-white   = permukaan (30%)
+       brand-yellow = aksen emas (10%)         text-white = teks
+       text-brand-black   = teks (krem)        border-brand-black = garis (sage)
+       bg-brand-black     = latar paling gelap (header tabel, tombol cta)
+       --ink (shadow/style inline) = hijau sangat gelap, juga warna teks DI ATAS aksen */
+  --bg-rgb:      15 42 36;     /* #0F2A24 latar halaman, 60% */
+  --surface-rgb: 23 59 50;     /* #173B32 permukaan: kartu, input, sidebar, 30% */
+  --text-rgb:    242 238 227;  /* #F2EEE3 teks utama */
+  --muted-rgb:   143 163 155;  /* #8FA39B teks redup & garis border */
+  --ink-rgb:     8 30 25;      /* #081E19 bayangan offset, latar terdalam, teks di atas aksen */
+  /* --yellow = WARNA AKSEN BRAND (emas #D8C28A, 10%). Nama "yellow" dipertahankan; kode baru: brand-primary. */
+  --yellow-rgb:  216 194 138;  /* aksen: CTA utama & penanda aktif */
+  --cream-rgb:   15 42 36;     /* = --bg-rgb (alias lama "latar utama") */
+  --gray-rgb:    23 59 50;     /* = --surface-rgb (alias lama "latar section alternatif") */
+  --success-rgb: 74 222 128;   /* berhasil / lunas / aman (terang agar kontras di latar gelap) */
+  --danger-rgb:  239 68 68;    /* error / bahaya / hapus (teks krem di atasnya tetap terbaca) */
+  --warning-rgb: 251 146 60;   /* peringatan / stok menipis */
+  --info-rgb:    96 165 250;   /* informasi netral */
+  --accent-rgb:  167 139 250;  /* aksen sekunder (dekorasi, grafik) */
 
+  --bg:      rgb(var(--bg-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --text:    rgb(var(--text-rgb));
+  --muted:   rgb(var(--muted-rgb));
+  --line:    rgb(var(--muted-rgb) / 0.55); /* border default */
   --ink:     rgb(var(--ink-rgb));
+  /* Bayangan offset (tombol, kartu). Lebih gelap dari --ink supaya "timbul"-nya
+     tetap terlihat di latar #0F2A24 maupun permukaan #173B32. */
+  --shadow:  #030C0A;
   --yellow:  rgb(var(--yellow-rgb));
   --cream:   rgb(var(--cream-rgb));
   --gray:    rgb(var(--gray-rgb));
@@ -29,6 +50,14 @@
   --warning: rgb(var(--warning-rgb));
   --info:    rgb(var(--info-rgb));
   --accent:  rgb(var(--accent-rgb));
+
+  /* ===== TOKEN RADIUS ("soft brutalism") =====
+     Border tebal + bayangan offset tetap, sudut dibulatkan. Tailwind: rounded-neo-sm/neo/neo-lg/neo-xl.
+     sm: badge, chip, checkbox · base: tombol, input, kotak kecil · lg: kartu, tabel, modal · xl: kartu landing */
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 
   /* Material perangkat ilustrasi hero (bingkai HP/tablet/mesin POS).
      Bukan warna brand, jangan dipakai untuk UI aplikasi. */
@@ -41,7 +70,7 @@
 
   /* Alias lama (jangan dihapus, masih dipakai) */
   --background:   var(--cream);
-  --foreground:   var(--ink);
+  --foreground:   var(--text);
   --brand-yellow: var(--yellow);
   --brand-black:  var(--ink);
   --brand-cream:  var(--cream);
@@ -62,6 +91,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Radius bawaan untuk SEMUA elemen ber-border (kartu, tombol, input, chip, kotak ikon).
+   Ditaruh di layer base, jadi class rounded-* (layer utilities) selalu menang:
+   pakai rounded-none kalau sebuah elemen memang harus bersudut tegas,
+   atau rounded-neo-lg / rounded-full untuk ukuran lain. Border satu sisi
+   (border-b-2, border-r-2: navbar, sidebar, pemisah) sengaja tidak ikut. */
+@layer base {
+  [class~="border"]   { border-radius: var(--radius-sm); }
+  [class~="border-2"],
+  [class~="border-3"],
+  [class~="border-4"] { border-radius: var(--radius); }
+
+  /* Tema gelap: kolom isian tanpa class bg-* memakai warna latar (terlihat "masuk" ke kartu),
+     bukan abu-abu bawaan browser. Class bg-* tetap menang. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+}
+
 h1, h2, h3, h4, h5, h6,
 .font-grotesk {
   font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -78,11 +126,11 @@ h1, h2, h3, h4, h5, h6,
   }
   .neo-hover:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0px var(--ink);
+    box-shadow: 6px 6px 0px var(--shadow);
   }
   .neo-hover:active {
     transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px var(--ink);
+    box-shadow: 0px 0px 0px var(--shadow);
   }
 
   /* btn-shine: kilau menyapu saat hover (untuk CTA) */
@@ -108,29 +156,31 @@ h1, h2, h3, h4, h5, h6,
 
   /* neo-card */
   .neo-card {
-    border: 2px solid var(--ink);
-    box-shadow: 4px 4px 0px var(--ink);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: 4px 4px 0px var(--shadow);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
-    background: white;
+    background: var(--surface);
   }
   .neo-card:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0px var(--ink);
+    box-shadow: 5px 5px 0px var(--shadow);
   }
 
   /* neo-btn */
   .neo-btn {
-    border: 2px solid var(--ink);
-    box-shadow: 3px 3px 0px var(--ink);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 3px 3px 0px var(--shadow);
     transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
   .neo-btn:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0px var(--ink);
+    box-shadow: 4px 4px 0px var(--shadow);
   }
   .neo-btn:active {
     transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0px var(--ink);
+    box-shadow: 1px 1px 0px var(--shadow);
   }
 
   /* text-balance */
@@ -139,7 +189,7 @@ h1, h2, h3, h4, h5, h6,
   /* scrollbar */
   .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
   .scrollbar-thin::-webkit-scrollbar-track { background: var(--gray); }
-  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--ink); }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 4px; }
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
 
@@ -550,7 +600,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-radius: 12px;
   padding: 6px 14px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -599,7 +649,7 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 12px;
   overflow: hidden;
   background: var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
   animation: turtleBounce 0.6s ease-in-out infinite;
 }
 .turtle-video {
@@ -703,7 +753,7 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 
     0 25px 45px -10px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.12) inset,
-    8px 12px 0px var(--ink);
+    8px 12px 0px var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -813,7 +863,7 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 
     0 25px 45px -10px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.1) inset,
-    10px 14px 0px var(--ink);
+    10px 14px 0px var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -860,7 +910,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-top: none;
   transform: perspective(300px) rotateX(15deg);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .ipad-stand-base {
   width: 220px;
@@ -869,7 +919,7 @@ h1, h2, h3, h4, h5, h6,
   background: linear-gradient(to bottom, #e4e4e7, #a1a1aa);
   border: 2.5px solid var(--ink);
   border-radius: 8px;
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
 }
 
 /* ------------------------------------------------------------
@@ -890,7 +940,7 @@ h1, h2, h3, h4, h5, h6,
   border: 3px solid var(--ink);
   border-radius: 10px;
   padding: 10px;
-  box-shadow: 10px 12px 0 var(--ink);
+  box-shadow: 10px 12px 0 var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -920,7 +970,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2px solid var(--ink);
   border-radius: 4px;
   padding: 4px 8px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   color: #00ff88;
@@ -950,7 +1000,7 @@ h1, h2, h3, h4, h5, h6,
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .pos-drawer-slot {
   width: 60px;
@@ -974,7 +1024,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-radius: 6px;
   padding: 8px 6px;
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1079,14 +1129,17 @@ h1, h2, h3, h4, h5, h6,
    ============================================================ */
 /* Recharts custom styles */
 .recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
 }
 
 .recharts-tooltip-wrapper .recharts-default-tooltip {
-  border: 2px solid var(--ink) !important;
-  border-radius: 0 !important;
-  box-shadow: 3px 3px 0 var(--ink) !important;
+  border: 2px solid var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--text);
+  border-radius: var(--radius) !important;
+  box-shadow: 3px 3px 0 var(--shadow) !important;
 }
 
 /* Custom checkbox */
@@ -1095,8 +1148,9 @@ input[type="checkbox"] {
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--ink);
-  background: white;
+  border: 2px solid var(--muted);
+  border-radius: 4px;
+  background: var(--surface);
   cursor: pointer;
   position: relative;
   flex-shrink: 0;
@@ -1202,18 +1256,41 @@ input[type="checkbox"]:checked::after {
    focus-visible:outline-* tetap menang karena spesifisitasnya lebih
    tinggi. Input memakai border kuning saat fokus, yang di atas putih
    hampir tak terlihat, jadi diberi garis luar hitam. Di latar gelap
-   garis luarnya kuning.
+   garis luarnya kuning. TEMA GELAP: garis luar memakai aksen emas.
    ============================================================ */
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--yellow);
   outline-offset: 1px;
 }
 .bg-brand-black :focus-visible {
   outline-color: var(--yellow);
 }
+
+/* ============================================================
+   TEMA GELAP: teks di atas latar AKSEN TERANG (emas, oranye, hijau sukses, biru info).
+   Class lama menulis "bg-brand-yellow text-brand-black" (dulu hitam di kuning);
+   sekarang text-brand-black = krem, jadi di atas emas teks dipaksa gelap.
+   Berlaku juga untuk hover:bg-brand-yellow dan tint pekat (/80, /90).
+   ============================================================ */
+.bg-brand-yellow, .bg-brand-yellow\/80, .bg-brand-yellow\/90,
+.bg-warning, .bg-success, .bg-info, .bg-accent,
+.bg-info[class*="text-white"], .bg-accent[class*="text-white"],
+.hover\:bg-brand-yellow:hover, .hover\:bg-brand-yellow\/80:hover, .hover\:bg-brand-yellow\/90:hover,
+/* Anak elemen ikut gelap HANYA kalau tidak punya latar sendiri (tombol gelap di dalam kartu emas tetap krem) */
+.bg-brand-yellow [class*="text-brand-black"]:not([class*="bg-"]), .bg-brand-yellow[class*="text-brand-black"],
+.bg-brand-yellow[class*="text-white"],
+.bg-warning [class*="text-brand-black"]:not([class*="bg-"]), .bg-warning[class*="text-brand-black"],
+.bg-success [class*="text-brand-black"]:not([class*="bg-"]), .bg-success[class*="text-brand-black"],
+.bg-success[class*="text-white"], .bg-warning[class*="text-white"],
+.hover\:bg-brand-yellow:hover [class*="text-brand-black"]:not([class*="bg-"]),
+.group:hover .group-hover\:bg-brand-yellow {
+  color: var(--ink);
+}
+/* Border di atas aksen emas tetap gelap supaya tegas */
+.bg-brand-yellow.border-brand-black { border-color: var(--ink); }

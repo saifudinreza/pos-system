@@ -13,15 +13,15 @@ import NeoCard from "@/components/ui/NeoCard";
 import NeoBadge from "@/components/ui/NeoBadge";
 
 const COLORS = [
-  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#FFE500", rule: "CTA utama (dalam aplikasi), penanda aktif, 1 highlight kata per section" },
-  { name: "brand-black", cls: "bg-brand-black", hex: "#0A0A0A", rule: "Teks, border, shadow, tombol CTA di latar terang", light: true },
-  { name: "brand-cream", cls: "bg-brand-cream", hex: "#FFFBEB", rule: "Latar utama halaman" },
-  { name: "brand-gray", cls: "bg-brand-gray", hex: "#F5F5F0", rule: "Latar section alternatif" },
-  { name: "success", cls: "bg-success", hex: "#00C27C", rule: "Berhasil, lunas, aman" },
-  { name: "danger", cls: "bg-danger", hex: "#FF3B3B", rule: "Error, bahaya, hapus", light: true },
-  { name: "warning", cls: "bg-warning", hex: "#FF9F1C", rule: "Peringatan, stok menipis" },
-  { name: "info", cls: "bg-info", hex: "#0066FF", rule: "Informasi netral", light: true },
-  { name: "accent", cls: "bg-accent", hex: "#8B5CF6", rule: "Aksen sekunder: dekorasi dan grafik", light: true },
+  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#D8C28A", rule: "Aksen emas (10%): CTA utama (dalam aplikasi), penanda aktif, 1 highlight kata per section" },
+  { name: "brand-black", cls: "bg-brand-black", hex: "#081E19", rule: "Latar terdalam (header tabel, tombol cta). text-brand-black = teks krem #F2EEE3, border-brand-black = garis sage #8FA39B", light: true },
+  { name: "brand-cream", cls: "bg-brand-cream", hex: "#0F2A24", rule: "Latar utama halaman (60%)" },
+  { name: "brand-gray", cls: "bg-brand-gray", hex: "#173B32", rule: "Permukaan: kartu, input, section alternatif (30%). bg-white = warna ini" },
+  { name: "success", cls: "bg-success", hex: "#4ADE80", rule: "Berhasil, lunas, aman" },
+  { name: "danger", cls: "bg-danger", hex: "#EF4444", rule: "Error, bahaya, hapus", light: true },
+  { name: "warning", cls: "bg-warning", hex: "#FB923C", rule: "Peringatan, stok menipis" },
+  { name: "info", cls: "bg-info", hex: "#60A5FA", rule: "Informasi netral", light: true },
+  { name: "accent", cls: "bg-accent", hex: "#A78BFA", rule: "Aksen sekunder: dekorasi dan grafik", light: true },
 ];
 
 const TYPE = [
@@ -40,7 +40,7 @@ const VARIANTS = [
   ["inverse", "CTA utama di latar gelap."],
   ["primary", "Aksi utama di dalam aplikasi (kasir, form)."],
   ["secondary", "Aksi pendukung."],
-  ["dark", "Aksi penekanan di atas kartu kuning."],
+  ["dark", "Aksi penekanan di atas kartu berwarna brand."],
   ["outlineLight", "Aksi pendukung di latar gelap."],
   ["ghost", "Aksi ringan / pasif."],
   ["danger", "Hanya aksi merusak (hapus, batalkan)."],
@@ -91,7 +91,7 @@ export default function DesignSystemPage() {
             <p className="font-grotesk text-h4 mb-1">Kuning TIDAK dipakai untuk</p>
             <ul className="text-small font-medium list-disc pl-5 space-y-1">
               <li>Dekorasi bebas (kotak ikon, kartu biasa)</li>
-              <li>Tombol CTA di atas latar kuning (pakai hitam)</li>
+              <li>Tombol CTA di atas latar hijau brand (pakai hitam)</li>
               <li>Banyak elemen sekaligus dalam satu layar</li>
             </ul>
           </NeoCard>

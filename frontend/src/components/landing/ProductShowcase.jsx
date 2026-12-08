@@ -105,7 +105,7 @@ const IphoneScreen = () => {
       >
         <span style={{ letterSpacing: "0.5px" }}>09:41</span>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <Wifi size={10} color="#00C27C" />
+          <Wifi size={10} color="#4ADE80" />
           <span style={{ fontSize: "8px", color: "var(--yellow)" }}>5G</span>
           <Battery size={12} color="#fff" />
         </div>
@@ -133,7 +133,7 @@ const IphoneScreen = () => {
               borderRadius: "3px",
             }}
           >
-            <Zap size={10} color="#FFE500" />
+            <Zap size={10} color="#D8C28A" />
           </div>
           <span
             style={{
@@ -185,13 +185,13 @@ const IphoneScreen = () => {
           style={{
             width: "60px",
             height: "45px",
-            border: "2px dashed rgba(255,229,0,0.8)",
+            border: "2px dashed rgba(216,194,138,0.8)",
             borderRadius: "4px",
             display: "grid",
             placeItems: "center",
           }}
         >
-          <ScanBarcode size={22} color={scanned ? "#00C27C" : "#FFE500"} />
+          <ScanBarcode size={22} color={scanned ? "#4ADE80" : "#D8C28A"} />
         </div>
 
         <div
@@ -201,7 +201,7 @@ const IphoneScreen = () => {
             fontFamily: "'JetBrains Mono', monospace",
             fontSize: "8px",
             fontWeight: 700,
-            color: scanned ? "#00C27C" : "#aaa",
+            color: scanned ? "#4ADE80" : "#aaa",
             display: "flex",
             alignItems: "center",
             gap: "4px",
@@ -209,7 +209,7 @@ const IphoneScreen = () => {
         >
           {scanned ? (
             <>
-              <CheckCircle2 size={10} color="#00C27C" />
+              <CheckCircle2 size={10} color="#4ADE80" />
               <span>PRODUK TERDETEKSI: POCARI SWEAT</span>
             </>
           ) : (
@@ -354,7 +354,7 @@ const IphoneScreen = () => {
             fontFamily: "'Space Grotesk', sans-serif",
             fontWeight: 800,
             fontSize: "10px",
-            boxShadow: "2px 2px 0 var(--ink)",
+            boxShadow: "2px 2px 0 var(--shadow)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -462,7 +462,7 @@ const IpadScreen = () => {
                 height: "6px",
                 background: "var(--success)",
                 borderRadius: "50%",
-                boxShadow: "0 0 6px #00C27C",
+                boxShadow: "0 0 6px #4ADE80",
               }}
             />
             ONLINE SYNC
@@ -482,7 +482,7 @@ const IpadScreen = () => {
                 val: `Rp ${revenue}jt`,
                 trend: "↑ 18.4%",
                 icon: TrendingUp,
-                bg: "#FFE500",
+                bg: "#D8C28A",
               },
               {
                 label: "Transaksi",
@@ -506,7 +506,7 @@ const IpadScreen = () => {
                   background: k.bg,
                   padding: "6px 8px",
                   borderRadius: "4px",
-                  boxShadow: "2px 2px 0 var(--ink)",
+                  boxShadow: "2px 2px 0 var(--shadow)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -620,7 +620,7 @@ const IpadScreen = () => {
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                       style={{
                         width: "100%",
-                        background: isMax ? "#FFE500" : "#0A0A0A",
+                        background: isMax ? "#D8C28A" : "#0A0A0A",
                         border: "1.5px solid var(--ink)",
                         borderRadius: "2px 2px 0 0",
                         minHeight: "6px",
@@ -720,8 +720,8 @@ const IpadScreen = () => {
                       display: "inline-block",
                       fontSize: "6.5px",
                       fontWeight: 800,
-                      background: o.color === "#FFE500" ? "#FFE500" : o.color === "#00C27C" ? "#00C27C" : "#0A0A0A",
-                      color: o.color === "#FFE500" ? "#0A0A0A" : "#fff",
+                      background: o.color === "#D8C28A" ? "#D8C28A" : o.color === "#4ADE80" ? "#4ADE80" : "#0A0A0A",
+                      color: o.color === "#D8C28A" ? "#0A0A0A" : "#fff",
                       padding: "1px 3px",
                       borderRadius: "2px",
                     }}
@@ -809,7 +809,7 @@ const RetailPosScreen = () => {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <Store size={12} color="#FFE500" />
+          <Store size={12} color="#D8C28A" />
           <span
             style={{
               fontFamily: "'Space Grotesk', sans-serif",
@@ -1135,7 +1135,7 @@ export default function ProductShowcase() {
               boxShadow: "3px 3px 0 var(--yellow)",
             }}
           >
-            <Sparkles size={13} color="#FFE500" />
+            <Sparkles size={13} color="#D8C28A" />
             <span>FLEKSIBEL DI SEGALA PERANGKAT</span>
           </div>
 
@@ -1156,7 +1156,7 @@ export default function ProductShowcase() {
                 padding: "2px 10px",
                 border: "2.5px solid var(--ink)",
                 display: "inline-block",
-                boxShadow: "4px 4px 0 var(--ink)",
+                boxShadow: "4px 4px 0 var(--shadow)",
               }}
             >
               Dari HP Hingga Mesin Kasir Ritel
@@ -1208,7 +1208,7 @@ export default function ProductShowcase() {
             right: "2%",
             background: "var(--yellow)",
             border: "2.5px solid var(--ink)",
-            boxShadow: "4px 4px 0 var(--ink)",
+            boxShadow: "4px 4px 0 var(--shadow)",
             padding: "8px 12px",
             borderRadius: "6px",
             display: "flex",
@@ -1237,7 +1237,7 @@ export default function ProductShowcase() {
             left: "2%",
             background: "#ffffff",
             border: "2.5px solid var(--ink)",
-            boxShadow: "4px 4px 0 var(--ink)",
+            boxShadow: "4px 4px 0 var(--shadow)",
             padding: "8px 12px",
             borderRadius: "6px",
             display: "flex",
@@ -1246,7 +1246,7 @@ export default function ProductShowcase() {
             zIndex: 30,
           }}
         >
-          <ShieldCheck size={18} color="#00C27C" />
+          <ShieldCheck size={18} color="#4ADE80" />
           <div style={{ textAlign: "left" }}>
             <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "11px", fontWeight: 800 }}>
               Operasional Tetap Jalan Offline
@@ -1303,7 +1303,7 @@ export default function ProductShowcase() {
                   {/* Dynamic Island with Live Activity */}
                   <div className="dynamic-island">
                     <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                      <Zap size={9} color="#FFE500" />
+                      <Zap size={9} color="#D8C28A" />
                       <span
                         style={{
                           fontFamily: "'JetBrains Mono', monospace",
@@ -1467,8 +1467,8 @@ export default function ProductShowcase() {
             <motion.button
               key={s.id}
               onClick={() => setActiveIdx(i)}
-              whileHover={{ y: -3, boxShadow: "5px 5px 0 var(--ink)" }}
-              whileTap={{ y: 0, boxShadow: "2px 2px 0 var(--ink)" }}
+              whileHover={{ y: -3, boxShadow: "5px 5px 0 var(--shadow)" }}
+              whileTap={{ y: 0, boxShadow: "2px 2px 0 var(--shadow)" }}
               transition={{ type: "spring", stiffness: 400, damping: 18 }}
               style={{
                 display: "flex",
@@ -1476,9 +1476,9 @@ export default function ProductShowcase() {
                 alignItems: "flex-start",
                 gap: "6px",
                 padding: "14px 18px",
-                background: isActive ? "#FFE500" : "#ffffff",
+                background: isActive ? "#D8C28A" : "#ffffff",
                 border: "2.5px solid var(--ink)",
-                boxShadow: isActive ? "4px 4px 0 var(--ink)" : "3px 3px 0 var(--ink)",
+                boxShadow: isActive ? "4px 4px 0 var(--shadow)" : "3px 3px 0 var(--shadow)",
                 cursor: "pointer",
                 flex: "1 1 220px",
                 maxWidth: "260px",
@@ -1513,7 +1513,7 @@ export default function ProductShowcase() {
                     placeItems: "center",
                   }}
                 >
-                  <s.Icon size={16} color={isActive ? "#FFE500" : "#0A0A0A"} />
+                  <s.Icon size={16} color={isActive ? "#D8C28A" : "#0A0A0A"} />
                 </div>
                 <span
                   style={{

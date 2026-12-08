@@ -72,9 +72,9 @@ function ChatBubble({ role, children }) {
           padding: "10px 13px",
           fontSize: "13px",
           lineHeight: 1.5,
-          border: isUser ? "2px solid #FFE500" : "2px solid #333",
-          background: isUser ? "#FFE500" : "#141414",
-          color: isUser ? "#0A0A0A" : "#fff",
+          border: isUser ? "2px solid #D8C28A" : "2px solid rgba(143,163,155,0.35)",
+          background: isUser ? "#D8C28A" : "#173B32",
+          color: isUser ? "#081E19" : "#fff",
           fontWeight: isUser ? 600 : 400,
         }}
       >
@@ -119,7 +119,7 @@ export default function AISpotlightSection() {
           className="h-full w-full"
           style={{
             background:
-              "radial-gradient(circle at 50% 30%, rgba(255,229,0,0.16), rgba(255,229,0,0.05) 35%, transparent 60%)",
+              "radial-gradient(circle at 50% 30%, rgba(216,194,138,0.16), rgba(216,194,138,0.05) 35%, transparent 60%)",
           }}
         />
       </motion.div>
@@ -129,7 +129,7 @@ export default function AISpotlightSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
-          backgroundImage: "radial-gradient(circle, #FFE500 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(circle, #D8C28A 1px, transparent 1px)",
           backgroundSize: "26px 26px",
         }}
       />
@@ -187,7 +187,7 @@ export default function AISpotlightSection() {
             <Link
               href="/register"
               className="btn-shine relative overflow-hidden px-6 py-3.5 bg-brand-yellow text-brand-black border-2 border-brand-yellow font-black neo-hover inline-block rounded-md"
-              style={{ boxShadow: "4px 4px 0 var(--yellow)" }}
+              style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
             >
               Coba AI Assistant →
             </Link>
@@ -200,13 +200,13 @@ export default function AISpotlightSection() {
         {/* ===== KANAN: Mock chat sidebar ===== */}
         <Reveal delay={0.1} y={32}>
           <div
-            className="relative bg-[#0d0d0d] border-3 border-brand-yellow rounded-md"
+            className="relative bg-brand-deep border-3 border-brand-yellow rounded-md"
             style={{ boxShadow: "10px 10px 0 var(--yellow)" }}
           >
             {/* Header sidebar */}
-            <div className="flex items-center justify-between px-4 py-3 border-b-2 border-white/10 bg-[#141414] rounded-md">
+            <div className="flex items-center justify-between px-4 py-3 border-b-2 border-white/10 bg-brand-surface rounded-md">
               <div className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow">
-                <span className="inline-block w-2 h-2 rounded-full bg-success" style={{ boxShadow: "0 0 8px #00C27C" }} />
+                <span className="inline-block w-2 h-2 rounded-full bg-success" style={{ boxShadow: "0 0 8px #4ADE80" }} />
                 AI Assistant
               </div>
               <div className="flex items-center gap-1.5 font-mono text-[10px] text-white/40">
@@ -241,7 +241,7 @@ export default function AISpotlightSection() {
             </Stagger>
 
             {/* Input bar */}
-            <div className="flex items-center gap-2 px-4 py-3 border-t-2 border-white/10 bg-[#141414]">
+            <div className="flex items-center gap-2 px-4 py-3 border-t-2 border-white/10 bg-brand-surface">
               <div className="flex-1 font-mono text-[11px] text-white/40 border border-white/15 px-3 py-2 bg-black rounded-md">
                 Tanya apa saja tentang bisnismu...
               </div>

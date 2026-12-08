@@ -27,7 +27,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return (
     <div
       className="bg-white border-2 border-brand-black px-3 py-2"
-      style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+      style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
     >
       <p className="text-xs font-black text-brand-black mb-1">{label}</p>
       <p className="text-sm font-black font-mono text-brand-black">
@@ -65,11 +65,11 @@ export default function SalesChart({ data = [] }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="0" stroke="#0A0A0A" strokeOpacity={0.08} />
+        <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} />
         <XAxis
           dataKey="label"
           tick={{ fontSize: 11, fontFamily: "JetBrains Mono, monospace", fontWeight: 600 }}
-          axisLine={{ stroke: "#0A0A0A", strokeWidth: 2 }}
+          axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
           tickLine={false}
         />
         <YAxis
@@ -82,10 +82,10 @@ export default function SalesChart({ data = [] }) {
         <Line
           type="monotone"
           dataKey="total_revenue"
-          stroke="#FFE500"
+          stroke="#D8C28A"
           strokeWidth={3}
-          dot={{ r: 5, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
-          activeDot={{ r: 7, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
+          dot={{ r: 5, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
+          activeDot={{ r: 7, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
         />
       </LineChart>
     </ResponsiveContainer>

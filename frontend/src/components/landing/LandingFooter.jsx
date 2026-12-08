@@ -106,7 +106,7 @@ export default function LandingFooter() {
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2.5 bg-green-500 border-2 border-green-400 text-sm font-bold hover:bg-green-400 transition-colors rounded-md"
-              style={{ boxShadow: "2px 2px 0 #16a34a" }}
+              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
             >
               <IconWhatsApp />
               WhatsApp

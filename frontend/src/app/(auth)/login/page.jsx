@@ -41,14 +41,14 @@ const LOADING_PHASES = [
 
 // Konfigurasi partikel melayang
 const PARTICLES = [
-  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#FFE500", delay: 0, dur: 4 },
-  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#00C27C", delay: 0.8, dur: 3.5 },
+  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#D8C28A", delay: 0, dur: 4 },
+  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#4ADE80", delay: 0.8, dur: 3.5 },
   { left: "42%", bottom: "-15px", w: 18, h: 18, bg: "#FF7AB6", delay: 1.6, dur: 5 },
   { left: "60%", bottom: "-25px", w: 12, h: 12, bg: "#0066FF", delay: 0.4, dur: 4.2 },
   { left: "75%", bottom: "-10px", w: 16, h: 16, bg: "#8B5CF6", delay: 2.0, dur: 3.8 },
-  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#FFE500", delay: 1.2, dur: 4.5 },
+  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#D8C28A", delay: 1.2, dur: 4.5 },
   { left: "5%",  bottom: "-40px", w: 8,  h: 8,  bg: "#FF3B3B", delay: 2.4, dur: 3.2 },
-  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#00C27C", delay: 0.6, dur: 4.8 },
+  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#4ADE80", delay: 0.6, dur: 4.8 },
 ];
 
 // ======================================================
@@ -230,7 +230,7 @@ function LoadingOverlay({ visible, onExitComplete }) {
         </AnimatePresence>
 
         {/* Progress bar */}
-        <div className="loading-progress-track" style={{ boxShadow: "3px 3px 0 var(--ink)" }}>
+        <div className="loading-progress-track" style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
           <div className="loading-progress-bar" />
         </div>
 
@@ -355,7 +355,7 @@ export default function LoginPage() {
           {/* Form box */}
           <div
             className="bg-white border-3 border-brand-black p-8"
-            style={{ boxShadow: "6px 6px 0 var(--ink)" }}
+            style={{ boxShadow: "6px 6px 0 var(--shadow)" }}
           >
             <h1 className="font-black text-2xl font-grotesk mb-1">Masuk</h1>
             <p className="text-sm text-brand-black/50 font-medium mb-6">
@@ -378,7 +378,7 @@ export default function LoginPage() {
                   value={form.email} onChange={handleChange}
                   placeholder="nama@email.com"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
-                  style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                  style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                 />
               </div>
 
@@ -393,7 +393,7 @@ export default function LoginPage() {
                     value={form.password} onChange={handleChange}
                     placeholder="••••••••"
                     className="w-full px-3 pr-10 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow [&::-ms-reveal]:hidden"
-                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                   <button
                     type="button"
@@ -430,7 +430,7 @@ export default function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="text-[11px] text-green-600 font-mono flex items-center gap-1.5 font-semibold"
                 >
-                  <CheckCircle2 size={12} color="#00C27C" />
+                  <CheckCircle2 size={12} color="#4ADE80" />
                   Server cloud siap
                 </motion.p>
               )}
@@ -439,8 +439,8 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors"
-                style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+                className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors"
+                style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
               >
                 {isLoading ? "Masuk..." : "Masuk →"}
               </button>

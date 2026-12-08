@@ -1,5 +1,5 @@
 // ============================================================
-// LiveTicker.jsx, kartu "aktivitas langsung" di atas meja kuning hero
+// LiveTicker.jsx, kartu "aktivitas langsung" di atas meja hero
 //
 // Menceritakan langkah demoFlow.js yang sedang tampil di tiga layar
 // (tambah item → bayar → struk WA → laporan), plus titik progres.
@@ -29,7 +29,7 @@ export default function LiveTicker({ step, className = "" }) {
     <div
       aria-hidden="true"
       className={`bg-white border-[3px] border-brand-black font-grotesk text-brand-black ${className}`}
-      style={{ boxShadow: "5px 5px 0 var(--ink)" }}
+      style={{ boxShadow: "5px 5px 0 var(--shadow)" }}
     >
       <div className="flex items-center justify-between border-b-2 border-brand-black bg-brand-black px-3 py-1">
         <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.14em] text-white">

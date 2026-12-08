@@ -70,7 +70,7 @@ const MainCard = ({ Icon, title, description, dark }) => (
     noPad
     className="h-full p-7 flex flex-col gap-4 transition-all duration-150 hover:-translate-x-1 hover:-translate-y-1"
   >
-    <div className="w-14 h-14 bg-brand-yellow border-2 border-brand-black shadow-[2px_2px_0_var(--ink)] flex items-center justify-center">
+    <div className="w-14 h-14 bg-brand-yellow border-2 border-brand-black shadow-[2px_2px_0_var(--shadow)] flex items-center justify-center">
       <Icon size={26} className="text-brand-black" strokeWidth={2.5} />
     </div>
     <h3 className="font-black text-h3 font-grotesk">{title}</h3>
@@ -80,7 +80,7 @@ const MainCard = ({ Icon, title, description, dark }) => (
 
 /** Kartu fitur pendukung (ringkas, ikon di kiri). */
 const SupportCard = ({ Icon, title, description }) => (
-  <NeoCard noPad className="h-full p-5 flex gap-4 shadow-[3px_3px_0_var(--ink)]">
+  <NeoCard noPad className="h-full p-5 flex gap-4 shadow-[3px_3px_0_var(--shadow)]">
     <div className="shrink-0 w-10 h-10 bg-brand-gray border-2 border-brand-black flex items-center justify-center">
       <Icon size={20} className="text-brand-black" strokeWidth={2.5} />
     </div>

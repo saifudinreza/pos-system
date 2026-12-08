@@ -57,14 +57,14 @@ export default function HeroSection() {
               kamu, bukan cuma
             </span>
             <span
-              className="hero-line-in block text-[#5B5B5B] line-through decoration-brand-black decoration-[4px]"
+              className="hero-line-in block text-brand-muted line-through decoration-brand-black decoration-[4px]"
               style={{ animationDelay: "240ms" }}
             >
               catat angka.
             </span>
           </h1>
 
-          <p className="hero-sub-in text-base sm:text-lg lg:text-[19px] leading-relaxed text-[#5B5B5B] max-w-[52ch] mb-8">
+          <p className="hero-sub-in text-base sm:text-lg lg:text-[19px] leading-relaxed text-brand-muted max-w-[52ch] mb-8">
             Satu aplikasi kasir yang jalan di perangkat yang sudah kamu punya: mesin POS Android,
             tablet, atau HP. Penjualan, stok, dan laporan langsung sinkron, plus asisten AI yang
             menjawab dalam Bahasa Indonesia.
@@ -75,7 +75,7 @@ export default function HeroSection() {
               <Link
                 href="/register"
                 onClick={() => trackEvent("cta_click", { posisi: "hero", tujuan: "daftar" })}
-                className="h-[52px] inline-flex items-center gap-2.5 px-6 bg-brand-yellow text-brand-black border-2 border-brand-black rounded-xl shadow-[4px_4px_0_#0A0A0A] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#0A0A0A] transition-[transform,box-shadow] duration-[120ms] font-grotesk font-bold text-[17px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black"
+                className="h-[52px] inline-flex items-center gap-2.5 px-6 bg-brand-yellow text-brand-black border-2 border-brand-black rounded-xl shadow-[4px_4px_0_var(--shadow)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_var(--shadow)] transition-[transform,box-shadow] duration-[120ms] font-grotesk font-bold text-[17px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black"
               >
                 Mulai Gratis
                 <ArrowRight size={18} strokeWidth={2.5} />
@@ -93,11 +93,11 @@ export default function HeroSection() {
                 Lihat Demo Kasir
               </button>
             </div>
-            <p className="text-sm text-[#5B5B5B]">Gratis, tanpa kartu kredit</p>
+            <p className="text-sm text-brand-muted">Gratis, tanpa kartu kredit</p>
           </div>
 
           {/* Penanda kepercayaan */}
-          <ul className="hero-cta-in mt-9 pt-5 border-t-2 border-[#E7E5DC] flex flex-wrap justify-center lg:justify-start gap-x-7 gap-y-3">
+          <ul className="hero-cta-in mt-9 pt-5 border-t-2 border-brand-black/30 flex flex-wrap justify-center lg:justify-start gap-x-7 gap-y-3">
             {TRUST.map((t) => (
               <li key={t} className="flex items-center gap-2 text-sm font-semibold text-brand-black">
                 <Check size={18} strokeWidth={2.2} aria-hidden="true" />

@@ -5,11 +5,12 @@ import NeoCard from "@/components/ui/NeoCard";
 
 // Warna latar & teks kartu, key dipakai sebagai prop `color` (fallback: white)
 const BG_STYLE = {
-  yellow: { backgroundColor: "var(--yellow)", color: "var(--ink)" },
-  black:  { backgroundColor: "var(--ink)", color: "#ffffff" },
-  white:  { backgroundColor: "#ffffff", color: "var(--ink)" },
-  green:  { backgroundColor: "#dcfce7", color: "var(--ink)" },
-  orange: { backgroundColor: "#ffedd5", color: "var(--ink)" },
+  // Tema gelap: aksen emas -> teks gelap; selain itu permukaan gelap -> teks krem
+  yellow: { backgroundColor: "var(--yellow)",  color: "var(--ink)" },
+  black:  { backgroundColor: "var(--ink)",     color: "var(--text)" },
+  white:  { backgroundColor: "var(--surface)", color: "var(--text)" },
+  green:  { backgroundColor: "rgb(var(--success-rgb) / 0.16)", color: "var(--text)" },
+  orange: { backgroundColor: "rgb(var(--warning-rgb) / 0.16)", color: "var(--text)" },
 };
 
 /**

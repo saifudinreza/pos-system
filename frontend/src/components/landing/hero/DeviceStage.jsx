@@ -4,7 +4,7 @@
 // DeviceStage.jsx, panggung hero "Satu Konter, Tiga Perangkat" (issue #22)
 //
 // Mesin POS (tengah), tablet di stand (kiri belakang, disembunyikan
-// di HP), dan HP pemilik (kanan depan) di atas meja kuning neobrutal.
+// di HP), dan HP pemilik (kanan depan) di atas meja neobrutal.
 // Ketiga layar digerakkan satu alur transaksi (demoFlow.js).
 //
 // Aturan 3D (akar bug Safari iOS di issue #22): TIDAK ADA
@@ -118,11 +118,11 @@ export default function DeviceStage() {
     <div ref={ref} onMouseMove={handleMove} onMouseLeave={handleLeave} className="relative w-full pt-4 pb-2" style={{ perspective: 1600 }}>
       <motion.div style={{ rotateX: tiltX, rotateY: tiltY, perspective: 1600 }}>
         <div className="hero-sway relative w-full aspect-[1.15/1] sm:aspect-[1.2/1]">
-          {/* Meja kuning: datar, paling belakang */}
+          {/* Meja (permukaan gelap): datar, paling belakang */}
           <div
             aria-hidden="true"
-            className="hero-rise absolute left-[2%] right-[2%] top-[50%] bottom-[4%] sm:top-[52%] sm:bottom-[6%] rounded-[24px] border-[3px] border-brand-black bg-brand-yellow"
-            style={{ boxShadow: "8px 8px 0 var(--ink)" }}
+            className="hero-rise absolute left-[2%] right-[2%] top-[50%] bottom-[4%] sm:top-[52%] sm:bottom-[6%] rounded-[24px] border-[3px] border-brand-black bg-brand-surface"
+            style={{ boxShadow: "8px 8px 0 var(--shadow)" }}
           >
             <div className="absolute inset-0 rounded-[21px] opacity-40 hero-counter-grid" />
           </div>
