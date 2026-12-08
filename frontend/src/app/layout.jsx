@@ -11,7 +11,7 @@
 //   - metadataBase & canonical memakai NEXT_PUBLIC_APP_URL
 //     (fallback https://sikasirai.com), env yang sama dipakai
 //     sitemap/robots/OG image
-//   - og:image di-generate otomatis oleh app/opengraph-image.js
+//   - og:image diambil otomatis dari app/opengraph-image.png (Next.js file convention)
 // ============================================================
 
 import "./globals.css";
@@ -59,7 +59,7 @@ export const metadata = {
     title: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
     description:
       "Tanya \"produk apa paling laku bulan ini?\", AI Assistant KasirAI langsung jawab. Kelola stok, transaksi, pajak otomatis, & laporan PDF/Excel dalam satu platform. Mulai gratis.",
-    // ↑ Gambar og:image di-generate otomatis oleh app/opengraph-image.js, tidak perlu didaftarkan manual di sini
+    // ↑ Gambar og:image diambil otomatis dari app/opengraph-image.png (Next.js file convention), tidak perlu didaftarkan manual di sini
   },
   twitter: {
     card: "summary_large_image",

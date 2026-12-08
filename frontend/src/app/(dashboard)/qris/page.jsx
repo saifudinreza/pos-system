@@ -54,7 +54,7 @@ export default function QrisPage() {
     }
   };
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // supaya file yang sama bisa dipilih lagi
     if (!file) return;
@@ -63,12 +63,12 @@ export default function QrisPage() {
       setError("Ukuran gambar maksimal 2 MB. Perkecil dulu lalu unggah lagi.");
       return;
     }
-    run(() => qrisService.upload(file), "QRIS toko berhasil disimpan.");
+    await run(() => qrisService.upload(file), "QRIS toko berhasil disimpan.");
   };
 
-  const handleRemove = () => {
+  const handleRemove = async () => {
     if (!confirm("Hapus QRIS toko? Tombol QRIS di kasir akan hilang.")) return;
-    run(() => qrisService.remove(), "QRIS toko dihapus.");
+    await run(() => qrisService.remove(), "QRIS toko dihapus.");
   };
 
   return (

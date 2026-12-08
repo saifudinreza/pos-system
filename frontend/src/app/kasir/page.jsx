@@ -45,6 +45,7 @@ import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
 import useAuthStore       from "@/stores/authStore";
+import authService        from "@/services/authService";
 import { formatCurrency, getErrorMessage } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
@@ -1298,7 +1299,9 @@ export default function KasirPage() {
 
   // Fetch kategori & shift SEKALI saat halaman pertama load
   useEffect(() => {
-    useAuthStore.getState().fetchCurrentUser(); // QRIS toko terbaru dari admin
+    // QRIS toko terbaru dari admin. Sengaja bukan fetchCurrentUser(): itu
+    // mengosongkan user kalau request gagal, padahal kasir harus tetap jalan.
+    authService.me().then((u) => useAuthStore.getState().setUser(u)).catch(() => {});
     categoryService.getAll({ is_active: true }).then((res) => setCategories(res.data ?? res)).catch(() => {});
     loadCurrentShift();
   }, []);
