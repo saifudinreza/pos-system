@@ -16,7 +16,7 @@ const ORDERS = [
   { id: "#021", time: "13.40", items: "Nasi Goreng, Kopi Susu", total: 43000, status: "Selesai" },
 ];
 
-const shadow = { boxShadow: "0.18em 0.18em 0 var(--ink)" };
+const shadow = { boxShadow: "0.18em 0.18em 0 var(--shadow)" };
 
 export default function OrdersScreen({ step = FINAL_STEP }) {
   const fresh = step >= 5;
