@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\TenantController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\QrisController;
 
 // =============================================================
 // ============ PUBLIC (TANPA LOGIN) ============
@@ -62,6 +63,14 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
     Route::get('/subscription',          [SubscriptionController::class, 'status']);
     Route::post('/subscription/initiate', [SubscriptionController::class, 'initiate']);
     Route::post('/subscription/cancel-pending', [SubscriptionController::class, 'cancelPending']);
+
+
+    // ============ QRIS TOKO (pembayaran manual), admin & developer ============
+    // Kasir sengaja tidak boleh mengubah QR; kasir membacanya lewat /me.
+    Route::middleware('role:admin,developer')->group(function () {
+        Route::post('/tenant/qris',   [QrisController::class, 'store']);
+        Route::delete('/tenant/qris', [QrisController::class, 'destroy']);
+    });
 
 
     // ============ KATALOG (produk & kategori, semua role bisa lihat) ============

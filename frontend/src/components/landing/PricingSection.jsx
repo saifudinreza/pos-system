@@ -87,7 +87,7 @@ const formatRupiah = (num) =>
 const COMPARE_ROWS = [
   { label: "Produk", free: "Hingga 50", pro: "Tak terbatas", ent: "Tak terbatas" },
   { label: "Kategori", free: "Hingga 15", pro: "Tak terbatas", ent: "Tak terbatas" },
-  { label: "Pembayaran", free: "Tunai", pro: "Tunai, QRIS, e-wallet, VA, kartu", ent: "Tunai, QRIS, e-wallet, VA, kartu" },
+  { label: "Pembayaran", free: "Tunai, QRIS toko (manual)", pro: "Tunai, QRIS, e-wallet, VA, kartu", ent: "Tunai, QRIS, e-wallet, VA, kartu" },
   { label: "Unduh laporan PDF/Excel", free: "Tidak", pro: "Ya", ent: "Ya" },
   { label: "Pertanyaan AI", free: "5 per bulan", pro: "10 per hari", ent: "50 per hari" },
 ];

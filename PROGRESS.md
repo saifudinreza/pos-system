@@ -480,3 +480,10 @@
 
 - Login dan register punya tombol mata di field password (autocapitalize/autocorrect dimatikan, fokus tetap di input saat ikon diketuk).
 - Belum: forgot-password, profile, dan users; `<label>` auth belum terhubung ke input (`htmlFor`/`id`).
+
+## 8 Desember 2026, QRIS manual toko (issue #27)
+
+- Menu "QRIS Toko" (`/qris`, admin & developer) untuk unggah/ganti/hapus foto QRIS; kolom `tenants.qris_image`.
+- Tombol "QRIS TOKO" di kasir untuk semua paket, konfirmasi manual, tercatat `payment_method = qris`.
+- Test: `tests/Feature/QrisManualTest.php`.
+- Migration jalan otomatis saat deploy (`entrypoint.sh`).

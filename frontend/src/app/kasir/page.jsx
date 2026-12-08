@@ -36,6 +36,8 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { QrCode } from "lucide-react";
 import productService     from "@/services/productService";
 import categoryService    from "@/services/categoryService";
 import orderService       from "@/services/orderService";
@@ -135,6 +137,61 @@ function CashPaymentModal({ isOpen, onClose, total, onConfirm }) {
             style={{ boxShadow: enough ? "2px 2px 0 var(--shadow)" : "none" }}>
             Proses Bayar
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── QrisPaymentModal, Tampilkan QRIS toko + konfirmasi manual ─────────────
+/**
+ * QrisPaymentModal, pembayaran QRIS statis milik toko (tanpa Midtrans).
+ * Tidak ada verifikasi otomatis, jadi kasir wajib mencentang bahwa uang
+ * sudah masuk sebelum tombol konfirmasi aktif.
+ * Di-mount hanya saat dibuka, jadi centangnya selalu mulai kosong.
+ */
+function QrisPaymentModal({ imageUrl, total, onClose, onConfirm }) {
+  const [checked, setChecked] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}
+      role="dialog" aria-modal="true" aria-labelledby="qris-title">
+      <div className="bg-white border-2 border-brand-black w-full max-w-sm max-h-[92vh] flex flex-col" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
+        <div className="px-5 py-3 bg-brand-yellow border-b-2 border-brand-black shrink-0">
+          <h3 id="qris-title" className="font-black text-lg font-grotesk">Bayar QRIS Toko</h3>
+        </div>
+        <div className="p-4 space-y-3 overflow-y-auto">
+          <div className="flex justify-between items-center py-2 border-2 border-brand-black px-3 bg-brand-cream">
+            <span className="font-bold text-sm">Total Bayar</span>
+            <span className="font-black text-xl font-mono">{formatCurrency(total)}</span>
+          </div>
+          {/* Latar selalu putih supaya QR tetap terbaca di tema gelap */}
+          <div className="border-2 border-brand-black p-2" style={{ background: "#fff" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt="QRIS toko" className="w-full max-h-[38vh] object-contain" />
+          </div>
+          <p className="text-xs text-center text-brand-black/60">
+            Minta pelanggan scan, lalu ketik nominal <b>{formatCurrency(total)}</b>.
+          </p>
+        </div>
+        {/* Centang + tombol di luar area scroll, selalu terlihat di layar pendek */}
+        <div className="px-4 py-3 border-t-2 border-brand-black bg-brand-cream shrink-0 space-y-3">
+          <label className="flex items-start gap-2 text-xs font-bold border-2 border-brand-black p-3 cursor-pointer">
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0" />
+            <span>Saya sudah cek uang {formatCurrency(total)} masuk di aplikasi bank / e-wallet toko.</span>
+          </label>
+          <div className="flex gap-3">
+          <button onClick={onClose}
+            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
+            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
+            Batal
+          </button>
+          <button onClick={onConfirm} disabled={!checked}
+            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ boxShadow: checked ? "2px 2px 0 var(--shadow)" : "none" }}>
+            Konfirmasi Lunas
+          </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1208,6 +1265,7 @@ export default function KasirPage() {
   const [cartVisible,  setCartVisible] = useState(false);   // tampilkan keranjang di mobile
   const [prodPanel,    setProdPanel]   = useState(false);   // tampilkan panel kelola produk
   const [cashModal,    setCashModal]   = useState(false);   // modal bayar tunai
+  const [qrisModal, setQrisModal] = useState(false); // modal QRIS toko
   const [receiptData,  setReceiptData] = useState(null);    // data struk setelah bayar
   const [receiptOpen,  setReceiptOpen] = useState(false);   // tampilkan struk
 
@@ -1240,6 +1298,7 @@ export default function KasirPage() {
 
   // Fetch kategori & shift SEKALI saat halaman pertama load
   useEffect(() => {
+    useAuthStore.getState().fetchCurrentUser(); // QRIS toko terbaru dari admin
     categoryService.getAll({ is_active: true }).then((res) => setCategories(res.data ?? res)).catch(() => {});
     loadCurrentShift();
   }, []);
@@ -1312,10 +1371,11 @@ export default function KasirPage() {
   };
 
   /**
-   * handleCashCheckout, Checkout tunai: blokir bila shift belum dibuka atau
-   * di luar jam shift → buat order → tandai paid → tampilkan struk.
+   * handleManualCheckout, Checkout yang dikonfirmasi kasir (tunai atau QRIS
+   * toko): blokir bila shift belum dibuka atau di luar jam shift → buat order
+   * → tandai paid → tampilkan struk.
    */
-  const handleCashCheckout = async (cashAmount) => {
+  const handleManualCheckout = async (amount, method) => {
     if (!currentShift) {
       alert("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.");
       return;
@@ -1325,6 +1385,7 @@ export default function KasirPage() {
       return;
     }
     setCashModal(false);
+    setQrisModal(false);
     setPaying(true);
     try {
       const orderRes = await orderService.create({
@@ -1333,9 +1394,9 @@ export default function KasirPage() {
         ...(customerPhone ? { customer_phone: customerPhone } : {}),
       });
       const orderId = orderRes.data?.id ?? orderRes.order?.id ?? orderRes.id;
-      if (orderId) await orderService.updateStatus(orderId, "paid", "cash");
-      showReceipt(buildReceipt(orderRes, cashAmount, "Tunai"));
-      trackOnce("order_paid_first", { metode: "tunai" });
+      if (orderId) await orderService.updateStatus(orderId, "paid", method);
+      showReceipt(buildReceipt(orderRes, amount, method === "qris" ? "QRIS" : "Tunai"));
+      trackOnce("order_paid_first", { metode: method === "qris" ? "qris_manual" : "tunai" });
       loadCurrentShift();
     } catch (err) {
       alert(err.response?.data?.message ?? "Gagal checkout. Coba lagi.");
@@ -1813,19 +1874,37 @@ export default function KasirPage() {
             >
               TUNAI
             </button>
+            {/* QRIS milik toko, dikonfirmasi manual, semua paket */}
+            {user?.qris_image_url && (
+              <button
+                onClick={() => { if (items.length > 0) setQrisModal(true); }}
+                disabled={items.length === 0 || paying}
+                title="QRIS milik toko, dikonfirmasi manual"
+                className="flex-1 py-3 flex items-center justify-center gap-1 bg-white border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-text/10 active:translate-y-0.5 transition-all"
+                style={{ boxShadow: items.length > 0 ? "2px 2px 0 var(--shadow)" : "none" }}
+              >
+                <QrCode size={14} strokeWidth={2.5} /> QRIS
+              </button>
+            )}
             <button
               onClick={handleDigitalCheckout}
               disabled={items.length === 0 || paying}
-              title={isFreePlan ? "Pembayaran QRIS/digital untuk paket Pro & Enterprise" : undefined}
+              title={isFreePlan ? "Pembayaran digital via Midtrans untuk paket Pro & Enterprise" : undefined}
               className="flex-1 py-3 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-yellow/80 active:translate-y-0.5 transition-all"
               style={{ boxShadow: items.length > 0 ? "3px 3px 0 var(--shadow)" : "none" }}
             >
-              {paying ? "Memproses..." : isFreePlan ? "DIGITAL (Pro)" : "DIGITAL"}
+              {paying ? "Memproses..." : isFreePlan && !user?.qris_image_url ? "DIGITAL (Pro)" : "DIGITAL"}
             </button>
           </div>
+          {/* Admin yang belum memasang QRIS toko diberi tautan singkat */}
+          {user && !user.qris_image_url && (user.role === "admin" || user.role === "developer") && (
+            <p className="text-[10px] font-mono text-brand-black/50 text-center">
+              Punya QRIS sendiri? <Link href="/qris" className="underline font-bold">Pasang di sini</Link>
+            </p>
+          )}
           {isFreePlan && (
             <p className="text-[10px] font-mono text-brand-black/40 text-center border border-dashed border-brand-black/30 px-2 py-1">
-               Pembayaran QRIS/digital untuk paket <b>Pro & Enterprise</b>, <button type="button" onClick={() => showUpgrade("qris")} className="underline font-bold">lihat paket Pro</button>
+               Pembayaran digital otomatis (Midtrans) untuk paket <b>Pro & Enterprise</b>, <button type="button" onClick={() => showUpgrade("qris")} className="underline font-bold">lihat paket Pro</button>
             </p>
           )}
           <p className="text-[10px] font-mono text-brand-black/30 text-center">
@@ -1864,8 +1943,18 @@ export default function KasirPage() {
       isOpen={cashModal}
       onClose={() => setCashModal(false)}
       total={getTotal()}
-      onConfirm={handleCashCheckout}
+      onConfirm={(amount) => handleManualCheckout(amount, "cash")}
     />
+
+    {/* Modal bayar QRIS toko (manual) */}
+    {qrisModal && (
+      <QrisPaymentModal
+        imageUrl={user?.qris_image_url}
+        total={getTotal()}
+        onClose={() => setQrisModal(false)}
+        onConfirm={() => handleManualCheckout(getTotal(), "qris")}
+      />
+    )}
 
     {/* Modal struk setelah sukses */}
     <ReceiptModal

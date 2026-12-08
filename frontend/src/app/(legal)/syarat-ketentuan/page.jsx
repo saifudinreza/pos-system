@@ -41,7 +41,7 @@ export default function SyaratKetentuanPage() {
       <LegalSection n={3} title="Paket dan pembayaran">
         <ul>
           <li>Tersedia paket Free, Pro, dan Enterprise. Harga dan isi tiap paket tertera di bagian Harga pada halaman utama dan dapat berubah.</li>
-          <li>Paket Free gratis dan hanya menerima pembayaran tunai. QRIS dan pembayaran digital tersedia di paket berbayar.</li>
+          <li>Paket Free gratis dan menerima pembayaran tunai serta QRIS milik toko yang dicek manual oleh kasir. Pembayaran digital otomatis lewat Midtrans tersedia di paket berbayar.</li>
           <li>Langganan berbayar dibayar per periode (bulanan atau tahunan) lewat Midtrans. Tidak ada penarikan otomatis dari kartu atau rekeningmu.</li>
           <li>Pembayaran transaksi tokomu dengan pelanggan diproses lewat akun Midtrans yang terhubung ke tokomu. Hubungan dan ketentuan dengan Midtrans mengikuti ketentuan Midtrans.</li>
         </ul>

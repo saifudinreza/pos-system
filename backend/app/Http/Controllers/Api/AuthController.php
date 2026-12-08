@@ -399,6 +399,7 @@ class AuthController extends Controller
             'midtrans_client_key'   => $user->tenant?->midtrans_client_key,
             'midtrans_is_production' => $user->tenant?->midtrans_is_production,
             'midtrans_configured'   => !empty($user->tenant?->midtrans_server_key) && !empty($user->tenant?->midtrans_client_key),
+            'qris_image_url'        => $user->tenant?->qris_image ? url('/api/media/' . $user->tenant->qris_image) : null,
             'name'                  => $user->name,
             'email'                 => $user->email,
             'role'                  => $user->role,
