@@ -475,3 +475,8 @@
 - **Juga**: subjudul hero memakai pesan "jalan di perangkat yang sudah kamu punya"; ekor huruf "yang" di headline tidak lagi tertutup sorotan kuning saat baris patah.
 - **Diuji**: build lulus; screenshot Edge headless 1440/768 dan iframe 390/414 tanpa scroll horizontal; urutan langkah diverifikasi lewat DevTools Protocol (2 → 3 → 5 item, LUNAS, toast). Catatan: Edge headless di mesin ini melapor `prefers-reduced-motion: reduce`, jadi uji loop memakai emulasi `no-preference`.
 - **Belum**: verifikasi di iPhone XR Safari nyata dan Lighthouse mobile di preview Vercel (kriteria issue #22). Pertanyaan owner di issue #22 bagian 8 belum dijawab (default: tanpa klaim hardware, tablet menampilkan Pesanan).
+
+## 8 Desember 2026, Ikon lihat/sembunyikan password (issue #25, PR #26)
+
+- Login dan register punya tombol mata di field password (autocapitalize/autocorrect dimatikan, fokus tetap di input saat ikon diketuk).
+- Belum: forgot-password, profile, dan users; `<label>` auth belum terhubung ke input (`htmlFor`/`id`).

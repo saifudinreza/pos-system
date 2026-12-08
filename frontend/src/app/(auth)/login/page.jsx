@@ -27,6 +27,8 @@ import { warmUpBackend } from "@/lib/warmup";
 import LogoMark from "@/components/brand/LogoMark";
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 // Status text yang bertahap selama inisialisasi server
@@ -266,6 +268,7 @@ export default function LoginPage() {
   const [error, setError]       = useState("");
   const [serverWarm, setServerWarm] = useState(false);
   const [showOverlay, setShowOverlay] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // ── Efek saat halaman terbuka ──
   // Bangunkan backend Render lewat /up. Overlay kura-kura baru muncul kalau
@@ -382,13 +385,27 @@ export default function LoginPage() {
               {/* Password */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-bold">Password <span className="text-red-500">*</span></label>
-                <input
-                  name="password" type="password" required
-                  value={form.password} onChange={handleChange}
-                  placeholder="••••••••"
-                  className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
-                  style={{ boxShadow: "2px 2px 0 var(--ink)" }}
-                />
+                <div className="relative">
+                  <input
+                    name="password" type={showPassword ? "text" : "password"} required
+                    autoComplete="current-password"
+                    autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                    value={form.password} onChange={handleChange}
+                    placeholder="••••••••"
+                    className="w-full px-3 pr-10 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow [&::-ms-reveal]:hidden"
+                    style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    onMouseDown={(e) => e.preventDefault()} // fokus tetap di input, keyboard HP tidak tertutup
+                    aria-label="Tampilkan password"
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-brand-black/60 hover:text-brand-black"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
 
               {/* Lupa password, link ke halaman minta link reset */}
