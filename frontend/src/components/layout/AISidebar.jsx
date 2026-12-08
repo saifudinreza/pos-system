@@ -349,7 +349,7 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, isDe
         {messages.map((msg) => <MessageBubble key={msg.id} msg={msg} />)}
         {isLoading && (
           <div
-            className="flex items-center gap-2 px-3 py-2 bg-gray-50 border-2 border-brand-black rounded-md w-fit"
+            className="flex items-center gap-2 px-3 py-2 bg-brand-surface border-2 border-brand-black rounded-md w-fit"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}
           >
             <div className="flex gap-1">

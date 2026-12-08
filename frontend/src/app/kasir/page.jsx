@@ -126,7 +126,7 @@ function CashPaymentModal({ isOpen, onClose, total, onConfirm }) {
         </div>
         <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream">
           <button onClick={onClose}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-gray-50"
+            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             Batal
           </button>
@@ -302,7 +302,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
         <div className="p-4 border-t-2 border-brand-black space-y-2 bg-brand-cream shrink-0">
           <div className="flex gap-2">
             <button onClick={handlePrint}
-              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-white hover:bg-gray-50"
+              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
               style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
               Print Struk
             </button>
@@ -866,7 +866,7 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
 
         <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream shrink-0">
           <button onClick={() => { reset(); onClose(); }}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-gray-50"
+            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             Nanti
           </button>
@@ -1131,7 +1131,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
 
         <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream shrink-0">
           <button onClick={onClose}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-gray-50"
+            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             Kembali
           </button>
@@ -1808,7 +1808,7 @@ export default function KasirPage() {
             <button
               onClick={() => { if (items.length > 0) setCashModal(true); }}
               disabled={items.length === 0 || paying}
-              className="flex-1 py-3 bg-white border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-gray-50 active:translate-y-0.5 transition-all"
+              className="flex-1 py-3 bg-white border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-text/10 active:translate-y-0.5 transition-all"
               style={{ boxShadow: items.length > 0 ? "2px 2px 0 var(--ink)" : "none" }}
             >
               TUNAI

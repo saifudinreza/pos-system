@@ -1,4 +1,17 @@
 /** @type {import('tailwindcss').Config} */
+const twColors = require("tailwindcss/colors");
+
+// TEMA GELAP: skala palet berwarna dibalik (50<->950, 100<->900, ..., 700<->300).
+// Kotak info lama "bg-red-50 + text-red-700" (terang) otomatis jadi tint gelap + teks terang,
+// tanpa mengubah puluhan file. Abu-abu (gray/neutral) TIDAK dibalik.
+const INVERT_HUES = ["red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal",
+  "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose"];
+const invert = (scale) => {
+  const keys = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
+  return Object.fromEntries(keys.map((k, i) => [k, scale[keys[keys.length - 1 - i]]]));
+};
+const darkPalette = Object.fromEntries(INVERT_HUES.map((h) => [h, invert(twColors[h])]));
+
 module.exports = {
   content: [
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -7,6 +20,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        ...darkPalette,
         background: "var(--background)",
         foreground: "var(--foreground)",
         // Palet KasirAI. Nilainya ada di src/app/globals.css (:root) sebagai triplet RGB,

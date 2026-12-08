@@ -403,7 +403,7 @@ export default function ProductsPage() {
         </button>
         <button
           onClick={() => handleStockFilter("low")}
-          className={`px-3 py-1.5 text-sm font-bold border-2 border-brand-black transition-colors ${activeFilter === "low" ? "bg-orange-300" : "bg-white hover:bg-orange-100"}`}
+          className={`px-3 py-1.5 text-sm font-bold border-2 border-brand-black transition-colors ${activeFilter === "low" ? "bg-warning" : "bg-white hover:bg-warning/20"}`}
           style={{ boxShadow: "2px 2px 0 var(--ink)" }}
         >
           Stok Rendah
