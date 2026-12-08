@@ -41,7 +41,7 @@ export default function DemoVideoModal({ open, onClose }) {
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-4xl bg-brand-black border-3 border-brand-yellow shadow-[8px_8px_0_var(--ink)] p-2 rounded-md overflow-hidden"
           >
-            <div className="flex items-center justify-between p-3 border-b-2 border-neutral-800 bg-neutral-900">
+            <div className="flex items-center justify-between p-3 border-b-2 border-brand-black/30 bg-brand-surface">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-success" />
                 <span className="font-grotesk font-extrabold text-sm text-white">

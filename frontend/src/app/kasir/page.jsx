@@ -1570,7 +1570,7 @@ export default function KasirPage() {
                 Riwayat Shift
               </button>
               <button onClick={openCloseModal} disabled={closeReportLoading}
-                className="text-[10px] px-2 py-1 bg-brand-black text-white border border-brand-black hover:bg-gray-800 transition-colors font-black disabled:opacity-40">
+                className="text-[10px] px-2 py-1 bg-brand-black text-white border border-brand-black hover:bg-brand-surface transition-colors font-black disabled:opacity-40">
                 {closeReportLoading ? "Memuat..." : " Tutup Shift"}
               </button>
             </>

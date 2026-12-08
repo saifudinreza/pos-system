@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }) {
               fixed bottom-5 right-5 z-30 w-12 h-12
               bg-brand-black text-brand-yellow border-2 border-brand-black
               font-black text-lg flex items-center justify-center
-              transition-all duration-150 hover:bg-gray-900 active:scale-95
+              transition-all duration-150 hover:bg-brand-surface active:scale-95
               lg:hidden
             "
             style={{ boxShadow: "3px 3px 0 var(--yellow)" }}
@@ -173,7 +173,7 @@ export default function DashboardLayout({ children }) {
               type="button"
               onClick={() => chooseAiPanel("open")}
               aria-label="Buka AI Assistant"
-              className="hidden lg:flex shrink-0 w-10 flex-col items-center justify-center gap-3 bg-brand-black text-brand-yellow border-l-2 border-brand-black hover:bg-gray-900 transition-colors"
+              className="hidden lg:flex shrink-0 w-10 flex-col items-center justify-center gap-3 bg-brand-black text-brand-yellow border-l-2 border-brand-black hover:bg-brand-surface transition-colors"
             >
               <span className="font-black font-mono text-xs [writing-mode:vertical-rl] rotate-180 tracking-widest">
                 AI ASSISTANT

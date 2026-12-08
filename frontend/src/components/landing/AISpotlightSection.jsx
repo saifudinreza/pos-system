@@ -72,8 +72,8 @@ function ChatBubble({ role, children }) {
           padding: "10px 13px",
           fontSize: "13px",
           lineHeight: 1.5,
-          border: isUser ? "2px solid #D8C28A" : "2px solid #333",
-          background: isUser ? "#D8C28A" : "#141414",
+          border: isUser ? "2px solid #D8C28A" : "2px solid rgba(143,163,155,0.35)",
+          background: isUser ? "#D8C28A" : "#173B32",
           color: isUser ? "#081E19" : "#fff",
           fontWeight: isUser ? 600 : 400,
         }}
@@ -200,11 +200,11 @@ export default function AISpotlightSection() {
         {/* ===== KANAN: Mock chat sidebar ===== */}
         <Reveal delay={0.1} y={32}>
           <div
-            className="relative bg-[#0d0d0d] border-3 border-brand-yellow rounded-md"
+            className="relative bg-brand-deep border-3 border-brand-yellow rounded-md"
             style={{ boxShadow: "10px 10px 0 var(--yellow)" }}
           >
             {/* Header sidebar */}
-            <div className="flex items-center justify-between px-4 py-3 border-b-2 border-white/10 bg-[#141414] rounded-md">
+            <div className="flex items-center justify-between px-4 py-3 border-b-2 border-white/10 bg-brand-surface rounded-md">
               <div className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow">
                 <span className="inline-block w-2 h-2 rounded-full bg-success" style={{ boxShadow: "0 0 8px #4ADE80" }} />
                 AI Assistant
@@ -241,7 +241,7 @@ export default function AISpotlightSection() {
             </Stagger>
 
             {/* Input bar */}
-            <div className="flex items-center gap-2 px-4 py-3 border-t-2 border-white/10 bg-[#141414]">
+            <div className="flex items-center gap-2 px-4 py-3 border-t-2 border-white/10 bg-brand-surface">
               <div className="flex-1 font-mono text-[11px] text-white/40 border border-white/15 px-3 py-2 bg-black rounded-md">
                 Tanya apa saja tentang bisnismu...
               </div>
