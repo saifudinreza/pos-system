@@ -389,6 +389,7 @@ export default function LoginPage() {
                   <input
                     name="password" type={showPassword ? "text" : "password"} required
                     autoComplete="current-password"
+                    autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     value={form.password} onChange={handleChange}
                     placeholder="••••••••"
                     className="w-full px-3 pr-10 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow [&::-ms-reveal]:hidden"
@@ -397,6 +398,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
+                    onMouseDown={(e) => e.preventDefault()} // fokus tetap di input, keyboard HP tidak tertutup
                     aria-label="Tampilkan password"
                     aria-pressed={showPassword}
                     className="absolute inset-y-0 right-0 flex items-center px-3 text-brand-black/60 hover:text-brand-black"

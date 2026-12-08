@@ -44,6 +44,8 @@ const Field = ({ name, label, type = "text", placeholder, value, onChange, error
         <input
           name={name} type={isPassword && show ? "text" : type} required={required}
           autoComplete={isPassword ? "new-password" : undefined}
+          // Saat password ditampilkan (type text), keyboard HP jangan mengubah ketikan
+          {...(isPassword && { autoCapitalize: "none", autoCorrect: "off", spellCheck: false })}
           value={value} onChange={onChange}
           placeholder={placeholder}
           className={`w-full px-3 py-2.5 text-sm border-2 outline-none transition-colors rounded-md [&::-ms-reveal]:hidden
@@ -55,6 +57,7 @@ const Field = ({ name, label, type = "text", placeholder, value, onChange, error
           <button
             type="button"
             onClick={() => setShow((v) => !v)}
+            onMouseDown={(e) => e.preventDefault()} // fokus tetap di input, keyboard HP tidak tertutup
             aria-label={`Tampilkan ${label}`}
             aria-pressed={show}
             className="absolute inset-y-0 right-0 flex items-center px-3 text-brand-black/60 hover:text-brand-black"
