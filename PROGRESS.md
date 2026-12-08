@@ -480,3 +480,28 @@
 
 - Login dan register punya tombol mata di field password (autocapitalize/autocorrect dimatikan, fokus tetap di input saat ikon diketuk).
 - Belum: forgot-password, profile, dan users; `<label>` auth belum terhubung ke input (`htmlFor`/`id`).
+
+## 8 Desember 2026, Soft brutalism + tema gelap "hutan & emas" (PR #24)
+
+- **Rounded**: token `--radius-sm/--radius/--radius-lg/--radius-xl` (6/10/14/20 px) + `rounded-neo-*`; `rounded-md` = 10 px. Aturan `@layer base` di `globals.css` membulatkan semua elemen ber-`border`/`border-2/3/4` otomatis (class `rounded-*` tetap menang, `rounded-none` untuk sudut tegas). Border satu sisi (navbar dashboard, sidebar) tidak ikut.
+- **Palet 60/30/10**: latar `#0F2A24`, permukaan `#173B32`, aksen emas `#D8C28A`, teks `#F2EEE3`, redup/garis `#8FA39B`, latar terdalam `#081E19`, bayangan `--shadow` `#030C0A`. Warna semantik diterangkan (success `#4ADE80`, danger `#EF4444`, warning `#FB923C`, info `#60A5FA`).
+- **Cara kerjanya (tanpa mengganti ratusan class)**: nama lama dipertahankan, perannya diatur per properti di `tailwind.config.js`: `bg-white` = permukaan, `text-brand-black` = teks krem, `text-white` = `--on-dark` (krem), `border-brand-black` = garis sage, `bg-brand-black` = latar terdalam, `brand-yellow` = emas. Alias untuk kode baru: `brand-bg/surface/text/muted/deep/primary`. Palet Tailwind berwarna **dibalik** (50↔950 dst.) supaya kotak info lama (`bg-red-50 text-red-700`) jadi tint gelap. Teks di atas aksen terang (`bg-brand-yellow`, `bg-success`, `bg-warning`, `bg-info`) otomatis gelap lewat aturan di akhir `globals.css`. Input tanpa `bg-*` memakai warna latar; `color-scheme: dark`.
+- Tombol: semua bayangan pakai `--shadow` (tidak ada lagi bayangan emas di tombol); varian `cta` berlatar emas. Navbar landing & meja hero pakai permukaan, bukan emas, agar aksen tetap ±10%.
+- **Diuji**: preview Vercel (landing, login, harga), hasil compile Tailwind per class. `next build` lokal kehabisan RAM (OOM) di tahap generate halaman statis; build Vercel lulus.
+- **Catatan**: komponen `ProductShowcase.jsx` tidak dipakai di mana pun (kandidat dihapus). Beberapa komentar kode masih menyebut "kuning".
+
+## 8 Desember 2026, Titik hero & tema terang sage khusus kasir (PR #28, issue #30 PR #33)
+
+- **Hero**: `.hero-dots` jadi sage transparan, hanya di sisi kanan (area perangkat), memudar sebelum teks; disembunyikan di bawah `lg`.
+- **Kasir**: `.theme-kasir` (dipasang di `app/kasir/layout.jsx` dengan `display: contents`) meng-override token: latar sage `#E4ECE7`, kartu/panel putih, teks `#0F2A24`, garis `#5E7A70`, bayangan `#0F2A24`, warna semantik versi gelap (success `#059669` dst.). Plugin Tailwind `kasirLightPalette` mengembalikan palet asli (tidak dibalik) di dalam `.theme-kasir`. Variabel turunan (`--bg`, `--surface`, ...) wajib dideklarasi ulang karena dihitung di `:root`.
+- Ilustrasi layar kasir di hero (`KasirScreen.jsx`) ikut `.theme-kasir` (issue #30).
+- **Belum diuji visual**: halaman `/kasir` asli (butuh login; preview Vercel gagal login karena CORS). Owner sudah cek lokal sebelum merge #28.
+
+## 8 Desember 2026, Ikon & gambar share baru (issue #29, PR #35)
+
+- `apple-icon.png` 180×180, `favicon.ico` 16/32/48, `opengraph-image.png` 1200×630 (120 KB, sebelumnya 5 MB) dengan palet hutan & emas. Dibuat via canvas di browser dengan font situs.
+
+## 8 Desember 2026, Catatan lingkungan dev (issue #31)
+
+- **`backend/.env` di laptop owner mengarah ke TiDB Cloud `kasirai-db` (production)**, bukan DB lokal, plus key Midtrans production. Jangan `migrate`/`db:seed`/`tinker` tulis data, jangan selesaikan transaksi saat cek tampilan. CLAUDE.md lokal sudah diperbarui (file itu di `.gitignore`).
+- Keputusan owner yang terbuka: pisahkan `.env` dev ke MySQL lokal + Midtrans sandbox.
