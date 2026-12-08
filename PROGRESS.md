@@ -494,12 +494,14 @@
 
 - **Hero**: `.hero-dots` jadi sage transparan, hanya di sisi kanan (area perangkat), memudar sebelum teks; disembunyikan di bawah `lg`.
 - **Kasir**: `.theme-kasir` (dipasang di `app/kasir/layout.jsx` dengan `display: contents`) meng-override token: latar sage `#E4ECE7`, kartu/panel putih, teks `#0F2A24`, garis `#5E7A70`, bayangan `#0F2A24`, warna semantik versi gelap (success `#059669` dst.). Plugin Tailwind `kasirLightPalette` mengembalikan palet asli (tidak dibalik) di dalam `.theme-kasir`. Variabel turunan (`--bg`, `--surface`, ...) wajib dideklarasi ulang karena dihitung di `:root`.
-- Ilustrasi layar kasir di hero (`KasirScreen.jsx`) ikut `.theme-kasir` (issue #30).
+- Ilustrasi layar kasir di hero (`KasirScreen.jsx`) ikut `.theme-kasir` (issue #30). Teks di atas `bg-info`/`bg-accent` solid di kasir diputihkan (hasil review #33).
+- Badge di `kasir/page.jsx` masih memakai class mentah (`green-*`, `red-*`), bukan token semantik.
 - **Belum diuji visual**: halaman `/kasir` asli (butuh login; preview Vercel gagal login karena CORS). Owner sudah cek lokal sebelum merge #28.
 
 ## 8 Desember 2026, Ikon & gambar share baru (issue #29, PR #35)
 
 - `apple-icon.png` 180×180, `favicon.ico` 16/32/48, `opengraph-image.png` 1200×630 (120 KB, sebelumnya 5 MB) dengan palet hutan & emas. Dibuat via canvas di browser dengan font situs.
+- Ikon PWA `public/web-app-manifest-192/512` (maskable) ikut diganti (hasil review #35).
 
 ## 8 Desember 2026, Catatan lingkungan dev (issue #31)
 
