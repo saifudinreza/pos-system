@@ -37,7 +37,9 @@ export default function KasirLayout({ children }) {
   };
 
   return (
-    <>
+    // theme-kasir: palet terang khusus kasir (lihat akhir globals.css). display: contents
+    // supaya tidak mengubah tata letak; variabel CSS tetap diwariskan ke semua anak.
+    <div className="theme-kasir contents">
     <UpgradeModal />
     {/* Catatan: Midtrans Snap JS TIDAK di-load di sini, dimuat on-demand oleh
         loadMidtransSnap() di kasir/page.jsx dengan data-client-key milik tenant,
@@ -89,6 +91,6 @@ export default function KasirLayout({ children }) {
         {children}
       </div>
     </div>
-    </>
+    </div>
   );
 }
