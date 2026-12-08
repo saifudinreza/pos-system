@@ -187,7 +187,7 @@ export default function AISpotlightSection() {
             <Link
               href="/register"
               className="btn-shine relative overflow-hidden px-6 py-3.5 bg-brand-yellow text-brand-black border-2 border-brand-yellow font-black neo-hover inline-block rounded-md"
-              style={{ boxShadow: "4px 4px 0 var(--yellow)" }}
+              style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
             >
               Coba AI Assistant →
             </Link>

@@ -130,7 +130,7 @@ export default function DashboardLayout({ children }) {
               transition-all duration-150 hover:bg-brand-surface active:scale-95
               lg:hidden
             "
-            style={{ boxShadow: "3px 3px 0 var(--yellow)" }}
+            style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
             aria-label="Buka AI Assistant"
           >
             {aiPanelOpen ? (

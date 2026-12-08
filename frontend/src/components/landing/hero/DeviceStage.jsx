@@ -122,7 +122,7 @@ export default function DeviceStage() {
           <div
             aria-hidden="true"
             className="hero-rise absolute left-[2%] right-[2%] top-[50%] bottom-[4%] sm:top-[52%] sm:bottom-[6%] rounded-[24px] border-[3px] border-brand-black bg-brand-surface"
-            style={{ boxShadow: "8px 8px 0 var(--ink)" }}
+            style={{ boxShadow: "8px 8px 0 var(--shadow)" }}
           >
             <div className="absolute inset-0 rounded-[21px] opacity-40 hero-counter-grid" />
           </div>

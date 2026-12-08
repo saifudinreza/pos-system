@@ -54,7 +54,7 @@ export default function DevLayout({ children }) {
         <div className="flex items-center gap-3">
           <div
             className="bg-brand-black text-brand-yellow px-3 py-1 text-xs font-black font-mono border-2 border-brand-black"
-            style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
           >
             DEV
           </div>
@@ -65,7 +65,7 @@ export default function DevLayout({ children }) {
           <Link
             href="/dashboard"
             className="text-xs font-bold text-brand-black border-2 border-brand-black px-3 py-1 hover:bg-brand-black hover:text-white transition-colors"
-            style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
           >
             ← Dashboard
           </Link>

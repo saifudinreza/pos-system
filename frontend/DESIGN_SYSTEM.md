@@ -70,6 +70,8 @@ Aturan:
 
 - Skala 4 px (kelipatan `1` Tailwind = 4 px). Jarak antar-section landing `py-20`; kartu dalam grid `gap-5` atau `gap-6`.
 - Bayangan: `2px` (elemen kecil), `4px` (kartu), `6px` (kartu landing), `8px` (modal / sorotan).
+  Warna bayangan selalu `var(--shadow)` (`#030C0A`), termasuk tombol; jangan pakai bayangan emas di tombol.
+  Tombol utama (`cta`/`primary`/`inverse`) berlatar emas.
 - Section yang punya anchor (`#fitur`, `#harga`, ...) wajib `scroll-mt-28` agar tidak tertutup navbar.
 - Lebar konten landing `max-w-6xl`/`max-w-7xl` dengan gutter `px-4 sm:px-6`.
 

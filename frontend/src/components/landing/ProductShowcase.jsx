@@ -354,7 +354,7 @@ const IphoneScreen = () => {
             fontFamily: "'Space Grotesk', sans-serif",
             fontWeight: 800,
             fontSize: "10px",
-            boxShadow: "2px 2px 0 var(--ink)",
+            boxShadow: "2px 2px 0 var(--shadow)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -506,7 +506,7 @@ const IpadScreen = () => {
                   background: k.bg,
                   padding: "6px 8px",
                   borderRadius: "4px",
-                  boxShadow: "2px 2px 0 var(--ink)",
+                  boxShadow: "2px 2px 0 var(--shadow)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1156,7 +1156,7 @@ export default function ProductShowcase() {
                 padding: "2px 10px",
                 border: "2.5px solid var(--ink)",
                 display: "inline-block",
-                boxShadow: "4px 4px 0 var(--ink)",
+                boxShadow: "4px 4px 0 var(--shadow)",
               }}
             >
               Dari HP Hingga Mesin Kasir Ritel
@@ -1208,7 +1208,7 @@ export default function ProductShowcase() {
             right: "2%",
             background: "var(--yellow)",
             border: "2.5px solid var(--ink)",
-            boxShadow: "4px 4px 0 var(--ink)",
+            boxShadow: "4px 4px 0 var(--shadow)",
             padding: "8px 12px",
             borderRadius: "6px",
             display: "flex",
@@ -1237,7 +1237,7 @@ export default function ProductShowcase() {
             left: "2%",
             background: "#ffffff",
             border: "2.5px solid var(--ink)",
-            boxShadow: "4px 4px 0 var(--ink)",
+            boxShadow: "4px 4px 0 var(--shadow)",
             padding: "8px 12px",
             borderRadius: "6px",
             display: "flex",
@@ -1467,8 +1467,8 @@ export default function ProductShowcase() {
             <motion.button
               key={s.id}
               onClick={() => setActiveIdx(i)}
-              whileHover={{ y: -3, boxShadow: "5px 5px 0 var(--ink)" }}
-              whileTap={{ y: 0, boxShadow: "2px 2px 0 var(--ink)" }}
+              whileHover={{ y: -3, boxShadow: "5px 5px 0 var(--shadow)" }}
+              whileTap={{ y: 0, boxShadow: "2px 2px 0 var(--shadow)" }}
               transition={{ type: "spring", stiffness: 400, damping: 18 }}
               style={{
                 display: "flex",
@@ -1478,7 +1478,7 @@ export default function ProductShowcase() {
                 padding: "14px 18px",
                 background: isActive ? "#D8C28A" : "#ffffff",
                 border: "2.5px solid var(--ink)",
-                boxShadow: isActive ? "4px 4px 0 var(--ink)" : "3px 3px 0 var(--ink)",
+                boxShadow: isActive ? "4px 4px 0 var(--shadow)" : "3px 3px 0 var(--shadow)",
                 cursor: "pointer",
                 flex: "1 1 220px",
                 maxWidth: "260px",

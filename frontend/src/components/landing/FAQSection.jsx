@@ -67,7 +67,7 @@ export default function FAQSection() {
             <details
               key={item.q}
               className="group bg-white border-3 border-brand-black"
-              style={{ boxShadow: "4px 4px 0 var(--ink)" }}
+              style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
             >
               <summary className="cursor-pointer list-none flex items-center justify-between gap-4 px-5 py-4 font-black font-grotesk text-lg text-brand-black focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand-yellow">
                 {item.q}

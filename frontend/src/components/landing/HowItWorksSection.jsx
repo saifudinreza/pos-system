@@ -47,7 +47,7 @@ const StepCard = ({ step, isLast }) => (
     <div className="flex-shrink-0">
       <div
         className="w-16 h-16 bg-brand-yellow border-3 border-brand-black flex items-center justify-center font-black text-2xl font-mono"
-        style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+        style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
       >
         {step.number}
       </div>
@@ -76,7 +76,7 @@ const StepCard = ({ step, isLast }) => (
           <span
             key={d}
             className="flex items-center gap-1.5 text-xs font-bold bg-white border-2 border-brand-black px-2 py-1"
-            style={{ boxShadow: "1px 1px 0 var(--ink)" }}
+            style={{ boxShadow: "1px 1px 0 var(--shadow)" }}
           >
             <span className="text-green-600"></span> {d}
           </span>
@@ -96,7 +96,7 @@ export default function HowItWorksSection() {
           <div className="lg:sticky lg:top-24">
             <div
               className="inline-block bg-brand-yellow border-2 border-brand-black px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-6"
-              style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
             >
                CARA KERJA
             </div>
@@ -147,7 +147,7 @@ export default function HowItWorksSection() {
               <a
                 href="/register"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-brand-yellow border-2 border-brand-black font-bold neo-hover"
-                style={{ boxShadow: "4px 4px 0 var(--ink)" }}
+                style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
               >
                 Mulai Sekarang, Gratis →
               </a>

@@ -75,7 +75,7 @@ export default function HeroSection() {
               <Link
                 href="/register"
                 onClick={() => trackEvent("cta_click", { posisi: "hero", tujuan: "daftar" })}
-                className="h-[52px] inline-flex items-center gap-2.5 px-6 bg-brand-yellow text-brand-black border-2 border-brand-black rounded-xl shadow-[4px_4px_0_#0A0A0A] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#0A0A0A] transition-[transform,box-shadow] duration-[120ms] font-grotesk font-bold text-[17px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black"
+                className="h-[52px] inline-flex items-center gap-2.5 px-6 bg-brand-yellow text-brand-black border-2 border-brand-black rounded-xl shadow-[4px_4px_0_var(--shadow)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_var(--shadow)] transition-[transform,box-shadow] duration-[120ms] font-grotesk font-bold text-[17px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black"
               >
                 Mulai Gratis
                 <ArrowRight size={18} strokeWidth={2.5} />

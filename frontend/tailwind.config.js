@@ -93,9 +93,9 @@ module.exports = {
       boxShadow: {
         // Shadow khas neobrutalist, seperti stiker yang ditempel miring di kertas
         // Tidak ada blur (0px), hanya offset → kesan 3D yang tegas dan grafis
-        neo:          "4px 4px 0px var(--ink)",
-        "neo-lg":     "8px 8px 0px var(--ink)",
-        "neo-sm":     "2px 2px 0px var(--ink)",
+        neo:          "4px 4px 0px var(--shadow)",
+        "neo-lg":     "8px 8px 0px var(--shadow)",
+        "neo-sm":     "2px 2px 0px var(--shadow)",
         "neo-yellow": "4px 4px 0px var(--yellow)",
       },
       borderWidth: {

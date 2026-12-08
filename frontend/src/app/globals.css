@@ -9,7 +9,7 @@
   /* ===== TOKEN WARNA (SUMBER TUNGGAL) =====
      Triplet RGB dibaca tailwind.config.js (rgb(var(--x-rgb) / <alpha-value>)),
      jadi class seperti bg-brand-black/50 tetap bekerja. Versi penuh (--ink dst)
-     dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--ink)".
+     dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--shadow)".
      Ubah warna HANYA di sini. Aturan pemakaian: lihat frontend/DESIGN_SYSTEM.md */
   /* TEMA GELAP "hutan & emas". Komposisi: 60% latar · 30% permukaan · 10% aksen.
      Nama token lama dipertahankan agar ratusan class tidak perlu diganti:
@@ -39,6 +39,9 @@
   --muted:   rgb(var(--muted-rgb));
   --line:    rgb(var(--muted-rgb) / 0.55); /* border default */
   --ink:     rgb(var(--ink-rgb));
+  /* Bayangan offset (tombol, kartu). Lebih gelap dari --ink supaya "timbul"-nya
+     tetap terlihat di latar #0F2A24 maupun permukaan #173B32. */
+  --shadow:  #030C0A;
   --yellow:  rgb(var(--yellow-rgb));
   --cream:   rgb(var(--cream-rgb));
   --gray:    rgb(var(--gray-rgb));
@@ -123,11 +126,11 @@ h1, h2, h3, h4, h5, h6,
   }
   .neo-hover:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0px var(--ink);
+    box-shadow: 6px 6px 0px var(--shadow);
   }
   .neo-hover:active {
     transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px var(--ink);
+    box-shadow: 0px 0px 0px var(--shadow);
   }
 
   /* btn-shine: kilau menyapu saat hover (untuk CTA) */
@@ -155,29 +158,29 @@ h1, h2, h3, h4, h5, h6,
   .neo-card {
     border: 2px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: 4px 4px 0px var(--ink);
+    box-shadow: 4px 4px 0px var(--shadow);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
     background: var(--surface);
   }
   .neo-card:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0px var(--ink);
+    box-shadow: 5px 5px 0px var(--shadow);
   }
 
   /* neo-btn */
   .neo-btn {
     border: 2px solid var(--line);
     border-radius: var(--radius);
-    box-shadow: 3px 3px 0px var(--ink);
+    box-shadow: 3px 3px 0px var(--shadow);
     transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
   .neo-btn:hover {
     transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0px var(--ink);
+    box-shadow: 4px 4px 0px var(--shadow);
   }
   .neo-btn:active {
     transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0px var(--ink);
+    box-shadow: 1px 1px 0px var(--shadow);
   }
 
   /* text-balance */
@@ -597,7 +600,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-radius: 12px;
   padding: 6px 14px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -646,7 +649,7 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 12px;
   overflow: hidden;
   background: var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
   animation: turtleBounce 0.6s ease-in-out infinite;
 }
 .turtle-video {
@@ -750,7 +753,7 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 
     0 25px 45px -10px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.12) inset,
-    8px 12px 0px var(--ink);
+    8px 12px 0px var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -860,7 +863,7 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 
     0 25px 45px -10px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.1) inset,
-    10px 14px 0px var(--ink);
+    10px 14px 0px var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -907,7 +910,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-top: none;
   transform: perspective(300px) rotateX(15deg);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .ipad-stand-base {
   width: 220px;
@@ -916,7 +919,7 @@ h1, h2, h3, h4, h5, h6,
   background: linear-gradient(to bottom, #e4e4e7, #a1a1aa);
   border: 2.5px solid var(--ink);
   border-radius: 8px;
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
 }
 
 /* ------------------------------------------------------------
@@ -937,7 +940,7 @@ h1, h2, h3, h4, h5, h6,
   border: 3px solid var(--ink);
   border-radius: 10px;
   padding: 10px;
-  box-shadow: 10px 12px 0 var(--ink);
+  box-shadow: 10px 12px 0 var(--shadow);
   transform-style: preserve-3d;
 }
 
@@ -967,7 +970,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2px solid var(--ink);
   border-radius: 4px;
   padding: 4px 8px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
   font-family: 'JetBrains Mono', monospace;
   font-size: 8px;
   color: #00ff88;
@@ -997,7 +1000,7 @@ h1, h2, h3, h4, h5, h6,
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .pos-drawer-slot {
   width: 60px;
@@ -1021,7 +1024,7 @@ h1, h2, h3, h4, h5, h6,
   border: 2.5px solid var(--ink);
   border-radius: 6px;
   padding: 8px 6px;
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1136,7 +1139,7 @@ h1, h2, h3, h4, h5, h6,
   background: var(--surface) !important;
   color: var(--text);
   border-radius: var(--radius) !important;
-  box-shadow: 3px 3px 0 var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--shadow) !important;
 }
 
 /* Custom checkbox */

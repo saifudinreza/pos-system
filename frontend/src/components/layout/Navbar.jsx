@@ -38,7 +38,7 @@ export default function Navbar({ onMenuToggle }) {
         <button
           onClick={onMenuToggle}
           className="lg:hidden w-11 h-11 border-2 border-brand-black flex items-center justify-center bg-white hover:bg-brand-yellow transition-all duration-150 shrink-0 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-          style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
           aria-label="Buka menu"
         >
           <Menu size={16} strokeWidth={2.5} className="text-brand-black" />
@@ -66,7 +66,7 @@ export default function Navbar({ onMenuToggle }) {
           onClick={handleLogout}
           aria-label="Keluar"
           className="flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] px-3 py-1.5 text-xs font-bold border-2 border-brand-black bg-white hover:bg-red-50 hover:border-red-500 hover:text-red-600 transition-all duration-150 whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-          style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
         >
           <LogOut size={13} strokeWidth={2.5} />
           <span className="hidden sm:inline">Keluar</span>

@@ -213,7 +213,7 @@ export default function DashboardPage() {
       {!loading && stock.length > 0 && (
         <div
           className="flex items-center justify-between gap-4 px-4 py-3 bg-brand-yellow border-2 border-brand-black slide-up"
-          style={{ boxShadow: "3px 3px 0 var(--ink)" }}
+          style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
         >
           <div className="flex items-center gap-3">
             <AlertTriangle
@@ -281,7 +281,7 @@ export default function DashboardPage() {
               {insights.map((ins) => (
                 <div
                   key={ins.id}
-                  className="border-2 border-brand-black bg-white p-4 shadow-[2px_2px_0_var(--ink)] transition-transform hover:-translate-y-0.5"
+                  className="border-2 border-brand-black bg-white p-4 shadow-[2px_2px_0_var(--shadow)] transition-transform hover:-translate-y-0.5"
                 >
                   <p className="text-[10px] font-black uppercase tracking-wider text-brand-black/40 mb-1">
                     {ins.type === "sales" ? "Penjualan" : ins.type === "stock" ? "Stok" : "Pelanggan"}
@@ -325,7 +325,7 @@ export default function DashboardPage() {
                       className="w-full bg-brand-yellow border-2 border-brand-black transition-all"
                       style={{
                         height: `${Math.max(10, (d.predicted / max) * 100)}%`,
-                        boxShadow: "1px 1px 0 var(--ink)",
+                        boxShadow: "1px 1px 0 var(--shadow)",
                       }}
                       title={`${d.weekday} ${formatCurrency(d.predicted)}`}
                     />
@@ -462,7 +462,7 @@ export default function DashboardPage() {
                   <div
                     key={label}
                     className={`flex items-center justify-between px-4 py-3 border-2 rounded-md ${cls}`}
-                    style={{ boxShadow: "2px 2px 0 #081E1966" }}
+                    style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   >
                     <div className="flex items-center gap-2">
                       {icon}

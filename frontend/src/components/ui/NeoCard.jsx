@@ -17,7 +17,7 @@ const VARIANTS = {
 // Bayangan terpisah per warna; kartu gelap memakai bayangan kuning agar tidak hilang di latar gelap.
 const BORDER = { md: "border-2 rounded-neo-lg", lg: "border-3 rounded-neo-xl" };
 const SHADOW = {
-  ink:    { md: "shadow-[4px_4px_0_var(--ink)]",    lg: "shadow-[6px_6px_0_var(--ink)]" },
+  ink:    { md: "shadow-[4px_4px_0_var(--shadow)]",    lg: "shadow-[6px_6px_0_var(--shadow)]" },
   yellow: { md: "shadow-[4px_4px_0_var(--yellow)]", lg: "shadow-[6px_6px_0_var(--yellow)]" },
 };
 

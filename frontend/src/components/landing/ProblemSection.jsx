@@ -56,7 +56,7 @@ export default function ProblemSection() {
         <Reveal className="mb-12 max-w-2xl">
           <div
             className="inline-block bg-danger text-white px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-4 border-2 border-brand-black"
-            style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
           >
              MASALAHNYA
           </div>
@@ -81,7 +81,7 @@ export default function ProblemSection() {
           {PAINS.map((p) => (
             <StaggerItem key={p.title}>
               <NeoCard size="lg" className="h-full flex flex-col gap-3 transition-transform duration-150 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-danger/15 border-2 border-brand-black shadow-[2px_2px_0_var(--ink)] flex items-center justify-center">
+                <div className="w-12 h-12 bg-danger/15 border-2 border-brand-black shadow-[2px_2px_0_var(--shadow)] flex items-center justify-center">
                   <p.Icon size={22} className="text-danger" strokeWidth={2.5} />
                 </div>
                 <h3 className="font-black text-h4 text-brand-black font-grotesk">

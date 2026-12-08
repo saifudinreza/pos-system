@@ -38,7 +38,7 @@ export default function NeoInput({
             : "border-brand-black focus:border-brand-yellow"
           }
         `}
-        style={{ boxShadow: "2px 2px 0 var(--ink)" }}
+        style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
         {...props}
       />
       {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
