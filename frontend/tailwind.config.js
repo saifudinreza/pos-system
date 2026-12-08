@@ -38,8 +38,9 @@ module.exports = {
           muted:   "rgb(var(--muted-rgb) / <alpha-value>)",
           deep:    "rgb(var(--ink-rgb) / <alpha-value>)",
         },
-        // "white" dipakai sebagai teks di atas latar gelap -> krem
-        white: "rgb(var(--text-rgb) / <alpha-value>)",
+        // "white" dipakai sebagai teks di atas latar gelap -> krem (token --on-dark, tetap krem
+        // juga di tema terang .theme-kasir, karena header/tombol gelap tetap gelap di sana)
+        white: "rgb(var(--on-dark-rgb) / <alpha-value>)",
         // Warna SEMANTIK: pakai ini untuk makna, bukan hex / palet bawaan Tailwind
         success: "rgb(var(--success-rgb) / <alpha-value>)", // berhasil, lunas, aman
         danger:  "rgb(var(--danger-rgb) / <alpha-value>)",  // error, bahaya, hapus
@@ -135,5 +136,24 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Tema terang .theme-kasir: kembalikan palet ASLI (tidak dibalik) untuk hue yang dipakai di
+    // kasir, supaya kotak info/badge (bg-red-50 + text-red-700) tetap terang di latar sage.
+    function kasirLightPalette({ addComponents }) {
+      const hues = ["red", "orange", "amber", "yellow", "green", "blue", "purple"];
+      const props = { bg: "background-color", text: "color", border: "border-color" };
+      const variants = [["", ""], ["hover\\:", ":hover"], ["focus\\:", ":focus"]];
+      const rules = {};
+      for (const hue of hues) {
+        for (const [shade, value] of Object.entries(twColors[hue])) {
+          for (const [prefix, prop] of Object.entries(props)) {
+            for (const [esc, pseudo] of variants) {
+              rules[`.theme-kasir .${esc}${prefix}-${hue}-${shade}${pseudo}`] = { [prop]: value };
+            }
+          }
+        }
+      }
+      addComponents(rules);
+    },
+  ],
 };

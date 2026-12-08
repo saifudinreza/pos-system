@@ -22,6 +22,7 @@
   --surface-rgb: 23 59 50;     /* #173B32 permukaan: kartu, input, sidebar, 30% */
   --text-rgb:    242 238 227;  /* #F2EEE3 teks utama */
   --muted-rgb:   143 163 155;  /* #8FA39B teks redup & garis border */
+  --on-dark-rgb: 242 238 227;  /* teks di atas latar gelap (class text-white), selalu krem */
   --ink-rgb:     8 30 25;      /* #081E19 bayangan offset, latar terdalam, teks di atas aksen */
   /* --yellow = WARNA AKSEN BRAND (emas #D8C28A, 10%). Nama "yellow" dipertahankan; kode baru: brand-primary. */
   --yellow-rgb:  216 194 138;  /* aksen: CTA utama & penanda aktif */
@@ -1219,12 +1220,21 @@ input[type="checkbox"]:checked::after {
   background: radial-gradient(ellipse at center, rgb(var(--ink-rgb) / 0.28), transparent 70%);
 }
 
-/* Pola titik tipis di belakang hero, memudar ke tepi */
+/* Pola titik tipis di belakang hero. Tema gelap: titik sage transparan dan HANYA
+   di sisi kanan (area perangkat), memudar sebelum mencapai teks di kiri supaya
+   judul & paragraf tidak "bergetar". Di layar < lg teks berada di tengah,
+   jadi pola disembunyikan. */
 .hero-dots {
-  background-image: radial-gradient(#E7E5DC 1.4px, transparent 1.4px);
-  background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 60% 45%, #000 30%, transparent 80%);
-  mask-image: radial-gradient(ellipse 75% 70% at 60% 45%, #000 30%, transparent 80%);
+  display: none;
+}
+@media (min-width: 1024px) {
+  .hero-dots {
+    display: block;
+    background-image: radial-gradient(rgb(var(--muted-rgb) / 0.22) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
+    mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
+  }
 }
 
 /* HP: goyang panggung dikurangi setengah supaya tidak pusing */
@@ -1294,3 +1304,33 @@ select:focus-visible {
 }
 /* Border di atas aksen emas tetap gelap supaya tegas */
 .bg-brand-yellow.border-brand-black { border-color: var(--ink); }
+
+/* ============================================================
+   TEMA TERANG KHUSUS KASIR (.theme-kasir, dipasang di app/kasir/layout.jsx)
+   Latar sage muda + kartu putih supaya foto produk menonjol dan nyaman dipakai
+   seharian di toko yang terang. Header & tombol gelap (bg-brand-black) tetap gelap,
+   aksen emas tetap. Variabel turunan (--bg, --surface, dst.) WAJIB dideklarasi ulang
+   karena nilainya dihitung di :root.
+   ============================================================ */
+.theme-kasir {
+  color-scheme: light;
+  --bg-rgb:      228 236 231;  /* #E4ECE7 latar sage muda */
+  --surface-rgb: 255 255 255;  /* #FFFFFF kartu produk, panel, input */
+  --text-rgb:    15 42 36;     /* #0F2A24 teks hijau tua */
+  --muted-rgb:   94 122 112;   /* #5E7A70 teks redup & garis */
+  --cream-rgb:   228 236 231;
+  --gray-rgb:    243 247 244;  /* #F3F7F4 */
+
+  --bg:      rgb(var(--bg-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --text:    rgb(var(--text-rgb));
+  --muted:   rgb(var(--muted-rgb));
+  --line:    rgb(var(--muted-rgb) / 0.7);
+  --cream:   rgb(var(--cream-rgb));
+  --gray:    rgb(var(--gray-rgb));
+  --shadow:  #0F2A24;          /* bayangan offset hijau tua, khas neobrutalism di latar terang */
+  --background: var(--bg);
+  --foreground: var(--text);
+  color: var(--text);
+}
+

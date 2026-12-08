@@ -23,6 +23,12 @@ Satu sumber: `src/app/globals.css` (`:root`). Tailwind membaca token yang sama l
 | Latar terdalam, bayangan offset, teks di atas aksen | `#081E19` | `--ink` | `bg-brand-black`, `shadow-neo` |
 | `success` / `danger` / `warning` / `info` / `accent` | `#4ADE80` / `#EF4444` / `#FB923C` / `#60A5FA` / `#A78BFA` | `--success` dst. | `bg-success` dst. |
 
+**Tema terang khusus kasir** (`.theme-kasir`, dipasang di `app/kasir/layout.jsx`): latar sage muda `#E4ECE7`,
+kartu/panel putih, teks `#0F2A24`, redup/garis `#5E7A70`, bayangan `#0F2A24`, aksen emas tetap. Tujuannya foto
+produk menonjol. Token di-override di selector itu (akhir `globals.css`), dan palet Tailwind berwarna
+dikembalikan ke versi asli lewat plugin `kasirLightPalette` di `tailwind.config.js`.
+`text-white` memakai token `--on-dark` (selalu krem) karena dipakai di atas latar gelap.
+
 Catatan nama: token lama dipertahankan agar ratusan class tidak perlu diganti; perannya diatur per properti
 di `tailwind.config.js` (`backgroundColor`, `borderColor`). Jadi `text-brand-black` = teks krem,
 `border-brand-black` = garis sage, `bg-brand-black` = hijau terdalam, `bg-white` = permukaan.
