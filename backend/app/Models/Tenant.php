@@ -27,6 +27,7 @@ class Tenant extends Model
         'midtrans_server_key',
         'midtrans_client_key',
         'midtrans_is_production',
+        'qris_image',
     ];
 
     /**

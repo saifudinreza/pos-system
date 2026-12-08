@@ -13,11 +13,11 @@ import { CONTACT } from "@/lib/contact";
 const FAQS = [
   {
     q: "Apakah KasirAI benar-benar gratis?",
-    a: "Paket Free gratis tanpa batas waktu dan tanpa kartu kredit. Kamu bisa memakai kasir tunai, hingga 50 produk dan 15 kategori, transaksi tanpa batas, laporan harian dan bulanan, serta 5 pertanyaan AI per bulan. Fitur lanjutan ada di paket berbayar.",
+    a: "Paket Free gratis tanpa batas waktu dan tanpa kartu kredit. Kamu bisa memakai kasir tunai dan QRIS toko, hingga 50 produk dan 15 kategori, transaksi tanpa batas, laporan harian dan bulanan, serta 5 pertanyaan AI per bulan. Fitur lanjutan ada di paket berbayar.",
   },
   {
     q: "Apa bedanya paket Free dan Pro?",
-    a: "Pro (Rp 129.000 per bulan) membuka pembayaran QRIS dan e-wallet, produk dan kategori tanpa batas, unduh laporan PDF dan Excel, serta 10 pertanyaan AI per hari. Paket Free hanya menerima pembayaran tunai.",
+    a: "Pro (Rp 129.000 per bulan) membuka pembayaran QRIS dan e-wallet otomatis lewat Midtrans, produk dan kategori tanpa batas, unduh laporan PDF dan Excel, serta 10 pertanyaan AI per hari. Paket Free menerima tunai dan QRIS milik toko sendiri yang dicek manual oleh kasir.",
   },
   {
     q: "Bagaimana cara menerima pembayaran QRIS atau e-wallet?",

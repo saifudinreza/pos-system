@@ -507,3 +507,10 @@
 
 - **`backend/.env` di laptop owner mengarah ke TiDB Cloud `kasirai-db` (production)**, bukan DB lokal, plus key Midtrans production. Jangan `migrate`/`db:seed`/`tinker` tulis data, jangan selesaikan transaksi saat cek tampilan. CLAUDE.md lokal sudah diperbarui (file itu di `.gitignore`).
 - Keputusan owner yang terbuka: pisahkan `.env` dev ke MySQL lokal + Midtrans sandbox.
+
+## 8 Desember 2026, QRIS manual toko (issue #27)
+
+- Menu "QRIS Toko" (`/qris`, admin & developer) untuk unggah/ganti/hapus foto QRIS; kolom `tenants.qris_image`.
+- Tombol "QRIS TOKO" di kasir untuk semua paket, konfirmasi manual, tercatat `payment_method = qris`.
+- Test: `tests/Feature/QrisManualTest.php`.
+- Migration jalan otomatis saat deploy (`entrypoint.sh`).

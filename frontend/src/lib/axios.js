@@ -59,7 +59,8 @@ api.interceptors.response.use(
     if (response.config?.responseType === "blob") return response;
 
     if (response.data && typeof response.data === "object") {
-      const fixed = JSON.stringify(response.data).replace(/http:\/\//g, "https://");
+      // (localhost dikecualikan: backend lokal tidak punya HTTPS, gambar jadi rusak)
+      const fixed = JSON.stringify(response.data).replace(/http:\/\/(?!localhost|127\.0\.0\.1)/g, "https://");
       response.data = JSON.parse(fixed);
     }
     return response;

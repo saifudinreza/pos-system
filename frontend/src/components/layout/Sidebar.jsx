@@ -14,6 +14,7 @@ import LogoMark from "@/components/brand/LogoMark";
 import {
   LayoutDashboard, // icon dashboard
   MonitorCheck,    // icon kasir
+  QrCode,          // icon QRIS toko
   Package,         // icon produk
   Tag,             // icon kategori
   ClipboardList,   // icon pesanan
@@ -55,6 +56,7 @@ const NAV_GROUPS = [
   {
     label: "Akun",
     items: [
+      { href: "/qris",    Icon: QrCode,     label: "QRIS Toko",          roles: ["admin", "developer"] },
       { href: "/profile", Icon: UserCircle, label: "Profil & Langganan", roles: ["admin", "kasir", "user", "developer"] },
     ],
   },

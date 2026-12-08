@@ -20,7 +20,7 @@ use Midtrans\Notification;
  *
  *  PAYMENT PER-TENANT: server key diambil dari tenant (ter-enkripsi di DB),
  * bukan key platform, lihat configureServerKey()/configureServerKeyForTenant().
- * Paket FREE hanya melayani pembayaran tunai (create() → 422 plan_required=pro).
+ * Paket FREE tidak bisa memakai Midtrans (create() → 422 plan_required=pro).
  *
  *  WEBHOOK (kritis): urutan WAJIB = cari Transaction+tenant dari order_id
  * mentah di body → configureServerKeyForTenant() → barulah new Notification().
@@ -218,7 +218,7 @@ class TransactionController extends Controller
     {
         // ===== GATE PAKET, pembayaran digital hanya Pro/Enterprise =====
         // Pembayaran digital (QRIS/e-wallet/VA) hanya untuk Pro & Enterprise
-        // Paket FREE melayani pembayaran tunai saja.
+        // Paket FREE melayani tunai & QRIS toko manual (tanpa Midtrans).
         if ($this->getEffectivePlan($request->user()) === 'free') {
             return response()->json([
                 'message'       => 'Pembayaran QRIS/digital hanya tersedia untuk paket Pro & Enterprise. Upgrade untuk mengaktifkannya.',
