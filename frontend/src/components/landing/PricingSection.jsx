@@ -217,7 +217,7 @@ const PricingCard = ({ plan, billing }) => {
       <ul className="space-y-2.5 flex-1">
         {plan.features.map((f) => (
           <li key={f} className="flex items-start gap-2 text-sm font-medium text-brand-black">
-            <span aria-hidden="true" className="shrink-0 font-black text-green-700">✓</span> {f}
+            <span aria-hidden="true" className={`shrink-0 font-black ${plan.highlighted ? "text-brand-deep" : "text-green-700"}`}>✓</span> {f}
           </li>
         ))}
         {/* Fitur yang tidak tersedia */}
