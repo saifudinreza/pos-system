@@ -400,7 +400,7 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, isDe
           <button
             onClick={handleSend}
             disabled={!input.trim() || isLoading || limitReached}
-            className="px-3 bg-brand-yellow border-2 border-brand-black rounded-md disabled:opacity-30 hover:bg-yellow-300 transition-colors flex items-center"
+            className="px-3 bg-brand-yellow border-2 border-brand-black rounded-md disabled:opacity-30 hover:bg-brand-yellow/80 transition-colors flex items-center"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}
           >
             <SendIcon className="w-4 h-4" />

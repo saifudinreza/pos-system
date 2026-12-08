@@ -131,7 +131,7 @@ function CashPaymentModal({ isOpen, onClose, total, onConfirm }) {
             Batal
           </button>
           <button onClick={() => enough && onConfirm(cash)} disabled={!enough}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-yellow-300 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ boxShadow: enough ? "2px 2px 0 var(--ink)" : "none" }}>
             Proses Bayar
           </button>
@@ -313,7 +313,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
             </button>
           </div>
           <button onClick={onClose}
-            className="w-full py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-yellow-300"
+            className="w-full py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             Transaksi Baru
           </button>
@@ -456,7 +456,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
               <input value={search} onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari produk..." className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow" style={{ boxShadow: "2px 2px 0 var(--ink)" }} />
               <button onClick={openNew}
-                className="px-3 py-2 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-yellow-300 transition-colors"
+                className="px-3 py-2 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-brand-yellow/80 transition-colors"
                 style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
                 + Tambah
               </button>
@@ -576,7 +576,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                 Batal
               </button>
               <button type="submit" disabled={saving}
-                className="flex-1 py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-50 hover:bg-yellow-300 transition-colors"
+                className="flex-1 py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors"
                 style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
                 {saving ? "Menyimpan..." : "Simpan"}
               </button>
@@ -871,7 +871,7 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
             Nanti
           </button>
           <button onClick={handleOpen} disabled={loading}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-yellow-300 disabled:opacity-40"
+            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             {loading ? "Membuka..." : "Buka Shift"}
           </button>
@@ -1136,7 +1136,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
             Kembali
           </button>
           <button onClick={handleClose} disabled={loading}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-yellow-300 disabled:opacity-40"
+            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             {loading ? "Menutup..." : "Tutup Shift"}
           </button>
@@ -1576,7 +1576,7 @@ export default function KasirPage() {
             </>
           ) : (
             <button onClick={() => setShiftOpenModal(true)}
-              className="text-[10px] px-2 py-1 bg-brand-yellow border-2 border-brand-black font-black hover:bg-yellow-300 transition-colors">
+              className="text-[10px] px-2 py-1 bg-brand-yellow border-2 border-brand-black font-black hover:bg-brand-yellow/80 transition-colors">
               Buka Shift
             </button>
           )}
@@ -1817,7 +1817,7 @@ export default function KasirPage() {
               onClick={handleDigitalCheckout}
               disabled={items.length === 0 || paying}
               title={isFreePlan ? "Pembayaran QRIS/digital untuk paket Pro & Enterprise" : undefined}
-              className="flex-1 py-3 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-yellow-300 active:translate-y-0.5 transition-all"
+              className="flex-1 py-3 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-yellow/80 active:translate-y-0.5 transition-all"
               style={{ boxShadow: items.length > 0 ? "3px 3px 0 var(--ink)" : "none" }}
             >
               {paying ? "Memproses..." : isFreePlan ? "DIGITAL (Pro)" : "DIGITAL"}
@@ -1850,7 +1850,7 @@ export default function KasirPage() {
           <p className="font-black mb-1">Kasir terkunci</p>
           <p className="text-xs text-brand-black/60 mb-4">Buka shift terlebih dahulu untuk mulai bertransaksi.</p>
           <button onClick={() => setShiftOpenModal(true)}
-            className="w-full py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-yellow-300 transition-colors"
+            className="w-full py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-brand-yellow/80 transition-colors"
             style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             Buka Shift
           </button>

@@ -1,6 +1,6 @@
 "use client";
 // NeoSelect, Dropdown select neobrutalist
-// Analogi: seperti menu pilihan di formulir, border tegas, tidak ada rounded tipis
+// Analogi: seperti menu pilihan di formulir, border tegas, sudut membulat (rounded-neo)
 
 /**
  * NeoSelect, dropdown select neobrutalist dengan label & error opsional.
@@ -27,7 +27,7 @@ export default function NeoSelect({ label, error, className = "", options = [], 
         required={required}
         className={`
           w-full px-3 py-2.5 text-sm font-medium bg-white
-          border-2 outline-none transition-colors appearance-none
+          border-2 rounded-neo outline-none transition-colors appearance-none
           ${error ? "border-red-500" : "border-brand-black focus:border-brand-yellow"}
         `}
         style={{ boxShadow: "2px 2px 0 var(--ink)" }}

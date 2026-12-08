@@ -290,7 +290,7 @@ export default function UsersPage() {
         {[
           { label: "Total Pengguna", value: meta?.total ?? users.length,  bg: "#ffffff",  fg: "#0A0A0A" },
           { label: "Admin",          value: roleStats.admin,               bg: "#0A0A0A",  fg: "#ffffff" },
-          { label: "Kasir",          value: roleStats.kasir,               bg: "#FFE500",  fg: "#0A0A0A" },
+          { label: "Kasir",          value: roleStats.kasir,               bg: "#34D399",  fg: "#0A0A0A" },
           { label: "Akun Aktif",     value: roleStats.aktif,               bg: "#dcfce7",  fg: "#0A0A0A" },
         ].map((s) => (
           <NeoCard key={s.label} className="flex items-center gap-3 py-3" style={{ backgroundColor: s.bg, color: s.fg }}>

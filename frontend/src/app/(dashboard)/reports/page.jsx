@@ -415,10 +415,10 @@ export default function ReportsPage() {
                     <Line
                       type="monotone"
                       dataKey="total_revenue"
-                      stroke="#FFE500"
+                      stroke="#34D399"
                       strokeWidth={3}
-                      dot={{ r: 4, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
+                      dot={{ r: 4, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -446,10 +446,10 @@ export default function ReportsPage() {
                       interval={0}
                     />
                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#FFE500", fillOpacity: 0.15 }} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#34D399", fillOpacity: 0.15 }} />
                     <Bar dataKey="qty" stroke="#0A0A0A" strokeWidth={2}>
                       {topBarData.map((_, i) => (
-                        <Cell key={i} fill={i % 2 === 0 ? "#FFE500" : "#0A0A0A"} />
+                        <Cell key={i} fill={i % 2 === 0 ? "#34D399" : "#0A0A0A"} />
                       ))}
                     </Bar>
                   </BarChart>

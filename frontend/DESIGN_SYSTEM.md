@@ -1,6 +1,6 @@
 # Design System KasirAI
 
-Gaya: **neobrutalism**. Border tebal, bayangan tanpa blur (hanya offset), sudut tegas (tanpa radius),
+Gaya: **soft neobrutalism**. Border tebal, bayangan tanpa blur (hanya offset), sudut membulat (token radius),
 warna solid. Katalog visual semua komponen ada di `/dev/design-system` (khusus developer).
 
 > Hasil audit desain issue #10 (P2). Kalau menambah komponen atau warna baru, perbarui file ini
@@ -13,23 +13,27 @@ Satu sumber: `src/app/globals.css` (`:root`). Tailwind membaca token yang sama l
 
 | Token Tailwind | CSS variable | Hex | Dipakai untuk |
 |---|---|---|---|
-| `brand-yellow` | `--yellow` | `#FFE500` | CTA utama dalam aplikasi, penanda aktif, 1 highlight kata per section |
+| `brand-yellow` / `brand-primary` | `--yellow` | `#34D399` (hijau mint) | Warna utama brand: CTA utama dalam aplikasi, penanda aktif, 1 highlight kata per section |
 | `brand-black` | `--ink` | `#0A0A0A` | Teks, border, bayangan, tombol CTA di latar terang |
 | `brand-cream` | `--cream` | `#FFFBEB` | Latar utama |
 | `brand-gray` | `--gray` | `#F5F5F0` | Latar section alternatif |
-| `success` | `--success` | `#00C27C` | Berhasil, lunas, aman |
+| `success` | `--success` | `#059669` | Berhasil, lunas, aman (sengaja lebih gelap dari hijau brand) |
 | `danger` | `--danger` | `#FF3B3B` | Error, bahaya, hapus |
 | `warning` | `--warning` | `#FF9F1C` | Peringatan, stok menipis |
 | `info` | `--info` | `#0066FF` | Informasi netral |
 | `accent` | `--accent` | `#8B5CF6` | Aksen sekunder (dekorasi, grafik) |
 
+Catatan nama: warna brand dulu kuning, sekarang hijau mint. Nama token `brand-yellow`/`--yellow`
+dipertahankan agar ratusan class lama tidak perlu diganti; kode baru boleh memakai alias `brand-primary`.
+Kuning bawaan Tailwind (`bg-yellow-100` dst.) tetap dipakai khusus untuk status **menunggu/pending**.
+
 Aturan:
 - **Jangan menulis hex** di komponen. Pakai class (`bg-success`) atau variabel CSS di style inline
   (`boxShadow: "4px 4px 0 var(--ink)"`). Jangan pakai palet bawaan Tailwind (`bg-green-100`, `text-red-600`).
 - Pengecualian hex mentah: grafik Recharts, logo SVG, dan HTML struk cetak (konteks tanpa CSS variable).
-- **Aturan kuning:** kuning menandai "aksi utama" atau "sedang aktif". Jangan dipakai untuk dekorasi
-  (kotak ikon, kartu biasa), jangan dipakai bersama tombol kuning di atas latar kuning (pakai tombol hitam),
-  dan maksimal satu kata ber-highlight kuning per section.
+- **Aturan warna brand (hijau):** warna brand menandai "aksi utama" atau "sedang aktif". Jangan dipakai untuk dekorasi
+  (kotak ikon, kartu biasa), jangan dipakai bersama tombol hijau di atas latar hijau (pakai tombol hitam),
+  dan maksimal satu kata ber-highlight warna brand per section.
 - Teks di atas latar tint (mis. `bg-success/15`) memakai teks hitam agar kontras lolos WCAG AA (4,5:1).
 
 ## 2. Tipografi
@@ -66,13 +70,29 @@ Aturan:
 - Section yang punya anchor (`#fitur`, `#harga`, ...) wajib `scroll-mt-28` agar tidak tertutup navbar.
 - Lebar konten landing `max-w-6xl`/`max-w-7xl` dengan gutter `px-4 sm:px-6`.
 
-## 5. Ikon
+## 5. Radius sudut
+
+Token di `:root` `globals.css`, terdaftar di Tailwind sebagai `rounded-neo-*`.
+
+| Class | Nilai | Dipakai untuk |
+|---|---|---|
+| `rounded-neo-sm` (= `rounded`) | 6 px | Badge, chip, elemen ber-`border` 1 px |
+| `rounded-neo` (= `rounded-md`) | 10 px | Tombol, input, select, kotak kecil ber-border |
+| `rounded-neo-lg` | 14 px | Kartu dashboard, tabel, modal |
+| `rounded-neo-xl` | 20 px | Kartu landing (`NeoCard size="lg"`) |
+
+- Elemen dengan `border`/`border-2`/`border-3`/`border-4` **otomatis** mendapat radius (aturan `@layer base`
+  di `globals.css`); class `rounded-*` selalu menang. Pakai `rounded-none` kalau memang harus tegas.
+- Border satu sisi (navbar, sidebar, pemisah) tidak dibulatkan.
+- Container berisi header/footer berwarna wajib `overflow-hidden` agar latar anak tidak keluar dari sudut.
+
+## 6. Ikon
 
 - Hanya **Lucide React** (jangan tambah library ikon lain). `strokeWidth={2.5}` agar serasi dengan border tebal.
 - Ukuran: 13 sampai 16 px di tombol kecil, 20 sampai 26 px di kotak ikon. Ikon dekoratif diberi `aria-hidden`.
 - Kotak ikon hanya dipakai kalau ikon membawa makna; jangan mengulang judul di sebelahnya dengan chip label.
 
-## 6. Menambah atau mengubah token
+## 7. Menambah atau mengubah token
 
 1. Ubah nilai di `:root` `src/app/globals.css` (triplet `--x-rgb` dan versi penuhnya).
 2. Kalau token baru, daftarkan di `tailwind.config.js` (`colors`) memakai `rgb(var(--x-rgb) / <alpha-value>)`.

@@ -15,7 +15,7 @@
 // ============================================================
 
 // Warna brand (dikunci agar konsisten di mana pun dipakai)
-const YELLOW = "#FFE500"; // brand-yellow
+const YELLOW = "#34D399"; // brand-yellow
 const BLACK  = "#0A0A0A"; // brand-black
 
 /**

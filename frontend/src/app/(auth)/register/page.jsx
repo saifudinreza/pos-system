@@ -243,7 +243,7 @@ function RegisterForm() {
 
             <button
               type="submit" disabled={isLoading || tenantStatus === "checking"}
-              className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors rounded-md"
+              className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors rounded-md"
               style={{ boxShadow: "3px 3px 0 var(--ink)" }}
             >
               {isLoading ? "Mendaftar..." : tenantStatus === "join" ? "Bergabung ke Toko →" : "Buat Toko & Daftar →"}

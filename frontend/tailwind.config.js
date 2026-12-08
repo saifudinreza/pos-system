@@ -12,7 +12,8 @@ module.exports = {
         // Palet KasirAI. Nilainya ada di src/app/globals.css (:root) sebagai triplet RGB,
         // supaya modifier opacity (bg-brand-black/50) tetap bekerja.
         brand: {
-          yellow: "rgb(var(--yellow-rgb) / <alpha-value>)", // identitas brand: CTA utama & penanda aktif
+          yellow: "rgb(var(--yellow-rgb) / <alpha-value>)", // warna utama brand (hijau mint, nama lama dipertahankan): CTA utama & penanda aktif
+          primary: "rgb(var(--yellow-rgb) / <alpha-value>)", // alias brand-yellow untuk kode baru
           black:  "rgb(var(--ink-rgb) / <alpha-value>)",    // teks, border, shadow
           cream:  "rgb(var(--cream-rgb) / <alpha-value>)",  // latar utama
           gray:   "rgb(var(--gray-rgb) / <alpha-value>)",   // latar section alternatif
@@ -44,6 +45,17 @@ module.exports = {
         grotesk: ['"Space Grotesk"', "sans-serif"],
         // JetBrains Mono: font monospace untuk angka/kode
         mono: ['"JetBrains Mono"', "monospace"],
+      },
+      // Radius dari token CSS (--radius-*), lihat globals.css. rounded-neo = 10px, dst.
+      borderRadius: {
+        // Skala bawaan disesuaikan: rounded-md (paling banyak dipakai) = token 10px.
+        sm:       "4px",
+        DEFAULT:  "var(--radius-sm)",
+        md:       "var(--radius)",
+        "neo-sm": "var(--radius-sm)",
+        neo:      "var(--radius)",
+        "neo-lg": "var(--radius-lg)",
+        "neo-xl": "var(--radius-xl)",
       },
       boxShadow: {
         // Shadow khas neobrutalist, seperti stiker yang ditempel miring di kertas

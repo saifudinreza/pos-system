@@ -48,7 +48,7 @@ export default function NeoModal({ isOpen, onClose, title, children, footer, siz
     >
       {/* Kotak modal, stopPropagation agar klik dalam modal tidak tutup modal */}
       <div
-        className={`bg-white border-3 border-brand-black rounded-md w-full ${WIDTH[size] ?? WIDTH.md} flex flex-col max-h-[90vh]`}
+        className={`bg-white border-3 border-brand-black rounded-neo-lg overflow-hidden w-full ${WIDTH[size] ?? WIDTH.md} flex flex-col max-h-[90vh]`}
         style={{ boxShadow: "6px 6px 0 var(--ink)" }}
       >
         {/* Header */}

@@ -11,10 +11,12 @@
      dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--ink)".
      Ubah warna HANYA di sini. Aturan pemakaian: lihat frontend/DESIGN_SYSTEM.md */
   --ink-rgb:     10 10 10;     /* teks, border, shadow */
-  --yellow-rgb:  255 229 0;    /* identitas brand: CTA utama & penanda aktif */
+  /* --yellow = WARNA UTAMA BRAND (sekarang hijau mint #34D399). Nama "yellow" dipertahankan
+     supaya ratusan class bg-brand-yellow tidak perlu diganti; untuk kode baru boleh pakai brand-primary. */
+  --yellow-rgb:  52 211 153;   /* identitas brand: CTA utama & penanda aktif */
   --cream-rgb:   255 251 235;  /* latar utama */
   --gray-rgb:    245 245 240;  /* latar section alternatif */
-  --success-rgb: 0 194 124;    /* berhasil / lunas / aman */
+  --success-rgb: 5 150 105;    /* berhasil / lunas / aman (lebih gelap dari brand agar beda) */
   --danger-rgb:  255 59 59;    /* error / bahaya / hapus */
   --warning-rgb: 255 159 28;   /* peringatan / stok menipis */
   --info-rgb:    0 102 255;    /* informasi netral */
@@ -29,6 +31,14 @@
   --warning: rgb(var(--warning-rgb));
   --info:    rgb(var(--info-rgb));
   --accent:  rgb(var(--accent-rgb));
+
+  /* ===== TOKEN RADIUS ("soft brutalism") =====
+     Border tebal + bayangan offset tetap, sudut dibulatkan. Tailwind: rounded-neo-sm/neo/neo-lg/neo-xl.
+     sm: badge, chip, checkbox · base: tombol, input, kotak kecil · lg: kartu, tabel, modal · xl: kartu landing */
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 
   /* Material perangkat ilustrasi hero (bingkai HP/tablet/mesin POS).
      Bukan warna brand, jangan dipakai untuk UI aplikasi. */
@@ -60,6 +70,18 @@ body {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Radius bawaan untuk SEMUA elemen ber-border (kartu, tombol, input, chip, kotak ikon).
+   Ditaruh di layer base, jadi class rounded-* (layer utilities) selalu menang:
+   pakai rounded-none kalau sebuah elemen memang harus bersudut tegas,
+   atau rounded-neo-lg / rounded-full untuk ukuran lain. Border satu sisi
+   (border-b-2, border-r-2: navbar, sidebar, pemisah) sengaja tidak ikut. */
+@layer base {
+  [class~="border"]   { border-radius: var(--radius-sm); }
+  [class~="border-2"],
+  [class~="border-3"],
+  [class~="border-4"] { border-radius: var(--radius); }
 }
 
 h1, h2, h3, h4, h5, h6,
@@ -109,6 +131,7 @@ h1, h2, h3, h4, h5, h6,
   /* neo-card */
   .neo-card {
     border: 2px solid var(--ink);
+    border-radius: var(--radius-lg);
     box-shadow: 4px 4px 0px var(--ink);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
     background: white;
@@ -121,6 +144,7 @@ h1, h2, h3, h4, h5, h6,
   /* neo-btn */
   .neo-btn {
     border: 2px solid var(--ink);
+    border-radius: var(--radius);
     box-shadow: 3px 3px 0px var(--ink);
     transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
@@ -1085,7 +1109,7 @@ h1, h2, h3, h4, h5, h6,
 
 .recharts-tooltip-wrapper .recharts-default-tooltip {
   border: 2px solid var(--ink) !important;
-  border-radius: 0 !important;
+  border-radius: var(--radius) !important;
   box-shadow: 3px 3px 0 var(--ink) !important;
 }
 

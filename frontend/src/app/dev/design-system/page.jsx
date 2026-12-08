@@ -13,11 +13,11 @@ import NeoCard from "@/components/ui/NeoCard";
 import NeoBadge from "@/components/ui/NeoBadge";
 
 const COLORS = [
-  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#FFE500", rule: "CTA utama (dalam aplikasi), penanda aktif, 1 highlight kata per section" },
+  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#34D399", rule: "CTA utama (dalam aplikasi), penanda aktif, 1 highlight kata per section" },
   { name: "brand-black", cls: "bg-brand-black", hex: "#0A0A0A", rule: "Teks, border, shadow, tombol CTA di latar terang", light: true },
   { name: "brand-cream", cls: "bg-brand-cream", hex: "#FFFBEB", rule: "Latar utama halaman" },
   { name: "brand-gray", cls: "bg-brand-gray", hex: "#F5F5F0", rule: "Latar section alternatif" },
-  { name: "success", cls: "bg-success", hex: "#00C27C", rule: "Berhasil, lunas, aman" },
+  { name: "success", cls: "bg-success", hex: "#059669", rule: "Berhasil, lunas, aman" },
   { name: "danger", cls: "bg-danger", hex: "#FF3B3B", rule: "Error, bahaya, hapus", light: true },
   { name: "warning", cls: "bg-warning", hex: "#FF9F1C", rule: "Peringatan, stok menipis" },
   { name: "info", cls: "bg-info", hex: "#0066FF", rule: "Informasi netral", light: true },
@@ -40,7 +40,7 @@ const VARIANTS = [
   ["inverse", "CTA utama di latar gelap."],
   ["primary", "Aksi utama di dalam aplikasi (kasir, form)."],
   ["secondary", "Aksi pendukung."],
-  ["dark", "Aksi penekanan di atas kartu kuning."],
+  ["dark", "Aksi penekanan di atas kartu berwarna brand."],
   ["outlineLight", "Aksi pendukung di latar gelap."],
   ["ghost", "Aksi ringan / pasif."],
   ["danger", "Hanya aksi merusak (hapus, batalkan)."],
@@ -91,7 +91,7 @@ export default function DesignSystemPage() {
             <p className="font-grotesk text-h4 mb-1">Kuning TIDAK dipakai untuk</p>
             <ul className="text-small font-medium list-disc pl-5 space-y-1">
               <li>Dekorasi bebas (kotak ikon, kartu biasa)</li>
-              <li>Tombol CTA di atas latar kuning (pakai hitam)</li>
+              <li>Tombol CTA di atas latar hijau brand (pakai hitam)</li>
               <li>Banyak elemen sekaligus dalam satu layar</li>
             </ul>
           </NeoCard>

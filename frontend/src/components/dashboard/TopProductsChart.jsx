@@ -11,7 +11,7 @@
 // ============================================================
 
 // Palet warna bar, di-akses dengan modulo index (idx % panjang)
-const BAR_COLORS = ["#FFE500", "#0A0A0A", "#FFE500", "#0A0A0A", "#FFE500"];
+const BAR_COLORS = ["#34D399", "#0A0A0A", "#34D399", "#0A0A0A", "#34D399"];
 const TEXT_COLORS = ["#0A0A0A", "#ffffff",  "#0A0A0A", "#ffffff",  "#0A0A0A"];
 
 /**

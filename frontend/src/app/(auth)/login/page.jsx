@@ -39,14 +39,14 @@ const LOADING_PHASES = [
 
 // Konfigurasi partikel melayang
 const PARTICLES = [
-  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#FFE500", delay: 0, dur: 4 },
-  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#00C27C", delay: 0.8, dur: 3.5 },
+  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#34D399", delay: 0, dur: 4 },
+  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#059669", delay: 0.8, dur: 3.5 },
   { left: "42%", bottom: "-15px", w: 18, h: 18, bg: "#FF7AB6", delay: 1.6, dur: 5 },
   { left: "60%", bottom: "-25px", w: 12, h: 12, bg: "#0066FF", delay: 0.4, dur: 4.2 },
   { left: "75%", bottom: "-10px", w: 16, h: 16, bg: "#8B5CF6", delay: 2.0, dur: 3.8 },
-  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#FFE500", delay: 1.2, dur: 4.5 },
+  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#34D399", delay: 1.2, dur: 4.5 },
   { left: "5%",  bottom: "-40px", w: 8,  h: 8,  bg: "#FF3B3B", delay: 2.4, dur: 3.2 },
-  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#00C27C", delay: 0.6, dur: 4.8 },
+  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#059669", delay: 0.6, dur: 4.8 },
 ];
 
 // ======================================================
@@ -413,7 +413,7 @@ export default function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="text-[11px] text-green-600 font-mono flex items-center gap-1.5 font-semibold"
                 >
-                  <CheckCircle2 size={12} color="#00C27C" />
+                  <CheckCircle2 size={12} color="#059669" />
                   Server cloud siap
                 </motion.p>
               )}
@@ -422,7 +422,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors"
+                className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors"
                 style={{ boxShadow: "3px 3px 0 var(--ink)" }}
               >
                 {isLoading ? "Masuk..." : "Masuk →"}

@@ -64,7 +64,7 @@ export function neoButtonClass({ variant = "primary", size = "md", disabled = fa
   const s = SIZES[size] ? size : "md";
   const shadow = SHADOWS[SHADOW_COLOR[v]][s];
   return [
-    "inline-flex items-center justify-center gap-2 font-bold border-2 select-none",
+    "inline-flex items-center justify-center gap-2 font-bold border-2 rounded-neo select-none",
     "transition-all duration-100",
     "focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-black",
     VARIANTS[v],

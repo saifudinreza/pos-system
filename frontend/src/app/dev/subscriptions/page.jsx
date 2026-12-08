@@ -204,16 +204,16 @@ export default function SubscriptionsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard label="Total Akun"   value={stats.total}      accent="#FFE500" Icon={IconUsers} />
+        <StatCard label="Total Akun"   value={stats.total}      accent="#34D399" Icon={IconUsers} />
         <StatCard label="Aktif"        value={stats.active}     sub="akun aktif" accent="#4ade80" Icon={IconPulse} />
         <StatCard label="Free"         value={stats.free}       Icon={IconTag} />
-        <StatCard label="Pro"          value={stats.pro}        accent="#FFE500" Icon={IconLightning} />
+        <StatCard label="Pro"          value={stats.pro}        accent="#34D399" Icon={IconLightning} />
         <StatCard label="Enterprise"   value={stats.enterprise} accent="white"   Icon={IconDiamond} />
         <StatCard
           label="MRR"
           value={`${((stats.mrr ?? 0) / 1000).toFixed(0)}rb`}
           sub="Monthly Recurring"
-          accent="#FFE500"
+          accent="#34D399"
           Icon={IconTrending}
         />
       </div>
@@ -489,7 +489,7 @@ export default function SubscriptionsPage() {
               <button
                 onClick={handleSavePlan}
                 disabled={saving}
-                className="flex-1 py-2 text-sm font-black bg-brand-yellow text-brand-black border-2 border-brand-yellow hover:bg-yellow-300 transition-colors disabled:opacity-50"
+                className="flex-1 py-2 text-sm font-black bg-brand-yellow text-brand-black border-2 border-brand-yellow hover:bg-brand-yellow/80 transition-colors disabled:opacity-50"
                 style={{ boxShadow: "3px 3px 0 rgba(255,255,255,0.2)" }}
               >
                 {saving ? "Menyimpan..." : "Simpan Plan"}

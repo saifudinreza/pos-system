@@ -28,7 +28,7 @@ const RESEND_SECONDS = 60; // sama dengan jeda kirim ulang di backend
 const inputClass =
   "w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow";
 const primaryBtn =
-  "w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-yellow-300 transition-colors";
+  "w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors";
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState("email"); // email | verify | done
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
               </p>
               <Link
                 href="/login"
-                className="block w-full text-center py-3 bg-brand-yellow border-2 border-brand-black font-black text-base hover:bg-yellow-300 transition-colors"
+                className="block w-full text-center py-3 bg-brand-yellow border-2 border-brand-black font-black text-base hover:bg-brand-yellow/80 transition-colors"
                 style={{ boxShadow: "3px 3px 0 var(--ink)" }}
               >
                 Masuk Sekarang →

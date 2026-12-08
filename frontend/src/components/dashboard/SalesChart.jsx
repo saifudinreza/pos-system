@@ -82,10 +82,10 @@ export default function SalesChart({ data = [] }) {
         <Line
           type="monotone"
           dataKey="total_revenue"
-          stroke="#FFE500"
+          stroke="#34D399"
           strokeWidth={3}
-          dot={{ r: 5, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
-          activeDot={{ r: 7, fill: "#FFE500", stroke: "#0A0A0A", strokeWidth: 2 }}
+          dot={{ r: 5, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
+          activeDot={{ r: 7, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
         />
       </LineChart>
     </ResponsiveContainer>

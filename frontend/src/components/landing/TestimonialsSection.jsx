@@ -56,7 +56,7 @@ const TESTIMONIALS = [
 ];
 
 /**
- * StarRating, deretan 5 bintang (). Bintang terisi = warna kuning.
+ * StarRating, deretan 5 bintang (). Bintang terisi = warna warning (emas), bukan warna brand.
  * Props: count, jumlah bintang terisi (0–5).
  */
 // --- StarRating: bintang rating ---
@@ -65,7 +65,7 @@ const StarRating = ({ count }) => (
   <div className="flex gap-0.5">
     {Array.from({ length: 5 }).map((_, i) => (
       // Bintang ke-i terisi kalau i < count (indeks 0-based)
-      <span key={i} className={i < count ? "text-brand-yellow" : "text-brand-black/20"}>
+      <span key={i} className={i < count ? "text-warning" : "text-brand-black/20"}>
         
       </span>
     ))}
