@@ -22,6 +22,7 @@ import { getErrorMessage } from "@/lib/utils";
 import api from "@/lib/axios";
 import { warmUpBackend } from "@/lib/warmup";
 import { trackEvent } from "@/lib/analytics";
+import { Eye, EyeOff } from "lucide-react";
 
 // ── Input Field component ────────────────────────────────────
 /**
@@ -29,22 +30,46 @@ import { trackEvent } from "@/lib/analytics";
  * error bisa string biasa atau array (dari validasi Laravel), array
  * diambil elemen pertamanya.
  */
-const Field = ({ name, label, type = "text", placeholder, value, onChange, error, required = true }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-sm font-bold">
-      {label} {required && <span className="text-red-500">*</span>}
-    </label>
-    <input
-      name={name} type={type} required={required}
-      value={value} onChange={onChange}
-      placeholder={placeholder}
-      className={`w-full px-3 py-2.5 text-sm border-2 outline-none transition-colors rounded-md
-        ${error ? "border-red-500" : "border-brand-black focus:border-brand-yellow"}`}
-      style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-    />
-    {error && <p className="text-xs text-red-500 font-semibold">{Array.isArray(error) ? error[0] : error}</p>}
-  </div>
-);
+const Field = ({ name, label, type = "text", placeholder, value, onChange, error, required = true }) => {
+  // Field password dapat tombol mata untuk melihat isi ketikan
+  const [show, setShow] = useState(false);
+  const isPassword = type === "password";
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-bold">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+      <div className="relative">
+        <input
+          name={name} type={isPassword && show ? "text" : type} required={required}
+          autoComplete={isPassword ? "new-password" : undefined}
+          // Saat password ditampilkan (type text), keyboard HP jangan mengubah ketikan
+          {...(isPassword && { autoCapitalize: "none", autoCorrect: "off", spellCheck: false })}
+          value={value} onChange={onChange}
+          placeholder={placeholder}
+          className={`w-full px-3 py-2.5 text-sm border-2 outline-none transition-colors rounded-md [&::-ms-reveal]:hidden
+            ${isPassword ? "pr-10" : ""}
+            ${error ? "border-red-500" : "border-brand-black focus:border-brand-yellow"}`}
+          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            onMouseDown={(e) => e.preventDefault()} // fokus tetap di input, keyboard HP tidak tertutup
+            aria-label={`Tampilkan ${label}`}
+            aria-pressed={show}
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-brand-black/60 hover:text-brand-black"
+          >
+            {show ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        )}
+      </div>
+      {error && <p className="text-xs text-red-500 font-semibold">{Array.isArray(error) ? error[0] : error}</p>}
+    </div>
+  );
+};
 
 // ── Tenant status indicator ───────────────────────────────────
 /**
