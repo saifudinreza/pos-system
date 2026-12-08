@@ -1,5 +1,5 @@
 // ============================================================
-// LiveTicker.jsx, kartu "aktivitas langsung" di atas meja kuning hero
+// LiveTicker.jsx, kartu "aktivitas langsung" di atas meja hero
 //
 // Menceritakan langkah demoFlow.js yang sedang tampil di tiga layar
 // (tambah item → bayar → struk WA → laporan), plus titik progres.

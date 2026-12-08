@@ -1272,12 +1272,13 @@ select:focus-visible {
 .bg-warning, .bg-success, .bg-info, .bg-accent,
 .bg-info[class*="text-white"], .bg-accent[class*="text-white"],
 .hover\:bg-brand-yellow:hover, .hover\:bg-brand-yellow\/80:hover, .hover\:bg-brand-yellow\/90:hover,
-.bg-brand-yellow [class*="text-brand-black"], .bg-brand-yellow[class*="text-brand-black"],
-.bg-brand-yellow [class*="text-white"], .bg-brand-yellow[class*="text-white"],
-.bg-warning [class*="text-brand-black"], .bg-warning[class*="text-brand-black"],
-.bg-success [class*="text-brand-black"], .bg-success[class*="text-brand-black"],
+/* Anak elemen ikut gelap HANYA kalau tidak punya latar sendiri (tombol gelap di dalam kartu emas tetap krem) */
+.bg-brand-yellow [class*="text-brand-black"]:not([class*="bg-"]), .bg-brand-yellow[class*="text-brand-black"],
+.bg-brand-yellow[class*="text-white"],
+.bg-warning [class*="text-brand-black"]:not([class*="bg-"]), .bg-warning[class*="text-brand-black"],
+.bg-success [class*="text-brand-black"]:not([class*="bg-"]), .bg-success[class*="text-brand-black"],
 .bg-success[class*="text-white"], .bg-warning[class*="text-white"],
-.hover\:bg-brand-yellow:hover [class*="text-brand-black"],
+.hover\:bg-brand-yellow:hover [class*="text-brand-black"]:not([class*="bg-"]),
 .group:hover .group-hover\:bg-brand-yellow {
   color: var(--ink);
 }

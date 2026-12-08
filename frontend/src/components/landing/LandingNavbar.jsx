@@ -55,8 +55,8 @@ export default function LandingNavbar() {
     <nav
       className={`fixed top-0 left-0 right-0 z-50 mx-4 mt-4 max-w-7xl lg:mx-auto border-2 border-brand-black rounded-2xl transition-all duration-300 ${
         scrolled
-          ? "bg-brand-yellow/95 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.15)]"
-          : "bg-brand-yellow"
+          ? "bg-brand-surface/95 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.35)]"
+          : "bg-brand-surface"
       }`}
     >
       <div className="px-4 sm:px-6">
