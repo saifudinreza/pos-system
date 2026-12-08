@@ -462,7 +462,7 @@ export default function DashboardPage() {
                   <div
                     key={label}
                     className={`flex items-center justify-between px-4 py-3 border-2 rounded-md ${cls}`}
-                    style={{ boxShadow: "2px 2px 0 #0A0A0A33" }}
+                    style={{ boxShadow: "2px 2px 0 #081E1966" }}
                   >
                     <div className="flex items-center gap-2">
                       {icon}

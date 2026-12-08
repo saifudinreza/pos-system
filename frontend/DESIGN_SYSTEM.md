@@ -1,6 +1,6 @@
 # Design System KasirAI
 
-Gaya: **soft neobrutalism**. Border tebal, bayangan tanpa blur (hanya offset), sudut membulat (token radius),
+Gaya: **soft neobrutalism, tema gelap**. Border tebal, bayangan tanpa blur (hanya offset), sudut membulat (token radius),
 warna solid. Katalog visual semua komponen ada di `/dev/design-system` (khusus developer).
 
 > Hasil audit desain issue #10 (P2). Kalau menambah komponen atau warna baru, perbarui file ini
@@ -11,30 +11,33 @@ warna solid. Katalog visual semua komponen ada di `/dev/design-system` (khusus d
 Satu sumber: `src/app/globals.css` (`:root`). Tailwind membaca token yang sama lewat
 `tailwind.config.js`, jadi `bg-brand-black/50` (opacity) tetap bekerja.
 
-| Token Tailwind | CSS variable | Hex | Dipakai untuk |
-|---|---|---|---|
-| `brand-yellow` / `brand-primary` | `--yellow` | `#34D399` (hijau mint) | Warna utama brand: CTA utama dalam aplikasi, penanda aktif, 1 highlight kata per section |
-| `brand-black` | `--ink` | `#0A0A0A` | Teks, border, bayangan, tombol CTA di latar terang |
-| `brand-cream` | `--cream` | `#FFFBEB` | Latar utama |
-| `brand-gray` | `--gray` | `#F5F5F0` | Latar section alternatif |
-| `success` | `--success` | `#059669` | Berhasil, lunas, aman (sengaja lebih gelap dari hijau brand) |
-| `danger` | `--danger` | `#FF3B3B` | Error, bahaya, hapus |
-| `warning` | `--warning` | `#FF9F1C` | Peringatan, stok menipis |
-| `info` | `--info` | `#0066FF` | Informasi netral |
-| `accent` | `--accent` | `#8B5CF6` | Aksen sekunder (dekorasi, grafik) |
+**Tema gelap "hutan & emas"**, komposisi **60% latar · 30% permukaan · 10% aksen**.
 
-Catatan nama: warna brand dulu kuning, sekarang hijau mint. Nama token `brand-yellow`/`--yellow`
-dipertahankan agar ratusan class lama tidak perlu diganti; kode baru boleh memakai alias `brand-primary`.
-Kuning bawaan Tailwind (`bg-yellow-100` dst.) tetap dipakai khusus untuk status **menunggu/pending**.
+| Peran | Hex | CSS variable | Class Tailwind |
+|---|---|---|---|
+| Latar halaman (60%) | `#0F2A24` | `--bg` | `bg-brand-cream`, `bg-brand-bg` |
+| Permukaan: kartu, input, sidebar, section alternatif (30%) | `#173B32` | `--surface` | `bg-white`, `bg-brand-gray`, `bg-brand-surface` |
+| Aksen: CTA utama, penanda aktif (10%) | `#D8C28A` | `--yellow` | `bg-brand-yellow`, `bg-brand-primary` |
+| Teks | `#F2EEE3` | `--text` | `text-brand-black`, `text-white`, `text-brand-text` |
+| Teks redup & garis border | `#8FA39B` | `--muted`, `--line` | `text-ink-muted`, `border-brand-black`, `text-brand-muted` |
+| Latar terdalam, bayangan offset, teks di atas aksen | `#081E19` | `--ink` | `bg-brand-black`, `shadow-neo` |
+| `success` / `danger` / `warning` / `info` / `accent` | `#4ADE80` / `#EF4444` / `#FB923C` / `#60A5FA` / `#A78BFA` | `--success` dst. | `bg-success` dst. |
+
+Catatan nama: token lama dipertahankan agar ratusan class tidak perlu diganti; perannya diatur per properti
+di `tailwind.config.js` (`backgroundColor`, `borderColor`). Jadi `text-brand-black` = teks krem,
+`border-brand-black` = garis sage, `bg-brand-black` = hijau terdalam, `bg-white` = permukaan.
+Untuk kode baru pakai nama perannya (`bg-brand-surface`, `text-brand-text`, `text-brand-muted`, `bg-brand-primary`).
+Teks di atas latar aksen terang (`bg-brand-yellow`, `bg-success`, `bg-warning`, `bg-info`) otomatis gelap
+(aturan di akhir `globals.css`). Kuning bawaan Tailwind (`bg-yellow-100` dst.) tetap khusus status **pending**.
 
 Aturan:
 - **Jangan menulis hex** di komponen. Pakai class (`bg-success`) atau variabel CSS di style inline
   (`boxShadow: "4px 4px 0 var(--ink)"`). Jangan pakai palet bawaan Tailwind (`bg-green-100`, `text-red-600`).
 - Pengecualian hex mentah: grafik Recharts, logo SVG, dan HTML struk cetak (konteks tanpa CSS variable).
-- **Aturan warna brand (hijau):** warna brand menandai "aksi utama" atau "sedang aktif". Jangan dipakai untuk dekorasi
-  (kotak ikon, kartu biasa), jangan dipakai bersama tombol hijau di atas latar hijau (pakai tombol hitam),
+- **Aturan aksen (emas, maks. ±10% layar):** aksen menandai "aksi utama" atau "sedang aktif". Jangan dipakai untuk dekorasi
+  (kotak ikon, kartu biasa), jangan dipakai bersama tombol emas di atas latar emas (pakai tombol gelap),
   dan maksimal satu kata ber-highlight warna brand per section.
-- Teks di atas latar tint (mis. `bg-success/15`) memakai teks hitam agar kontras lolos WCAG AA (4,5:1).
+- Teks di atas latar tint (mis. `bg-success/15`) memakai teks krem; di atas aksen solid memakai teks gelap `--ink`.
 
 ## 2. Tipografi
 

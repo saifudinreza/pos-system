@@ -15,8 +15,8 @@
 // ============================================================
 
 // Warna brand (dikunci agar konsisten di mana pun dipakai)
-const YELLOW = "#34D399"; // brand-yellow
-const BLACK  = "#0A0A0A"; // brand-black
+const YELLOW = "#D8C28A"; // brand-yellow
+const BLACK  = "#081E19"; // brand-black
 
 /**
  * LogoMark, SVG logo KasirAI ("K" dalam kotak + takik balon chat).

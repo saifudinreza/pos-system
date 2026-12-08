@@ -72,9 +72,9 @@ function ChatBubble({ role, children }) {
           padding: "10px 13px",
           fontSize: "13px",
           lineHeight: 1.5,
-          border: isUser ? "2px solid #34D399" : "2px solid #333",
-          background: isUser ? "#34D399" : "#141414",
-          color: isUser ? "#0A0A0A" : "#fff",
+          border: isUser ? "2px solid #D8C28A" : "2px solid #333",
+          background: isUser ? "#D8C28A" : "#141414",
+          color: isUser ? "#081E19" : "#fff",
           fontWeight: isUser ? 600 : 400,
         }}
       >
@@ -119,7 +119,7 @@ export default function AISpotlightSection() {
           className="h-full w-full"
           style={{
             background:
-              "radial-gradient(circle at 50% 30%, rgba(52,211,153,0.16), rgba(52,211,153,0.05) 35%, transparent 60%)",
+              "radial-gradient(circle at 50% 30%, rgba(216,194,138,0.16), rgba(216,194,138,0.05) 35%, transparent 60%)",
           }}
         />
       </motion.div>
@@ -129,7 +129,7 @@ export default function AISpotlightSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
-          backgroundImage: "radial-gradient(circle, #34D399 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(circle, #D8C28A 1px, transparent 1px)",
           backgroundSize: "26px 26px",
         }}
       />
@@ -206,7 +206,7 @@ export default function AISpotlightSection() {
             {/* Header sidebar */}
             <div className="flex items-center justify-between px-4 py-3 border-b-2 border-white/10 bg-[#141414] rounded-md">
               <div className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow">
-                <span className="inline-block w-2 h-2 rounded-full bg-success" style={{ boxShadow: "0 0 8px #059669" }} />
+                <span className="inline-block w-2 h-2 rounded-full bg-success" style={{ boxShadow: "0 0 8px #4ADE80" }} />
                 AI Assistant
               </div>
               <div className="flex items-center gap-1.5 font-mono text-[10px] text-white/40">

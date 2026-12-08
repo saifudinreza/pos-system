@@ -204,16 +204,16 @@ export default function SubscriptionsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard label="Total Akun"   value={stats.total}      accent="#34D399" Icon={IconUsers} />
+        <StatCard label="Total Akun"   value={stats.total}      accent="#D8C28A" Icon={IconUsers} />
         <StatCard label="Aktif"        value={stats.active}     sub="akun aktif" accent="#4ade80" Icon={IconPulse} />
         <StatCard label="Free"         value={stats.free}       Icon={IconTag} />
-        <StatCard label="Pro"          value={stats.pro}        accent="#34D399" Icon={IconLightning} />
+        <StatCard label="Pro"          value={stats.pro}        accent="#D8C28A" Icon={IconLightning} />
         <StatCard label="Enterprise"   value={stats.enterprise} accent="white"   Icon={IconDiamond} />
         <StatCard
           label="MRR"
           value={`${((stats.mrr ?? 0) / 1000).toFixed(0)}rb`}
           sub="Monthly Recurring"
-          accent="#34D399"
+          accent="#D8C28A"
           Icon={IconTrending}
         />
       </div>

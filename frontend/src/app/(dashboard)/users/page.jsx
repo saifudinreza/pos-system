@@ -288,10 +288,10 @@ export default function UsersPage() {
       {/* ── Role Summary Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Total Pengguna", value: meta?.total ?? users.length,  bg: "#ffffff",  fg: "#0A0A0A" },
-          { label: "Admin",          value: roleStats.admin,               bg: "#0A0A0A",  fg: "#ffffff" },
-          { label: "Kasir",          value: roleStats.kasir,               bg: "#34D399",  fg: "#0A0A0A" },
-          { label: "Akun Aktif",     value: roleStats.aktif,               bg: "#dcfce7",  fg: "#0A0A0A" },
+          { label: "Total Pengguna", value: meta?.total ?? users.length,  bg: "#173B32",  fg: "#F2EEE3" },
+          { label: "Admin",          value: roleStats.admin,               bg: "#081E19",  fg: "#F2EEE3" },
+          { label: "Kasir",          value: roleStats.kasir,               bg: "#D8C28A",  fg: "#081E19" },
+          { label: "Akun Aktif",     value: roleStats.aktif,               bg: "#1F4A3E",  fg: "#F2EEE3" },
         ].map((s) => (
           <NeoCard key={s.label} className="flex items-center gap-3 py-3" style={{ backgroundColor: s.bg, color: s.fg }}>
             <div>

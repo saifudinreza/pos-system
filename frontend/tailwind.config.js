@@ -11,21 +11,40 @@ module.exports = {
         foreground: "var(--foreground)",
         // Palet KasirAI. Nilainya ada di src/app/globals.css (:root) sebagai triplet RGB,
         // supaya modifier opacity (bg-brand-black/50) tetap bekerja.
+        // Tema gelap: lihat komentar di :root globals.css untuk peta nama lama -> peran baru.
         brand: {
-          yellow: "rgb(var(--yellow-rgb) / <alpha-value>)", // warna utama brand (hijau mint, nama lama dipertahankan): CTA utama & penanda aktif
-          primary: "rgb(var(--yellow-rgb) / <alpha-value>)", // alias brand-yellow untuk kode baru
-          black:  "rgb(var(--ink-rgb) / <alpha-value>)",    // teks, border, shadow
-          cream:  "rgb(var(--cream-rgb) / <alpha-value>)",  // latar utama
-          gray:   "rgb(var(--gray-rgb) / <alpha-value>)",   // latar section alternatif
+          yellow:  "rgb(var(--yellow-rgb) / <alpha-value>)",  // aksen emas (10%): CTA utama & penanda aktif
+          primary: "rgb(var(--yellow-rgb) / <alpha-value>)",  // alias brand-yellow untuk kode baru
+          black:   "rgb(var(--text-rgb) / <alpha-value>)",    // TEKS (krem); bg & border di-override di bawah
+          cream:   "rgb(var(--bg-rgb) / <alpha-value>)",      // latar halaman (60%)
+          gray:    "rgb(var(--surface-rgb) / <alpha-value>)", // permukaan (30%)
+          bg:      "rgb(var(--bg-rgb) / <alpha-value>)",
+          surface: "rgb(var(--surface-rgb) / <alpha-value>)",
+          text:    "rgb(var(--text-rgb) / <alpha-value>)",
+          muted:   "rgb(var(--muted-rgb) / <alpha-value>)",
+          deep:    "rgb(var(--ink-rgb) / <alpha-value>)",
         },
+        // "white" dipakai sebagai teks di atas latar gelap -> krem
+        white: "rgb(var(--text-rgb) / <alpha-value>)",
         // Warna SEMANTIK: pakai ini untuk makna, bukan hex / palet bawaan Tailwind
         success: "rgb(var(--success-rgb) / <alpha-value>)", // berhasil, lunas, aman
         danger:  "rgb(var(--danger-rgb) / <alpha-value>)",  // error, bahaya, hapus
         warning: "rgb(var(--warning-rgb) / <alpha-value>)", // peringatan, stok menipis
         info:    "rgb(var(--info-rgb) / <alpha-value>)",    // informasi netral
         accent:  "rgb(var(--accent-rgb) / <alpha-value>)",  // aksen sekunder (dekorasi, grafik)
-        // Teks sekunder (60% ink). Contoh: text-ink-muted
-        ink: { muted: "rgb(var(--ink-rgb) / 0.6)" },
+        // Teks redup. Contoh: text-ink-muted
+        ink: { muted: "rgb(var(--muted-rgb) / <alpha-value>)" },
+      },
+      // Satu nama, peran berbeda per properti (supaya class lama tetap benar di tema gelap):
+      backgroundColor: {
+        white: "rgb(var(--surface-rgb) / <alpha-value>)", // bg-white = permukaan kartu/input
+        brand: { black: "rgb(var(--ink-rgb) / <alpha-value>)" }, // bg-brand-black = latar terdalam
+      },
+      borderColor: {
+        brand: { black: "rgb(var(--muted-rgb) / <alpha-value>)" }, // border-brand-black = garis sage
+      },
+      divideColor: {
+        brand: { black: "rgb(var(--muted-rgb) / <alpha-value>)" },
       },
       // SKALA TIPOGRAFI: pakai ini, jangan text-4xl/text-5xl ad hoc untuk judul.
       //   display: judul hero/CTA besar · h1: judul halaman aplikasi · h2: judul section landing

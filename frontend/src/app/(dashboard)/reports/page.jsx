@@ -398,11 +398,11 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={250}>
                   <LineChart data={chartData} margin={{ top: 5, right: 15, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#0A0A0A" strokeOpacity={0.06} />
+                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#0A0A0A", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
                       tickLine={false}
                     />
                     <YAxis
@@ -415,10 +415,10 @@ export default function ReportsPage() {
                     <Line
                       type="monotone"
                       dataKey="total_revenue"
-                      stroke="#34D399"
+                      stroke="#D8C28A"
                       strokeWidth={3}
-                      dot={{ r: 4, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: "#34D399", stroke: "#0A0A0A", strokeWidth: 2 }}
+                      dot={{ r: 4, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -435,21 +435,21 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={topBarData} margin={{ top: 5, right: 15, left: 0, bottom: 50 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#0A0A0A" strokeOpacity={0.06} vertical={false} />
+                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} vertical={false} />
                     <XAxis
                       dataKey="name"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#0A0A0A", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
                       tickLine={false}
                       angle={-35}
                       textAnchor="end"
                       interval={0}
                     />
                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#34D399", fillOpacity: 0.15 }} />
-                    <Bar dataKey="qty" stroke="#0A0A0A" strokeWidth={2}>
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#D8C28A", fillOpacity: 0.15 }} />
+                    <Bar dataKey="qty" stroke="#081E19" strokeWidth={2}>
                       {topBarData.map((_, i) => (
-                        <Cell key={i} fill={i % 2 === 0 ? "#34D399" : "#0A0A0A"} />
+                        <Cell key={i} fill={i % 2 === 0 ? "#D8C28A" : "#8FA39B"} />
                       ))}
                     </Bar>
                   </BarChart>

@@ -1841,10 +1841,10 @@ export default function KasirPage() {
         <div className="bg-white border-2 border-brand-black px-6 py-5 text-center max-w-xs" style={{ boxShadow: "4px 4px 0 var(--ink)" }}>
           <div className="w-12 h-12 mx-auto mb-3 bg-brand-yellow border-2 border-brand-black rounded-full flex items-center justify-center" style={{ boxShadow: "2px 2px 0 var(--ink)" }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="5" y="11" width="14" height="10" rx="1.5" stroke="#0A0A0A" strokeWidth="2.2" strokeLinejoin="round" />
-              <path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="#0A0A0A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="12" cy="15.5" r="1.4" fill="#0A0A0A" />
-              <path d="M12 16.9V18.6" stroke="#0A0A0A" strokeWidth="2.2" strokeLinecap="round" />
+              <rect x="5" y="11" width="14" height="10" rx="1.5" stroke="#081E19" strokeWidth="2.2" strokeLinejoin="round" />
+              <path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="#081E19" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="12" cy="15.5" r="1.4" fill="#081E19" />
+              <path d="M12 16.9V18.6" stroke="#081E19" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </div>
           <p className="font-black mb-1">Kasir terkunci</p>
