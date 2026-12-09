@@ -12,7 +12,7 @@ import { CONTACT } from "@/lib/contact";
 
 export const metadata = {
   title: "Kebijakan Privasi",
-  description: "Data apa yang dikumpulkan KasirAI, untuk apa dipakai, dan siapa saja yang memprosesnya.",
+  description: "Data apa yang dikumpulkan SiKasirAI, untuk apa dipakai, dan siapa saja yang memprosesnya.",
   alternates: { canonical: "/kebijakan-privasi" },
 };
 
@@ -21,11 +21,11 @@ export default function KebijakanPrivasiPage() {
     <LegalPage
       title="Kebijakan Privasi"
       updated="3 Oktober 2026"
-      intro="Halaman ini menjelaskan data apa yang dikumpulkan KasirAI (sikasirai.com), untuk apa data itu dipakai, dan siapa saja yang ikut memprosesnya. Kami berusaha menulisnya dengan bahasa yang mudah dipahami."
+      intro="Halaman ini menjelaskan data apa yang dikumpulkan SiKasirAI (sikasirai.com), untuk apa data itu dipakai, dan siapa saja yang ikut memprosesnya. Kami berusaha menulisnya dengan bahasa yang mudah dipahami."
     >
       <LegalSection n={1} title="Siapa kami">
         <p>
-          KasirAI adalah aplikasi kasir (Point of Sale) berbasis web untuk UMKM Indonesia, dikelola oleh Saifudin Reza.
+          SiKasirAI adalah aplikasi kasir (Point of Sale) berbasis web untuk UMKM Indonesia, dikelola oleh Saifudin Reza.
           Pertanyaan tentang privasi bisa dikirim lewat email {CONTACT.email} atau WhatsApp (lihat bagian bawah halaman).
         </p>
       </LegalSection>
@@ -102,7 +102,7 @@ export default function KebijakanPrivasiPage() {
       <LegalSection n={9} title="Perubahan kebijakan">
         <p>
           Kebijakan ini bisa diperbarui. Tanggal perubahan terakhir tercantum di bagian atas halaman. Dengan terus memakai
-          KasirAI setelah perubahan, kamu dianggap menerima kebijakan yang baru.
+          SiKasirAI setelah perubahan, kamu dianggap menerima kebijakan yang baru.
         </p>
       </LegalSection>
     </LegalPage>

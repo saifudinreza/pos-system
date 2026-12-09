@@ -4,7 +4,7 @@
 // AISpotlightSection, SOROTAN untuk pembeda utama: AI Sidebar (Groq)
 //
 // Posisi cerita: setelah fitur umum, kita beri "panggung khusus"
-// untuk hal yang bikin KasirAI beda, AI assistant bertenaga Groq
+// untuk hal yang bikin SiKasirAI beda, AI assistant bertenaga Groq
 // yang super cepat dan paham data toko.
 //
 // Visual: background gelap + sorotan kuning (radial glow) yang
@@ -161,7 +161,7 @@ export default function AISpotlightSection() {
           </h2>
 
           <p className="mt-5 text-white/60 font-medium text-lg max-w-md rounded-md">
-            Bukan chatbot biasa. AI Assistant KasirAI terhubung langsung ke data
+            Bukan chatbot biasa. AI Assistant SiKasirAI terhubung langsung ke data
             tokomu dan menjawab dalam Bahasa Indonesia, secepat kamu sempat berpikir.
           </p>
 

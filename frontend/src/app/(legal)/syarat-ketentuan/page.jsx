@@ -11,7 +11,7 @@ import { CONTACT } from "@/lib/contact";
 
 export const metadata = {
   title: "Syarat & Ketentuan",
-  description: "Aturan pemakaian layanan KasirAI: akun, paket dan pembayaran, fitur AI, serta batas tanggung jawab.",
+  description: "Aturan pemakaian layanan SiKasirAI: akun, paket dan pembayaran, fitur AI, serta batas tanggung jawab.",
   alternates: { canonical: "/syarat-ketentuan" },
 };
 
@@ -20,11 +20,11 @@ export default function SyaratKetentuanPage() {
     <LegalPage
       title="Syarat & Ketentuan"
       updated="3 Oktober 2026"
-      intro="Dengan membuat akun atau memakai KasirAI (sikasirai.com), kamu menyetujui syarat berikut. Mohon dibaca sampai selesai."
+      intro="Dengan membuat akun atau memakai SiKasirAI (sikasirai.com), kamu menyetujui syarat berikut. Mohon dibaca sampai selesai."
     >
       <LegalSection n={1} title="Tentang layanan">
         <p>
-          KasirAI adalah aplikasi kasir (Point of Sale) berbasis web yang menyediakan kasir, manajemen stok, laporan,
+          SiKasirAI adalah aplikasi kasir (Point of Sale) berbasis web yang menyediakan kasir, manajemen stok, laporan,
           pembayaran digital lewat Midtrans, pengiriman struk ke WhatsApp, dan AI Assistant. Fitur yang tersedia
           bergantung pada paket langgananmu dan dapat berubah dari waktu ke waktu.
         </p>
@@ -96,7 +96,7 @@ export default function SyaratKetentuanPage() {
       <LegalSection n={10} title="Perubahan syarat">
         <p>
           Syarat ini dapat diperbarui. Tanggal perubahan terakhir tercantum di bagian atas halaman. Dengan terus memakai
-          KasirAI setelah perubahan, kamu dianggap menerima syarat yang baru.
+          SiKasirAI setelah perubahan, kamu dianggap menerima syarat yang baru.
         </p>
       </LegalSection>
 

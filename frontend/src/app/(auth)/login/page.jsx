@@ -139,7 +139,7 @@ function LoadingOverlay({ visible, onExitComplete }) {
             letterSpacing: "-0.5px",
           }}
         >
-          SiKasir AI
+          SiKasirAI
         </span>
       </motion.div>
 
@@ -349,7 +349,7 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="flex items-center gap-3 justify-center mb-8">
             <LogoMark size={48} />
-            <span className="font-black text-3xl font-grotesk">KasirAI</span>
+            <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
           </div>
 
           {/* Form box */}

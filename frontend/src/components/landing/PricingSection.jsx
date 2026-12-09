@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// PricingSection, Daftar paket harga KasirAI
+// PricingSection, Daftar paket harga SiKasirAI
 //
 // Analogi: Ini seperti menu paket di restoran cepat saji,
 // ada yang murah (paket reguler), ada yang recommended (paket spesial),

@@ -33,7 +33,7 @@ export default function LegalPage({ title, updated, intro, children }) {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
             <LogoMark size={36} />
-            <span className="font-black text-xl font-grotesk">KasirAI</span>
+            <span className="font-black text-xl font-grotesk">SiKasirAI</span>
           </Link>
           <Link
             href="/"

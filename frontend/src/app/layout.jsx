@@ -1,5 +1,5 @@
 // ============================================================
-// layout.jsx, Root layout seluruh aplikasi KasirAI
+// layout.jsx, Root layout seluruh aplikasi SiKasirAI
 //
 // Menyusun kerangka HTML dasar: metadata SEO, font preconnect,
 // structured data (JSON-LD), Google Analytics (GA4), dan
@@ -27,19 +27,19 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://sikasirai.com";
 export const metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
-    template: "%s | KasirAI",
+    default: "SiKasirAI, Kasir yang Ngerti Bisnis Kamu",
+    template: "%s | SiKasirAI",
   },
   description:
     "Kasir POS + AI Assistant yang jawab pertanyaan bisnismu, \"produk apa paling laku?\" langsung dijawab AI. Kelola stok, transaksi, pajak otomatis, & laporan PDF/Excel. QRIS, kartu, transfer. Mulai gratis, tanpa kartu kredit.",
   keywords: [
     "pos system", "kasir online", "software kasir", "manajemen stok",
     "laporan penjualan", "AI assistant", "kasir pintar", "point of sale",
-    "toko online", "manajemen toko", "KasirAI",
+    "toko online", "manajemen toko", "SiKasirAI", "KasirAI",
   ],
-  authors: [{ name: "KasirAI Team" }],
-  creator: "KasirAI",
-  publisher: "KasirAI",
+  authors: [{ name: "SiKasirAI Team" }],
+  creator: "SiKasirAI",
+  publisher: "SiKasirAI",
   robots: {
     index: true,
     follow: true,
@@ -55,15 +55,15 @@ export const metadata = {
     type: "website",
     locale: "id_ID",
     url: APP_URL,
-    siteName: "KasirAI",
-    title: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
+    siteName: "SiKasirAI",
+    title: "SiKasirAI, Kasir yang Ngerti Bisnis Kamu",
     description:
-      "Tanya \"produk apa paling laku bulan ini?\", AI Assistant KasirAI langsung jawab. Kelola stok, transaksi, pajak otomatis, & laporan PDF/Excel dalam satu platform. Mulai gratis.",
+      "Tanya \"produk apa paling laku bulan ini?\", AI Assistant SiKasirAI langsung jawab. Kelola stok, transaksi, pajak otomatis, & laporan PDF/Excel dalam satu platform. Mulai gratis.",
     // ↑ Gambar og:image diambil otomatis dari app/opengraph-image.png (Next.js file convention), tidak perlu didaftarkan manual di sini
   },
   twitter: {
     card: "summary_large_image",
-    title: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
+    title: "SiKasirAI, Kasir yang Ngerti Bisnis Kamu",
     description: "AI Assistant jawab \"produk apa paling laku?\" dalam hitungan detik. Kelola stok, kasir, laporan otomatis. Mulai gratis!",
     creator: "@kasiraai",
   },
@@ -81,7 +81,7 @@ export default function RootLayout({ children }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "KasirAI",
+    name: "SiKasirAI",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     description:

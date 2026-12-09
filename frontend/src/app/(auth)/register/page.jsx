@@ -214,7 +214,7 @@ function RegisterForm() {
         {/* Logo */}
         <div className="flex items-center gap-3 justify-center mb-8">
           <LogoMark size={48} />
-          <span className="font-black text-3xl font-grotesk">KasirAI</span>
+          <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
         </div>
 
         <div className="bg-white border-3 border-brand-black p-8 rounded-md" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
