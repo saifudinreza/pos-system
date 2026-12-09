@@ -84,6 +84,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Setelah pengguna lompat lewat link anchor (#fitur, #harga, ...), animasi
+   reveal (Reveal/StaggerItem di landing/motion.jsx) dilewati: konten langsung
+   tampil penuh, tidak kosong/buram menunggu fade-in. Flag dipasang di LandingNavbar. */
+html[data-jumped] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 body {
   color: var(--foreground);
   background: var(--background);

@@ -16,6 +16,14 @@
 
 ## Fitur yang SUDAH dikerjakan
 
+### 13. Benahi hasil review UI landing (2026-12-09)
+- Hamburger mobile: garis pakai `bg-brand-text` (krem), sebelumnya `bg-brand-black` = ink gelap, nyaris tak terlihat.
+- Kartu harga di tablet (2 kolom): kartu terakhir `sm:col-span-2` + ditengahkan (max-w-md), kembali 1 kolom di `lg`.
+- Video demo: poster `public/landing/sikasirai-demo-poster.svg` (palet hutan & emas), `autoPlay` dicabut, `preload="metadata"`.
+- Placeholder password login: "Masukkan password" (bukan ••••••••).
+- Tindak lanjut review PR #37: X hamburger sejajar (`translate-y-2`), aksesibilitas hamburger (`aria-expanded`/`aria-controls`, label dinamis, focus ring, menu tertutup `invisible`), skrip inline di `<head>` layout memasang `data-jumped` sebelum hydration (URL `/#harga`), video demo `autoPlay` kembali (frame pertama kuning idealnya di-trim/re-encode), poster SVG tanpa ikon play ganda, label login terhubung ke input (`htmlFor`/`id`).
+- Lompat via link `#anchor`/URL ber-hash: `<html data-jumped>` dipasang (LandingNavbar), CSS di globals.css memaksa `[data-reveal]` (Reveal/StaggerItem) langsung tampil penuh.
+
 ### 12. Review & komentari seluruh codebase (readability pass)
 - **Semua file backend & frontend di-review dan diberi komentar Bahasa Indonesia**:
   docblock di tiap class/method/relasi model, komentar inline di logika non-trivial,

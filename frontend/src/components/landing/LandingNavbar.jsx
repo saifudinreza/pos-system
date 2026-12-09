@@ -49,6 +49,23 @@ export default function LandingNavbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Lompat via link anchor (menu, footer, CTA) atau buka URL ber-#hash:
+  // tandai <html data-jumped> supaya section tujuan langsung tampil tanpa
+  // menunggu animasi fade-in (lihat globals.css).
+  useEffect(() => {
+    const markJumped = () => document.documentElement.setAttribute("data-jumped", "");
+    if (window.location.hash) markJumped();
+    const onClick = (e) => {
+      if (e.target.closest?.('a[href^="#"], a[href^="/#"]')) markJumped();
+    };
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", markJumped);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", markJumped);
+    };
+  }, []);
+
   const handleNavClick = () => setMenuOpen(false);
 
   return (
@@ -104,24 +121,26 @@ export default function LandingNavbar() {
 
           {/* === HAMBURGER === */}
           <button
-            className="md:hidden relative w-10 h-10 flex items-center justify-center"
+            className="md:hidden relative w-10 h-10 flex items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-yellow"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
+            aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={menuOpen}
+            aria-controls="landing-mobile-menu"
           >
             <div className="w-5 flex flex-col gap-1.5">
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-300 origin-center ${
-                  menuOpen ? "rotate-45 translate-y-[4px]" : ""
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-300 origin-center ${
+                  menuOpen ? "rotate-45 translate-y-2" : ""
                 }`}
               />
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-200 ${
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-200 ${
                   menuOpen ? "opacity-0 scale-x-0" : ""
                 }`}
               />
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-300 origin-center ${
-                  menuOpen ? "-rotate-45 -translate-y-[4px]" : ""
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-300 origin-center ${
+                  menuOpen ? "-rotate-45 -translate-y-2" : ""
                 }`}
               />
             </div>
@@ -131,8 +150,9 @@ export default function LandingNavbar() {
 
       {/* === MENU MOBILE === */}
       <div
+        id="landing-mobile-menu"
         className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          menuOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+          menuOpen ? "visible max-h-80 opacity-100" : "invisible max-h-0 opacity-0"
         }`}
       >
         <div className="bg-brand-cream border-t-2 border-brand-black px-4 pb-6 pt-4 rounded-b-2xl">
