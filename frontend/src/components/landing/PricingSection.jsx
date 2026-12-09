@@ -18,6 +18,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Reveal, Stagger, StaggerItem, Parallax } from "./motion";
 import { trackEvent } from "@/lib/analytics";
+import { waLink } from "@/lib/contact";
 import { neoButtonClass } from "@/components/ui/NeoButton";
 
 // Data paket harga, tiap objek = satu paket
@@ -60,20 +61,17 @@ const PLANS = [
   {
     name:        "Enterprise",
     price:       { monthly: 499000, yearly: 4990000 },
-    description: "Solusi lengkap untuk chain restoran, minimarket, atau franchise.",
+    description: "Untuk toko yang butuh kuota AI lebih besar. Ceritakan kebutuhanmu, kami bantu pilih paket yang pas.",
     highlighted: false,
     features:    [
       "Semua fitur Paket Pro",
       "AI Assistant 50× prompt/hari",
-      "Pengguna tidak terbatas",
-      "Laporan & dashboard lintas cabang",
-      "Akses API & integrasi kustom",
-      "Prioritas support & pendampingan",
-      "Training tim on-site",
+      "Konsultasi kebutuhan lewat WhatsApp",
     ],
     missing:     [],
-    cta:         "Upgrade ke Enterprise",
-    ctaHref:     "/register?plan=enterprise",
+    cta:         "Hubungi kami",
+    ctaHref:     waLink("Halo, saya tertarik dengan paket Enterprise SiKasirAI."),
+    external:    true,
   },
 ];
 
@@ -205,13 +203,25 @@ const PricingCard = ({ plan, billing }) => {
 
       {/* Tombol CTA plan ini */}
       {/* Hanya paket sorotan (Pro) yang hitam = tombol utama; sisanya putih */}
-      <Link
-        href={plan.ctaHref}
-        onClick={() => trackEvent("cta_click", { posisi: "pricing", paket: plan.name.toLowerCase() })}
-        className={neoButtonClass({ variant: plan.highlighted ? "dark" : "secondary", size: "lg", className: "w-full mb-6" })}
-      >
-        {plan.cta} →
-      </Link>
+      {plan.external ? (
+        <a
+          href={plan.ctaHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackEvent("cta_click", { posisi: "pricing", paket: plan.name.toLowerCase(), tujuan: "whatsapp" })}
+          className={neoButtonClass({ variant: plan.highlighted ? "dark" : "secondary", size: "lg", className: "w-full mb-6" })}
+        >
+          {plan.cta} →
+        </a>
+      ) : (
+        <Link
+          href={plan.ctaHref}
+          onClick={() => trackEvent("cta_click", { posisi: "pricing", paket: plan.name.toLowerCase() })}
+          className={neoButtonClass({ variant: plan.highlighted ? "dark" : "secondary", size: "lg", className: "w-full mb-6" })}
+        >
+          {plan.cta} →
+        </Link>
+      )}
 
       {/* Daftar fitur tersedia */}
       <ul className="space-y-2.5 flex-1">
