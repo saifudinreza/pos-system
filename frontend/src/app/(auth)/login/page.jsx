@@ -372,9 +372,9 @@ export default function LoginPage() {
             <form method="post" onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-bold">Email <span className="text-red-500">*</span></label>
+                <label htmlFor="login-email" className="text-sm font-bold">Email <span className="text-red-500">*</span></label>
                 <input
-                  name="email" type="email" required
+                  id="login-email" name="email" type="email" required
                   value={form.email} onChange={handleChange}
                   placeholder="nama@email.com"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
@@ -384,10 +384,10 @@ export default function LoginPage() {
 
               {/* Password */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-bold">Password <span className="text-red-500">*</span></label>
+                <label htmlFor="login-password" className="text-sm font-bold">Password <span className="text-red-500">*</span></label>
                 <div className="relative">
                   <input
-                    name="password" type={showPassword ? "text" : "password"} required
+                    id="login-password" name="password" type={showPassword ? "text" : "password"} required
                     autoComplete="current-password"
                     autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     value={form.password} onChange={handleChange}

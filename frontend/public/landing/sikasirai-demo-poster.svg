@@ -4,8 +4,6 @@
   <g stroke="#173B32" stroke-width="1">
     <path d="M0 120H1280M0 240H1280M0 360H1280M0 480H1280M0 600H1280M160 0V720M320 0V720M480 0V720M640 0V720M800 0V720M960 0V720M1120 0V720"/>
   </g>
-  <circle cx="640" cy="320" r="78" fill="#D8C28A" stroke="#081E19" stroke-width="6"/>
-  <path d="M618 282 L618 358 L680 320 Z" fill="#081E19"/>
-  <text x="640" y="470" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="800" fill="#F2EEE3">Demo Kasir &amp; AI Asisten</text>
-  <text x="640" y="516" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8FA39B">KasirAI, tekan putar untuk mulai</text>
+  <text x="640" y="350" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="800" fill="#F2EEE3">Demo Kasir &amp; AI Asisten</text>
+  <text x="640" y="396" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8FA39B">Tekan putar untuk mulai</text>
 </svg>
