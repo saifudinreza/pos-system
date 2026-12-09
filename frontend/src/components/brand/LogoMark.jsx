@@ -1,5 +1,5 @@
 // ============================================================
-// LogoMark, Ikon brand KasirAI (huruf "K" + ekor chat bubble)
+// LogoMark, Ikon brand SiKasirAI (huruf "K" + ekor chat bubble)
 //
 // Analogi: ini "wajah" brand, kotak kuning neobrutalist berisi
 // huruf K, dengan takik di pojok kanan bawah yang membuatnya
@@ -19,15 +19,15 @@ const YELLOW = "#D8C28A"; // brand-yellow
 const BLACK  = "#081E19"; // brand-black
 
 /**
- * LogoMark, SVG logo KasirAI ("K" dalam kotak + takik balon chat).
+ * LogoMark, SVG logo SiKasirAI ("K" dalam kotak + takik balon chat).
  *
  * Props:
  *   size     : ukuran logo dalam px (default: 36)
  *   className: class Tailwind tambahan (mis. efek hover rotate)
- *   title    : teks aria-label & <title> (default: "KasirAI")
+ *   title    : teks aria-label & <title> (default: "SiKasirAI")
  *   ...props : diteruskan ke elemen <svg>
  */
-export default function LogoMark({ size = 36, className = "", title = "KasirAI", ...props }) {
+export default function LogoMark({ size = 36, className = "", title = "SiKasirAI", ...props }) {
   return (
     <svg
       width={size}
