@@ -304,8 +304,17 @@ export default function PricingSection() {
 
         {/* === GRID PAKET HARGA === */}
         <Stagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch rounded-md" gap={0.1}>
-          {PLANS.map((plan) => (
-            <StaggerItem key={plan.name} className="h-full">
+          {PLANS.map((plan, i) => (
+            <StaggerItem
+              key={plan.name}
+              // Tablet (2 kolom): kartu terakhir melebar 2 kolom & ditengahkan,
+              // supaya tidak sendirian dengan sisi kanan kosong.
+              className={
+                i === PLANS.length - 1 && PLANS.length % 2 === 1
+                  ? "h-full sm:col-span-2 sm:justify-self-center sm:w-full sm:max-w-md lg:col-span-1 lg:max-w-none"
+                  : "h-full"
+              }
+            >
               <PricingCard plan={plan} billing={billing} />
             </StaggerItem>
           ))}

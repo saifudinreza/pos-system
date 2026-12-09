@@ -391,7 +391,7 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     value={form.password} onChange={handleChange}
-                    placeholder="••••••••"
+                    placeholder="Masukkan password"
                     className="w-full px-3 pr-10 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow [&::-ms-reveal]:hidden"
                     style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />

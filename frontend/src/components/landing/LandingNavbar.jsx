@@ -49,6 +49,23 @@ export default function LandingNavbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Lompat via link anchor (menu, footer, CTA) atau buka URL ber-#hash:
+  // tandai <html data-jumped> supaya section tujuan langsung tampil tanpa
+  // menunggu animasi fade-in (lihat globals.css).
+  useEffect(() => {
+    const markJumped = () => document.documentElement.setAttribute("data-jumped", "");
+    if (window.location.hash) markJumped();
+    const onClick = (e) => {
+      if (e.target.closest?.('a[href^="#"], a[href^="/#"]')) markJumped();
+    };
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", markJumped);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", markJumped);
+    };
+  }, []);
+
   const handleNavClick = () => setMenuOpen(false);
 
   return (
@@ -110,17 +127,17 @@ export default function LandingNavbar() {
           >
             <div className="w-5 flex flex-col gap-1.5">
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-300 origin-center ${
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-300 origin-center ${
                   menuOpen ? "rotate-45 translate-y-[4px]" : ""
                 }`}
               />
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-200 ${
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-200 ${
                   menuOpen ? "opacity-0 scale-x-0" : ""
                 }`}
               />
               <span
-                className={`block h-0.5 bg-brand-black transition-all duration-300 origin-center ${
+                className={`block h-0.5 bg-brand-text rounded-full transition-all duration-300 origin-center ${
                   menuOpen ? "-rotate-45 -translate-y-[4px]" : ""
                 }`}
               />

@@ -49,6 +49,7 @@ export function Reveal({
     <Tag
       className={className}
       style={style}
+      data-reveal=""
       initial={reduce ? { opacity: 0 } : { opacity: 0, y, x }}
       whileInView={reduce ? { opacity: 1 } : { opacity: 1, y: 0, x: 0 }}
       viewport={{ once, margin: "-80px" }}
@@ -156,6 +157,7 @@ export function StaggerItem({ children, as = "div", y = 24, className, style, ..
     <Tag
       className={className}
       style={style}
+      data-reveal=""
       variants={{
         hidden: reduce ? { opacity: 0 } : { opacity: 0, y },
         show: {

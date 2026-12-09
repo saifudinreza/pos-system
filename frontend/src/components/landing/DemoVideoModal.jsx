@@ -61,8 +61,11 @@ export default function DemoVideoModal({ open, onClose }) {
             <div className="relative aspect-video w-full bg-black">
               <video
                 src="/landing/sikasirai-demo.mp4"
+                // Poster sewarna palet; tanpa autoplay supaya frame pertama
+                // (kuning terang) tidak langsung menyala saat modal dibuka.
+                poster="/landing/sikasirai-demo-poster.svg"
+                preload="metadata"
                 controls
-                autoPlay
                 playsInline
                 className="w-full h-full object-contain"
               />
