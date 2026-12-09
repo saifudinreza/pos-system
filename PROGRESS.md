@@ -391,7 +391,7 @@
 - **Halaman baru**: `/kebijakan-privasi` dan `/syarat-ketentuan` (route group `app/(legal)`, komponen `components/legal/LegalPage.jsx`), ditambahkan ke `OPEN_ROUTES` di `middleware.js` (tidak di-redirect walau sudah login) dan `sitemap.js`. **Isi masih DRAF** dari alur data aplikasi, wajib ditinjau owner/penasihat hukum.
 - **FAQ**: `components/landing/FAQSection.jsx` (`#faq`, 8 pertanyaan, semua jawaban dicek ke kode). Link footer yang `href="#"` diganti link nyata; "Dokumentasi" & "Status" dihapus.
 - Kontak dipusatkan di `src/lib/contact.js`.
-- **Belum dikerjakan (butuh keputusan owner)**: testimoni (komponen `TestimonialsSection` tidak dipasang di `page.jsx`, jadi tidak tampil), email resmi domain (P0-9), nama merek KasirAI vs SiKasirAI, klaim fitur Enterprise (lintas cabang, API kustom, training on-site) & "outlet" di halaman Profil, kebijakan pembatalan/refund.
+- **Belum dikerjakan (butuh keputusan owner)**: testimoni (komponen `TestimonialsSection` sudah dihapus lewat #38 tanpa pengganti), email resmi domain (P0-9), nama merek KasirAI vs SiKasirAI, klaim fitur Enterprise (lintas cabang, API kustom, training on-site) & "outlet" di halaman Profil, kebijakan pembatalan/refund.
 - **Temuan di luar issue**: tidak ada proses otomatis yang menurunkan paket saat langganan berakhir (`expires_at` hanya dipakai untuk tampilan status). Perlu diputuskan apakah user kembali ke Free otomatis.
 
 ---
@@ -496,7 +496,7 @@
 - **Cara kerjanya (tanpa mengganti ratusan class)**: nama lama dipertahankan, perannya diatur per properti di `tailwind.config.js`: `bg-white` = permukaan, `text-brand-black` = teks krem, `text-white` = `--on-dark` (krem), `border-brand-black` = garis sage, `bg-brand-black` = latar terdalam, `brand-yellow` = emas. Alias untuk kode baru: `brand-bg/surface/text/muted/deep/primary`. Palet Tailwind berwarna **dibalik** (50↔950 dst.) supaya kotak info lama (`bg-red-50 text-red-700`) jadi tint gelap. Teks di atas aksen terang (`bg-brand-yellow`, `bg-success`, `bg-warning`, `bg-info`) otomatis gelap lewat aturan di akhir `globals.css`. Input tanpa `bg-*` memakai warna latar; `color-scheme: dark`.
 - Tombol: semua bayangan pakai `--shadow` (tidak ada lagi bayangan emas di tombol); varian `cta` berlatar emas. Navbar landing & meja hero pakai permukaan, bukan emas, agar aksen tetap ±10%.
 - **Diuji**: preview Vercel (landing, login, harga), hasil compile Tailwind per class. `next build` lokal kehabisan RAM (OOM) di tahap generate halaman statis; build Vercel lulus.
-- **Catatan**: komponen `ProductShowcase.jsx` tidak dipakai di mana pun (kandidat dihapus). Beberapa komentar kode masih menyebut "kuning".
+- **Catatan**: komponen `ProductShowcase.jsx` sudah dihapus lewat #38. Beberapa komentar kode masih menyebut "kuning".
 
 ## 8 Desember 2026, Titik hero & tema terang sage khusus kasir (PR #28, issue #30 PR #33)
 
