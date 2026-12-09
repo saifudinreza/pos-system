@@ -87,7 +87,7 @@ export default function LandingFooter() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <p className="font-black text-lg font-grotesk">
-              Ada pertanyaan tentang KasirAI?
+              Ada pertanyaan tentang SiKasirAI?
             </p>
             <p className="text-white/50 text-sm mt-0.5">
               Hubungi kami langsung, kami siap membantu bisnis kamu.
@@ -102,7 +102,7 @@ export default function LandingFooter() {
               Email Kami
             </a>
             <a
-              href={`https://wa.me/${CONTACT.whatsapp}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20KasirAI`}
+              href={`https://wa.me/${CONTACT.whatsapp}?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20SiKasirAI`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2.5 bg-green-500 border-2 border-green-400 text-sm font-bold hover:bg-green-400 transition-colors rounded-md"
@@ -126,7 +126,7 @@ export default function LandingFooter() {
             <div className="flex items-center gap-3 mb-4">
               <LogoMark size={40} />
               <span className="font-black text-2xl tracking-tight font-grotesk">
-                KasirAI
+                SiKasirAI
               </span>
             </div>
 
@@ -224,7 +224,7 @@ export default function LandingFooter() {
       <div className="border-t border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-white/35 font-medium text-center sm:text-left">
-            © {new Date().getFullYear()} KasirAI by Saifudin Reza. All rights reserved.
+            © {new Date().getFullYear()} SiKasirAI by Saifudin Reza. All rights reserved.
           </p>
           <p className="text-xs text-white/35 font-medium">
             Pembayaran langganan diproses lewat Midtrans.

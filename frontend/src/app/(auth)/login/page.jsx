@@ -139,7 +139,7 @@ function LoadingOverlay({ visible, onExitComplete }) {
             letterSpacing: "-0.5px",
           }}
         >
-          SiKasir AI
+          SiKasirAI
         </span>
       </motion.div>
 

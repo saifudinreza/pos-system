@@ -1,5 +1,5 @@
 // ============================================================
-// manifest.js, Web App Manifest (PWA) untuk KasirAI
+// manifest.js, Web App Manifest (PWA) untuk SiKasirAI
 //
 // Next.js file convention: menghasilkan /manifest.webmanifest
 // yang dipakai browser saat user "Add to Home Screen".
@@ -11,8 +11,8 @@
 
 export default function manifest() {
   return {
-    name: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
-    short_name: "KasirAI",
+    name: "SiKasirAI, Kasir yang Ngerti Bisnis Kamu",
+    short_name: "SiKasirAI",
     description:
       "Kasir POS + AI Assistant untuk kelola penjualan, stok, dan laporan bisnis.",
     start_url: "/",

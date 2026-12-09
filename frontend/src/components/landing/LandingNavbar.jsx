@@ -21,7 +21,7 @@ const Logo = () => (
       className="group-hover:-rotate-6 group-hover:scale-110 transition-all duration-200"
     />
     <span className="font-black text-xl text-brand-black tracking-tight font-grotesk group-hover:tracking-normal transition-all duration-200">
-      KasirAI
+      SiKasirAI
     </span>
   </Link>
 );

@@ -137,7 +137,7 @@ export default function DeviceStage() {
             <motion.div style={{ y: tabletY }}>
               <div className="hero-rise" style={{ animationDelay: "260ms" }}>
                 <div style={{ transform: "perspective(1100px) rotateY(22deg) rotateX(2deg)" }}>
-                  <StandTablet label="Tablet di stand menampilkan daftar pesanan KasirAI, pesanan baru dari kasir muncul paling atas">
+                  <StandTablet label="Tablet di stand menampilkan daftar pesanan SiKasirAI, pesanan baru dari kasir muncul paling atas">
                     <OrdersScreen step={step} />
                   </StandTablet>
                 </div>
@@ -150,7 +150,7 @@ export default function DeviceStage() {
             <div className="hero-rise" style={{ animationDelay: "120ms" }}>
               <div style={{ transform: "perspective(1400px) rotateY(-12deg) rotateX(3deg)" }}>
                 <PosTerminal
-                  label="Mesin POS Android menampilkan Mode Kasir KasirAI: grid produk, keranjang, total pembayaran, dan layar pelanggan"
+                  label="Mesin POS Android menampilkan Mode Kasir SiKasirAI: grid produk, keranjang, total pembayaran, dan layar pelanggan"
                   customer={<CustomerScreen step={step} />}
                 >
                   <KasirScreen step={step} />
@@ -182,7 +182,7 @@ export default function DeviceStage() {
             <motion.div style={{ y: phoneY }}>
               <div className="hero-rise" style={{ animationDelay: "400ms" }}>
                 <div style={{ transform: "perspective(1000px) rotateY(-20deg) rotateZ(4deg)" }}>
-                  <Phone label="HP pemilik menampilkan laporan penjualan KasirAI dan notifikasi struk terkirim ke WhatsApp">
+                  <Phone label="HP pemilik menampilkan laporan penjualan SiKasirAI dan notifikasi struk terkirim ke WhatsApp">
                     <LaporanScreen step={step} />
                   </Phone>
                 </div>

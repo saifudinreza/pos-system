@@ -52,7 +52,7 @@ export default function KasirScreen({ step = FINAL_STEP }) {
       <div className="h-[3.6em] shrink-0 bg-brand-black text-white flex items-center justify-between px-[1.3em]">
         <div className="flex items-center gap-[0.8em]">
           <LogoMark size="2.1em" title="" />
-          <span className="font-bold text-[1.05em]">KasirAI</span>
+          <span className="font-bold text-[1.05em]">SiKasirAI</span>
           <span className="bg-brand-yellow text-brand-black font-mono font-bold text-[0.62em] px-[0.6em] py-[0.2em]">MODE KASIR</span>
         </div>
         <div className="flex items-center gap-[0.9em] text-[0.72em]">
