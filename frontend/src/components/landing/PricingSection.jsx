@@ -208,6 +208,7 @@ const PricingCard = ({ plan, billing }) => {
           href={plan.ctaHref}
           target="_blank"
           rel="noopener noreferrer"
+          aria-label={`${plan.cta} lewat WhatsApp (membuka tab baru)`}
           onClick={() => trackEvent("cta_click", { posisi: "pricing", paket: plan.name.toLowerCase(), tujuan: "whatsapp" })}
           className={neoButtonClass({ variant: plan.highlighted ? "dark" : "secondary", size: "lg", className: "w-full mb-6" })}
         >
