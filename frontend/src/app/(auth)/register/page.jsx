@@ -234,7 +234,7 @@ function RegisterForm() {
           )}
 
           <form method="post" onSubmit={handleSubmit} className="space-y-4">
-            <Field name="name"  label="Nama Lengkap"  placeholder="Budi Santoso"  value={form.name}  onChange={handleChange} error={errors.name} />
+            <Field name="name"  label="Nama Lengkap"  placeholder="Nama lengkap kamu"  value={form.name}  onChange={handleChange} error={errors.name} />
 
             {/* Store name dengan real-time tenant check */}
             <div className="flex flex-col gap-1.5">
