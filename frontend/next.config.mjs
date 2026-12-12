@@ -34,6 +34,20 @@ const nextConfig = {
 
   // Matikan x-powered-by header (keamanan + sedikit lebih cepat)
   poweredByHeader: false,
+
+  // Service worker kasir offline (public/sw.js): browser harus selalu cek versi
+  // terbaru, jangan disajikan dari cache HTTP.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

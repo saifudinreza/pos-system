@@ -17,6 +17,7 @@
 import "./globals.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 
 // ID properti GA4 dari env, di-bake saat build, perlu redeploy kalau diubah
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
@@ -115,6 +116,8 @@ export default function RootLayout({ children }) {
       <body className="antialiased bg-brand-cream text-brand-black">
         {children}
         <SpeedInsights />
+        {/* Service worker: halaman /kasir bisa dibuka saat offline (public/sw.js) */}
+        <ServiceWorkerRegister />
         {GA_MEASUREMENT_ID && <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />}
       </body>
     </html>
