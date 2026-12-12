@@ -1,0 +1,14 @@
+{
+  "appId": "com.sikasirai.app",
+  "appName": "SiKasirAI",
+  "webDir": "www",
+  "server": {
+    "url": "https://sikasirai.com/kasir",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0F2A24"
+  }
+}

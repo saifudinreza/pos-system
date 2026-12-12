@@ -56,6 +56,8 @@ import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
 import useOfflineStore       from "@/stores/offlineStore";
+import PrinterSetupModal     from "@/components/kasir/PrinterSetupModal";
+import { getSavedPrinter, hasNativePrinter, printReceipt, printerErrorMessage } from "@/lib/printer/native";
 import { db, getMeta }       from "@/lib/offline/db";
 import {
   enqueueOrder, pushOutbox, pullCatalog, getOutboxEntry,
@@ -218,7 +220,25 @@ function QrisPaymentModal({ imageUrl, total, onClose, onConfirm }) {
  */
 function ReceiptModal({ isOpen, data, onClose }) {
   const [sending, setSending] = useState(false);
+  // Aplikasi Android: cetak langsung ke printer thermal Bluetooth
+  const [printing, setPrinting] = useState(false);
+  const [printerSetupOpen, setPrinterSetupOpen] = useState(false);
+  const [nativePrinter, setNativePrinter] = useState(false);
+  useEffect(() => { setNativePrinter(hasNativePrinter()); }, []);
   if (!isOpen || !data) return null;
+
+  const savedPrinter = nativePrinter ? getSavedPrinter() : null;
+
+  const printToBluetooth = async (printer) => {
+    setPrinting(true);
+    try {
+      await printReceipt(printer, data);
+    } catch (err) {
+      alert(printerErrorMessage(err));
+    } finally {
+      setPrinting(false);
+    }
+  };
 
   /**
    * buildWhatsAppText, Susun teks struk berformat WhatsApp (bold via *).
@@ -261,6 +281,10 @@ function ReceiptModal({ isOpen, data, onClose }) {
    * (monospace, mirip struk thermal), lalu auto window.print() + close.
    */
   const handlePrint = () => {
+    if (nativePrinter) {
+      if (!savedPrinter) return setPrinterSetupOpen(true);
+      return printToBluetooth(savedPrinter);
+    }
     const w = window.open("", "_blank", "width=420,height=700");
     const store = data.store_name ?? "KasirAI";
     const fmt = (n) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(n);
@@ -375,10 +399,10 @@ function ReceiptModal({ isOpen, data, onClose }) {
         {/* Actions */}
         <div className="p-4 border-t-2 border-brand-black space-y-2 bg-brand-cream shrink-0">
           <div className="flex gap-2">
-            <button onClick={handlePrint}
-              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
+            <button onClick={handlePrint} disabled={printing}
+              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-              Print Struk
+              {printing ? "Mencetak..." : "Print Struk"}
             </button>
             <button onClick={handleWhatsApp} disabled={sending}
               className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-green-400 hover:bg-green-300 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -391,8 +415,19 @@ function ReceiptModal({ isOpen, data, onClose }) {
             style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
             Transaksi Baru
           </button>
+          {nativePrinter && (
+            <button type="button" onClick={() => setPrinterSetupOpen(true)}
+              className="w-full text-center text-[11px] font-bold underline text-brand-black/60">
+              {savedPrinter ? `Printer: ${savedPrinter.name} (${savedPrinter.paper ?? 58} mm), ganti` : "Atur printer Bluetooth"}
+            </button>
+          )}
         </div>
       </div>
+      <PrinterSetupModal
+        open={printerSetupOpen}
+        onClose={() => setPrinterSetupOpen(false)}
+        onSaved={(printer) => { setPrinterSetupOpen(false); printToBluetooth(printer); }}
+      />
     </div>
   );
 }
