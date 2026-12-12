@@ -5,12 +5,20 @@
 // yang dipakai browser saat user "Add to Home Screen".
 // Warna mengikuti brand: latar hijau tua (#0F2A24) + aksen emas (#D8C28A).
 //
+// Dua jenis ikon:
+//  - "any"      : ubin membulat bergaris emas, latar transparan
+//  - "maskable" : latar hijau penuh, isi di zona aman tengah, supaya
+//                 Android bebas memotongnya jadi lingkaran/squircle
+// Nama file sengaja diganti (bukan ditimpa) agar Chrome/Android
+// mendeteksi ikon baru dan memperbarui ikon PWA yang sudah terpasang.
+//
 //  Icon di sini (web-app-manifest-*.png) juga harus masuk
-// exclusion matcher middleware.js, sudah ada di daftar.
+// exclusion matcher middleware.js, prefix "web-app-manifest" sudah ada.
 // ============================================================
 
 export default function manifest() {
   return {
+    id: "/",
     name: "KasirAI, Kasir yang Ngerti Bisnis Kamu",
     short_name: "KasirAI",
     description:
@@ -20,18 +28,10 @@ export default function manifest() {
     background_color: "#0F2A24",
     theme_color: "#0F2A24",
     icons: [
-      {
-        src: "/web-app-manifest-192x192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "maskable",
-      },
-      {
-        src: "/web-app-manifest-512x512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
+      { src: "/web-app-manifest-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/web-app-manifest-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -522,3 +522,11 @@
 - Tombol "QRIS TOKO" di kasir untuk semua paket, konfirmasi manual, tercatat `payment_method = qris`.
 - Test: `tests/Feature/QrisManualTest.php`.
 - Migration jalan otomatis saat deploy (`entrypoint.sh`).
+
+## 12 Desember 2026, Logo hijau baru + rencana kasir offline
+
+- **Logo baru**: ubin hijau hutan (gradasi `#2A5E4F` → `#0F2A24`) bergaris emas, huruf K emas, kilau bintang (isyarat AI). Menggantikan ubin emas berisi K gelap. Diterapkan di `LogoMark.jsx` (id gradien unik via `useId`), `app/icon.svg`, `favicon.ico` (16/32/48), `apple-icon.png` (full-bleed), logo di `opengraph-image.png`.
+- **Ikon PWA**: file lama `web-app-manifest-192x192/512x512.png` dihapus, diganti `web-app-manifest-{any,maskable}-{192,512}.png` (nama baru supaya Chrome/Android memperbarui ikon PWA terpasang). `manifest.js` kini punya `id: "/"` dan ikon `any` + `maskable` terpisah. Prefix `web-app-manifest` sudah ada di matcher middleware.
+- Geometri logo harus sama di semua file di atas; kalau logo diubah, render ulang semuanya.
+- `public/logo/logo-icon.png` & `logo-primary.png` (kuning terang versi lama) tidak dirujuk di kode; dibiarkan.
+- **Rencana offline**: `docs/offline-pwa-plan.md` (Tahap 1: kasir offline via PWA + Dexie + endpoint sync idempoten). Belum dikerjakan; ada 4 keputusan owner di bagian 5. Temuan: `Order::generateOrderNumber()` (`count()+1`) rawan nomor kembar, perlu diperbaiki sebelum sync batch.
