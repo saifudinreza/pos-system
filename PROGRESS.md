@@ -522,3 +522,14 @@
 - Tombol "QRIS TOKO" di kasir untuk semua paket, konfirmasi manual, tercatat `payment_method = qris`.
 - Test: `tests/Feature/QrisManualTest.php`.
 - Migration jalan otomatis saat deploy (`entrypoint.sh`).
+
+## 12 Desember 2026, Backend sync kasir offline (PR 1 dari rencana offline)
+
+- Keputusan owner (ikut rekomendasi): stok kurang saat sync tetap diterima + ditandai; batas offline 3 hari; shift wajib dibuka saat online; format nomor order baru `ORD-YYYYMMDD-XXXXXX` (6 karakter acak Crockford base32, nomor lama tetap valid).
+- Migration `2026_12_12_000001_add_offline_sync_columns_to_orders_table`: `orders.client_uuid` (unique), `source` (online/offline), `device_created_at`, `sync_flags` (json). Jalan otomatis saat deploy.
+- `POST /api/sync/orders` (`SyncController` + `OfflineOrderSyncService`), role admin/kasir/developer yang punya toko, maks 50 order per batch, hanya `cash`/`qris`. Hasil per order: `created` / `duplicate` / `rejected`.
+- Flag konflik: `stock_negative`, `price_changed`, `product_inactive`, `clock_skew` (jam perangkat > 5 menit ke depan atau > 30 hari lalu, pakai jam server), `late_sync` (> 3 hari), `no_shift`, `shift_closed`, `shift_reassigned`.
+- `created_at` & `paid_at` order offline = jam transaksi di perangkat, supaya laporan harian benar.
+- `Order::generateOrderNumber()` tidak lagi `count()+1` (rawan kembar).
+- Test: `tests/Feature/OfflineSyncTest.php` (19 test). Seluruh suite 402 test lolos.
+- **Berikutnya (PR 2)**: `GET /api/sync/catalog` (produk/kategori/QRIS/shift + delta `since`). Lalu frontend Dexie + outbox.

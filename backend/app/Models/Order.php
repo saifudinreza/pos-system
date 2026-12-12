@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * Tabel: `orders`. Global scope TenantScope aktif. Terhubung ke shift
  * (sesi kasir), customer (CRM ringan via nomor HP) dan transaction
  * (pembayaran). Nomor order dibuat unik global via generateOrderNumber().
+ * Order hasil sync kasir offline: source = offline, client_uuid terisi.
  * Casts: subtotal, tax, total → decimal:2.
  */
 class Order extends Model
@@ -30,6 +31,11 @@ class Order extends Model
         'total',
         'notes',
         'customer_phone',
+        // Kolom sinkronisasi offline (POST /api/sync/orders)
+        'client_uuid',
+        'source',
+        'device_created_at',
+        'sync_flags',
     ];
 
     /**
@@ -41,6 +47,8 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'tax'      => 'decimal:2',
             'total'    => 'decimal:2',
+            'device_created_at' => 'datetime',
+            'sync_flags'        => 'array',
         ];
     }
 
@@ -102,11 +110,26 @@ class Order extends Model
      */
     public static function generateOrderNumber(): string
     {
-        $date  = now()->format('Ymd');
-        $count = static::withoutGlobalScopes()->whereDate('created_at', today())->count() + 1;
-        return 'ORD-' . $date . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
-        // withoutGlobalScopes() supaya count semua order hari ini (cross-tenant)
-        // Menjaga nomor order tetap unik secara global
+        // Format: ORD-YYYYMMDD-XXXXXX, X = 6 karakter acak Crockford base32
+        // (tanpa I, L, O, U supaya tidak tertukar dengan 1/0 saat dibacakan).
+        //
+        // Dulu memakai count()+1 per hari: dua order yang dibuat bersamaan
+        // (atau sync batch dari kasir offline) bisa mendapat nomor yang sama
+        // lalu gagal di unique index. Acak 32^6 ≈ 1 miliar kombinasi per hari,
+        // ditambah cek lintas tenant (withoutGlobalScopes) untuk jaga-jaga.
+        // Nomor format lama tetap valid, tidak ada data yang diubah.
+        $alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+        $date     = now()->format('Ymd');
+
+        do {
+            $suffix = '';
+            for ($i = 0; $i < 6; $i++) {
+                $suffix .= $alphabet[random_int(0, 31)];
+            }
+            $number = 'ORD-' . $date . '-' . $suffix;
+        } while (static::withoutGlobalScopes()->where('order_number', $number)->exists());
+
+        return $number;
     }
 
     /**

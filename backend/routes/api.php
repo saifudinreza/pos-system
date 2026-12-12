@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\QrisController;
+use App\Http\Controllers\Api\SyncController;
 
 // =============================================================
 // ============ PUBLIC (TANPA LOGIN) ============
@@ -107,6 +108,10 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         Route::patch('/transactions/{id}/cancel',         [TransactionController::class, 'cancelTransaction']);
         Route::post('/transactions/cash',                 [TransactionController::class, 'payCash']);
         // ↑ Pembayaran tunai langsung settlement (tanpa Midtrans), untuk kasir POS
+
+        // ----- SINKRONISASI KASIR OFFLINE (PWA) -----
+        Route::post('/sync/orders',                       [SyncController::class, 'orders']);
+        // ↑ Batch order tunai/QRIS toko yang dibuat saat offline, idempoten via client_uuid
 
         // ----- SHIFT MANAGEMENT -----
         Route::get('/shifts',                             [ShiftController::class, 'index']);
