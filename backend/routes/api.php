@@ -110,6 +110,8 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         // ↑ Pembayaran tunai langsung settlement (tanpa Midtrans), untuk kasir POS
 
         // ----- SINKRONISASI KASIR OFFLINE (PWA) -----
+        Route::get('/sync/catalog',                       [SyncController::class, 'catalog']);
+        // ↑ Bekal kasir offline: produk aktif, kategori, QRIS toko, shift aktif (delta via ?since=)
         Route::post('/sync/orders',                       [SyncController::class, 'orders']);
         // ↑ Batch order tunai/QRIS toko yang dibuat saat offline, idempoten via client_uuid
 
