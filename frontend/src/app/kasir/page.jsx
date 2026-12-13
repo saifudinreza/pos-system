@@ -1560,10 +1560,26 @@ export default function KasirPage() {
     }
   };
 
+  /**
+   * needsServer, Jalankan request yang wajib online. Status `online` baru
+   * berubah setelah ada request gagal, jadi tombol bisa saja masih aktif
+   * padahal server tak terjangkau: ubah "Network Error" axios jadi pesan
+   * yang jelas dan tandai kasir offline.
+   */
+  const needsServer = async (action, request) => {
+    if (!online) throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
+    try {
+      return await request();
+    } catch (e) {
+      if (!isNetworkError(e)) throw e;
+      useOfflineStore.getState().setStatus({ online: false });
+      throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
+    }
+  };
+
   /** handleOpenShift, Buka shift baru (payload dari ShiftOpenModal). */
   const handleOpenShift = async (payload) => {
-    if (!online) throw new Error("Buka shift butuh internet. Sambungkan perangkat lalu coba lagi.");
-    const res = await shiftService.open(payload);
+    const res = await needsServer("Buka shift", () => shiftService.open(payload));
     pullCatalog(); // simpan shift baru untuk dipakai saat offline
     setCurrentShift(res.data);
     setShiftOpenModal(false);
@@ -1582,7 +1598,7 @@ export default function KasirPage() {
         throw new Error("Masih ada transaksi offline yang belum terkirim. Tunggu sampai terkirim supaya rekap kas shift lengkap.");
       }
     }
-    const res = await shiftService.close(currentShift.id, payload);
+    const res = await needsServer("Tutup shift", () => shiftService.close(currentShift.id, payload));
     pullCatalog();
     setShiftCloseModal(false);
     setCurrentShift(null);

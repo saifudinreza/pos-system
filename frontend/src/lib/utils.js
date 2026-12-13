@@ -101,7 +101,11 @@ export function getErrorMessage(error) {
   if (error?.response?.data?.message) {
     return error.response.data.message;
   }
-  // Error jaringan (tidak ada respons dari server)
+  // Error jaringan axios (tidak ada respons dari server): jangan tampilkan
+  // "Network Error" mentah ke pengguna.
+  if (error?.isAxiosError && !error.response) {
+    return "Tidak bisa terhubung ke server. Periksa koneksi internet lalu coba lagi.";
+  }
   if (error?.message) {
     return error.message;
   }
