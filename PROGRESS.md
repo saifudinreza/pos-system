@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 19 Agustus 2026
+- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -551,6 +551,17 @@
 - **Login "Tetap masuk di perangkat ini"**: token di localStorage + cookie 30 hari (default tetap sessionStorage + cookie sesi). Semua akses token lewat `src/lib/session.js`. Dibutuhkan supaya kasir bisa membuka aplikasi lagi tanpa internet.
 - Halaman Pesanan: badge "Offline" / "Perlu dicek", filter sumber, penjelasan flag di detail (`src/lib/offline/flags.js`).
 - **Diuji E2E lokal** (backend dengan override env ke SQLite lokal, bukan TiDB): login diingat, transaksi online (nomor asli langsung di struk), backend dimatikan → transaksi offline (nomor `OFF-…`), frontend juga dimatikan → reload `/kasir` tetap terbuka via service worker, backend dinyalakan → order terkirim otomatis, stok & shift cocok. Seluruh suite backend 410 test lolos.
-- **Temuan, belum diperbaiki**: `config/app.php` `timezone` di-hardcode `UTC`, sementara jam shift diisi kasir dalam WIB. `ShiftController::current()` membandingkan jam UTC dengan jam WIB, jadi `within_window` bisa salah (kasir terblokir / lolos di jam yang salah). Mode offline memakai jam perangkat (benar). Perlu keputusan owner sebelum diubah (berdampak ke semua tanggal laporan).
+- **Temuan (SUDAH diperbaiki di PR #51, live 13 Des 2026)**: `config/app.php` `timezone` di-hardcode `UTC`, sementara jam shift diisi kasir dalam WIB. `ShiftController::current()` membandingkan jam UTC dengan jam WIB, jadi `within_window` bisa salah (kasir terblokir / lolos di jam yang salah). Mode offline memakai jam perangkat (benar). Perlu keputusan owner sebelum diubah (berdampak ke semua tanggal laporan).
 - Belum: uji di HP Android & iPhone nyata (lewat browser / "Tambahkan ke layar utama").
 - **Tahap 2 (aplikasi Android Capacitor + printer Bluetooth) DITUNDA (13 Des 2026, keputusan owner: belum perlu app).** Kodenya utuh di branch `feat/capacitor-android`, PR #52 dijadikan **draft**, jangan di-merge. APK belum pernah di-build/diuji di perangkat. Lanjutkan dari PR itu kalau nanti butuh printer Bluetooth atau rilis Play Store.
+
+## 13 Desember 2026, Kasir offline LIVE di production
+
+- **Sudah di-merge ke main & ter-deploy**: #48 (sync order offline), #55 (katalog offline), #47 (logo hijau + PWA), #50 (kasir offline PWA), #51 (jam shift WIB). Semua merge commit (bukan squash) supaya PR bertumpuk tidak konflik.
+- **#49 ter-merge ke base yang salah**: base-nya `feat/offline-sync-backend` (PR bertumpuk), bukan main, jadi isinya tidak sampai ke main. Diganti **#55** (`feat/offline-catalog` → main), isi sama. Pelajaran: sebelum merge PR bertumpuk, cek `baseRefName`, retarget ke main dulu.
+- **Migration production**: `2026_12_12_000001_add_offline_sync_columns_to_orders_table` DONE di TiDB saat deploy Render #48 (dicek di log Render).
+- **Konflik yang diselesaikan**: #47 vs penyeragaman merek #45 (logo hijau dipakai, nama tetap **SiKasirAI** di `manifest.js` & `LogoMark.jsx`); #50 vs redirect alias #53 di `next.config.mjs` (header no-cache `/sw.js` dan `redirects()` kasirai.vercel.app dipertahankan dua-duanya).
+- **Fix di #50**: buka/tutup shift saat koneksi putus dulu menampilkan "Network Error" mentah axios (status `online` baru berubah setelah ada request gagal). Kini lewat `needsServer()` di `kasir/page.jsx`: error jaringan menandai kasir offline + pesan "Buka shift butuh internet...". `getErrorMessage()` juga mengganti error jaringan axios jadi "Tidak bisa terhubung ke server...". Buka shift tetap wajib online (keputusan rencana offline).
+- **Catatan**: laporan owner "gagal checkout, coba lagi" saat offline terjadi karena production masih versi lama (PR offline belum di-merge), bukan bug mode offline.
+- Dicek setelah deploy: `sikasirai.com/sw.js` 200 dengan `Cache-Control: no-cache`, `GET /api/sync/catalog` 401 tanpa token (benar). Request API **tanpa** header `Accept: application/json` membalas 500, bukan 401 (sudah begitu sebelumnya, juga di `/api/orders`; frontend selalu kirim header JSON jadi tidak berdampak).
+- **Belum**: uji kasir offline di HP nyata (Android & iPhone) di production. PR #52 (Android) tetap draft (ditunda).
