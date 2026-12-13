@@ -787,14 +787,27 @@ function DenominationCounter({ value, onChange }) {
         const qty = counts[d] || 0;
         return (
           <div key={d} className="flex items-center gap-2 px-2.5 py-1.5 text-xs">
-            <span className="w-20 font-mono font-bold shrink-0">{formatCurrency(d)}</span>
-            <span className="text-brand-black/30">×</span>
-            <input
-              type="number" min="0" value={qty || ""}
-              onChange={(e) => setQty(d, e.target.value)}
-              placeholder="0"
-              className="w-14 text-center px-1 py-1 font-mono font-bold border-2 border-brand-black outline-none focus:border-brand-yellow"
-            />
+            <span className="w-[4.5rem] sm:w-20 font-mono font-bold shrink-0">{formatCurrency(d)}</span>
+            <span className="hidden sm:inline text-brand-black/30">×</span>
+            {/* Tombol −/+ hanya di mobile, supaya tidak perlu mengetik angka */}
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label={`Kurangi ${formatCurrency(d)}`}
+                onClick={() => setQty(d, qty - 1)} disabled={qty === 0}
+                className="sm:hidden w-8 h-8 border-2 border-brand-black font-black text-base flex items-center justify-center active:bg-brand-yellow disabled:opacity-30">
+                −
+              </button>
+              <input
+                type="number" min="0" inputMode="numeric" value={qty || ""}
+                onChange={(e) => setQty(d, e.target.value)}
+                placeholder="0"
+                className="w-10 sm:w-14 h-8 sm:h-auto text-center px-1 py-1 font-mono font-bold border-2 border-brand-black outline-none focus:border-brand-yellow"
+              />
+              <button type="button" aria-label={`Tambah ${formatCurrency(d)}`}
+                onClick={() => setQty(d, qty + 1)}
+                className="sm:hidden w-8 h-8 border-2 border-brand-black font-black text-base flex items-center justify-center active:bg-brand-yellow">
+                +
+              </button>
+            </div>
             <span className="ml-auto font-mono font-black text-right">{formatCurrency(d * qty)}</span>
           </div>
         );
