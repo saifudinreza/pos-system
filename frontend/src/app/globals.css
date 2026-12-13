@@ -119,6 +119,20 @@ body {
   }
 }
 
+/* Cegah auto-zoom saat kolom isian disentuh di HP. Safari iOS (dan sebagian
+   browser Android) memperbesar halaman kalau font input < 16px, dan banyak
+   input kita memakai text-sm (14px). Di layar kecil, paksa 16px; di tablet/
+   desktop ukuran asli (text-sm dst.) tetap dipakai. !important perlu supaya
+   menang atas utilitas text-* Tailwind. Sengaja TIDAK memakai viewport
+   maximum-scale=1, karena itu mematikan pinch-zoom (buruk untuk aksesibilitas). */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 h1, h2, h3, h4, h5, h6,
 .font-grotesk {
   font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
