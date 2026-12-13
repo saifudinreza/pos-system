@@ -48,6 +48,20 @@ const nextConfig = {
       },
     ];
   },
+
+  // Alias lama kasirai.vercel.app → domain utama, supaya Google tidak
+  // mengindeks dua situs (hasil "KasirAI - Vercel" di pencarian). Hanya host
+  // persis ini; URL preview Vercel lain tidak ikut di-redirect.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "kasirai.vercel.app" }],
+        destination: "https://sikasirai.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
