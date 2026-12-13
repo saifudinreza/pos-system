@@ -541,3 +541,16 @@
 - `Order::generateOrderNumber()` tidak lagi `count()+1` (rawan kembar).
 - Test: `tests/Feature/OfflineSyncTest.php` (19 test). Seluruh suite 402 test lolos.
 - **Berikutnya (PR 2)**: `GET /api/sync/catalog` (produk/kategori/QRIS/shift + delta `since`). Lalu frontend Dexie + outbox.
+
+## 12 Desember 2026, Frontend kasir offline (PWA) + katalog sync (PR 2 & 3 dari rencana offline)
+
+- **Backend katalog**: `GET /api/sync/catalog` (produk aktif, kategori, QRIS, shift aktif, delta `?since=` + daftar id lengkap, limit paket). `GET /orders` mendukung `?source=offline` & `?flagged=1`; `formatOrder` memuat `source` & `sync_flags`. Test `OfflineCatalogTest`.
+- **`created_offline`**: semua checkout tunai/QRIS toko kini lewat `POST /sync/orders` (online maupun offline). `source = offline` hanya kalau perangkat menandai order dibuat saat offline atau terkirim > 1 menit setelah dibuat.
+- **Frontend**: Dexie (`src/lib/offline/db.js`), mesin sinkron (`src/lib/offline/sync.js`, dinyalakan di `kasir/layout.jsx`), status di `offlineStore`, indikator `components/kasir/OfflineIndicator.jsx` (daftar menunggu/ditolak, tombol sinkron). Grid kasir membaca produk dari IndexedDB; stok lokal dikurangi order yang belum terkirim. Midtrans & buka/tutup shift dinonaktifkan saat offline; tutup shift menunggu outbox kosong.
+- **Service worker** `public/sw.js` (tulis sendiri, tanpa Serwist): cache `/kasir`, `_next/static`, gambar `/api/media`, font; navigasi lain offline → `public/offline.html`. Didaftarkan di `app/layout.jsx` (production saja). `sw.js` & `offline.html` masuk exclusion matcher `middleware.js`; header `no-cache` untuk `/sw.js` di `next.config.mjs`.
+- **Login "Tetap masuk di perangkat ini"**: token di localStorage + cookie 30 hari (default tetap sessionStorage + cookie sesi). Semua akses token lewat `src/lib/session.js`. Dibutuhkan supaya kasir bisa membuka aplikasi lagi tanpa internet.
+- Halaman Pesanan: badge "Offline" / "Perlu dicek", filter sumber, penjelasan flag di detail (`src/lib/offline/flags.js`).
+- **Diuji E2E lokal** (backend dengan override env ke SQLite lokal, bukan TiDB): login diingat, transaksi online (nomor asli langsung di struk), backend dimatikan → transaksi offline (nomor `OFF-…`), frontend juga dimatikan → reload `/kasir` tetap terbuka via service worker, backend dinyalakan → order terkirim otomatis, stok & shift cocok. Seluruh suite backend 410 test lolos.
+- **Temuan, belum diperbaiki**: `config/app.php` `timezone` di-hardcode `UTC`, sementara jam shift diisi kasir dalam WIB. `ShiftController::current()` membandingkan jam UTC dengan jam WIB, jadi `within_window` bisa salah (kasir terblokir / lolos di jam yang salah). Mode offline memakai jam perangkat (benar). Perlu keputusan owner sebelum diubah (berdampak ke semua tanggal laporan).
+- Belum: uji di HP Android & iPhone nyata (lewat browser / "Tambahkan ke layar utama").
+- **Tahap 2 (aplikasi Android Capacitor + printer Bluetooth) DITUNDA (13 Des 2026, keputusan owner: belum perlu app).** Kodenya utuh di branch `feat/capacitor-android`, PR #52 dijadikan **draft**, jangan di-merge. APK belum pernah di-build/diuji di perangkat. Lanjutkan dari PR itu kalau nanti butuh printer Bluetooth atau rilis Play Store.

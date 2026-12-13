@@ -269,6 +269,9 @@ export default function LoginPage() {
   const [serverWarm, setServerWarm] = useState(false);
   const [showOverlay, setShowOverlay] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Tetap masuk di perangkat ini: sesi disimpan permanen (lib/session.js),
+  // dibutuhkan kasir offline supaya aplikasi bisa dibuka lagi tanpa internet.
+  const [remember, setRemember] = useState(false);
 
   // ── Efek saat halaman terbuka ──
   // Bangunkan backend Render lewat /up. Overlay kura-kura baru muncul kalau
@@ -319,7 +322,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     try {
-      await login(form);
+      await login({ ...form, remember });
       window.location.href = "/dashboard";
     } catch (err) {
       setError(getErrorMessage(err));
@@ -408,9 +411,20 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Lupa password, link ke halaman minta link reset */}
-              <div className="flex justify-end -mt-2">
-                <Link href="/forgot-password" className="text-xs font-bold text-brand-black/60 hover:text-brand-black underline underline-offset-2 transition-colors">
+              {/* Tetap masuk + lupa password */}
+              <div className="flex items-start justify-between gap-3 -mt-1">
+                <label className="flex items-start gap-2 text-xs font-semibold text-brand-black/70 cursor-pointer select-none">
+                  <input
+                    type="checkbox" name="remember"
+                    checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-[rgb(var(--yellow-rgb))] shrink-0"
+                  />
+                  <span>
+                    Tetap masuk di perangkat ini
+                    <span className="block text-[11px] font-medium text-brand-black/50">Untuk kasir offline. Jangan dicentang di perangkat umum.</span>
+                  </span>
+                </label>
+                <Link href="/forgot-password" className="shrink-0 text-xs font-bold text-brand-black/60 hover:text-brand-black underline underline-offset-2 transition-colors">
                   Lupa password?
                 </Link>
               </div>

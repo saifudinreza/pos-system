@@ -76,6 +76,7 @@ class OfflineSyncTest extends TestCase
             'device_created_at' => now()->subHours(2)->toIso8601String(),
             'payment_method'    => 'cash',
             'amount_tendered'   => 50000,
+            'created_offline'   => true,
             'items'             => $items,
         ], $extra);
     }
@@ -121,6 +122,22 @@ class OfflineSyncTest extends TestCase
         $movement = InventoryMovement::where('ref_id', $order->id)->where('type', 'sale')->firstOrFail();
         $this->assertSame(10, (int) $movement->before_stock);
         $this->assertSame(7, (int) $movement->after_stock);
+    }
+
+    public function test_order_yang_terkirim_langsung_tercatat_online(): void
+    {
+        $toko   = $this->toko('Warung A');
+        $kasir  = $this->member($toko);
+        $this->shift($toko, $kasir);
+        $produk = $this->produk($toko);
+        Sanctum::actingAs($kasir);
+
+        $res = $this->sync($this->orderOffline(
+            [['product_id' => $produk->id, 'quantity' => 1]],
+            ['created_offline' => false]
+        ))->assertOk();
+
+        $this->assertSame('online', Order::find($res->json('data.results.0.order_id'))->source);
     }
 
     public function test_kirim_ulang_client_uuid_sama_tidak_dobel(): void

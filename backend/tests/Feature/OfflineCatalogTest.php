@@ -181,6 +181,7 @@ class OfflineCatalogTest extends TestCase
         // Tanpa shift → order offline ditandai no_shift + stock_negative
         $this->postJson('/api/sync/orders', ['orders' => [[
             'client_uuid' => (string) Str::uuid(), 'device_created_at' => now()->toIso8601String(),
+            'created_offline' => true,
             'payment_method' => 'cash', 'items' => [['product_id' => $produk->id, 'quantity' => 3]],
         ]]])->assertOk();
 

@@ -7,9 +7,13 @@
 // kasir pilih produk → masuk keranjang → checkout → bayar via Midtrans.
 //
 // ALUR LENGKAP:
-//   1. Halaman load → ambil daftar produk + kategori dari API
+//   1. Halaman load → produk + kategori dibaca dari IndexedDB (lib/offline),
+//      yang diunduh & disegarkan mesin sinkronisasi di kasir/layout.jsx
 //   2. Kasir klik produk → produk masuk keranjang (cartStore.addItem)
-//   3. Kasir klik BAYAR → handleCheckout():
+//   3a. TUNAI / QRIS TOKO → handleManualCheckout(): order disimpan ke outbox
+//       lalu dikirim ke POST /api/sync/orders (langsung kalau online, otomatis
+//       saat koneksi kembali kalau offline). Lihat docs/offline-pwa-plan.md.
+//   3b. DIGITAL (Midtrans, butuh internet) → handleDigitalCheckout():
 //      a. Buat order:       POST /api/orders       → dapat order_id
 //      b. Buat transaksi:   POST /api/transactions  → dapat snap_token Midtrans
 //      c. Buka popup bayar: window.snap.pay(snapToken)
@@ -24,22 +28,23 @@
 //
 // State management:
 //   - cartStore (Zustand): keranjang, persists selama sesi, tidak hilang saat navigate
-//   - useState lokal: products, categories, search, loading, dll
+//   - offlineStore (Zustand): status online/antrian, dari lib/offline/sync.js
+//   - IndexedDB (Dexie, useLiveQuery): produk, kategori, outbox
+//   - useState lokal: search, filter, modal, shift, dll
 //
 // Relasi:
 //   - KasirPage → cartStore (tambah/kurangi/hapus item)
-//   - KasirPage → productService (ambil daftar produk)
-//   - KasirPage → categoryService (ambil kategori untuk filter)
-//   - KasirPage → orderService (buat order saat checkout)
-//   - KasirPage → transactionService (buat transaksi + dapat snap_token)
+//   - KasirPage → lib/offline/sync (enqueueOrder, pushOutbox, pullCatalog)
+//   - KasirPage → productService (panel kelola produk)
+//   - KasirPage → orderService + transactionService (checkout Midtrans)
 //   - KasirPage → window.snap (Midtrans Snap SDK untuk popup pembayaran)
 // ============================================================
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { QrCode } from "lucide-react";
 import productService     from "@/services/productService";
-import categoryService    from "@/services/categoryService";
 import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
@@ -50,6 +55,12 @@ import { formatCurrency, getErrorMessage } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
+import useOfflineStore       from "@/stores/offlineStore";
+import { db, getMeta }       from "@/lib/offline/db";
+import {
+  enqueueOrder, pushOutbox, pullCatalog, getOutboxEntry,
+  isNetworkError, isWithinShiftWindow,
+} from "@/lib/offline/sync";
 
 // ============================================================
 // QuickProductPanel, Panel slide-over untuk kelola produk
@@ -326,6 +337,11 @@ function ReceiptModal({ isOpen, data, onClose }) {
             <p className="text-xs text-brand-black/50">Struk Pembelian</p>
           </div>
           <div className="flex justify-between text-xs"><span>Order</span><span className="font-bold">{data.order_number}</span></div>
+          {data.pending_sync && (
+            <p className="text-[11px] font-sans font-semibold text-orange-700 bg-orange-50 border border-orange-300 px-2 py-1">
+              Tersimpan di perangkat, dikirim ke server otomatis saat online. Nomor order sementara.
+            </p>
+          )}
           <div className="flex justify-between text-xs"><span>Kasir</span><span>{data.kasir}</span></div>
           <div className="flex justify-between text-xs"><span>Tgl</span><span>{data.date}</span></div>
           <div className="border-t border-dashed border-brand-black/30 my-2" />
@@ -1255,11 +1271,8 @@ function ShiftHistoryModal({ isOpen, onClose, shifts, onSelectShift }) {
 // KasirPage, Komponen utama halaman kasir
 // ============================================================
 export default function KasirPage() {
-  const [products,    setProducts]    = useState([]);      // daftar produk dari API
-  const [categories,  setCategories]  = useState([]);      // daftar kategori untuk filter
   const [selCategory, setSelCategory] = useState("");      // kategori yang dipilih ("" = semua)
   const [search,      setSearch]      = useState("");      // teks pencarian
-  const [isLoading,   setIsLoading]   = useState(false);   // loading grid produk
   const [paying,        setPaying]      = useState(false);   // loading proses checkout
   const [notes,         setNotes]       = useState("");      // catatan pesanan opsional
   const [customerPhone, setCustomerPhone] = useState("");   // nomor HP customer untuk struk WA
@@ -1290,6 +1303,25 @@ export default function KasirPage() {
   const { items, addItem, removeItem, deleteItem, getSubtotal, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
+  // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
+  // Diisi & disegarkan oleh mesin sinkronisasi di kasir/layout.jsx, jadi grid
+  // tetap jalan saat offline dan stok ikut berkurang oleh transaksi offline.
+  const online       = useOfflineStore((st) => st.online);
+  const catalogReady = useOfflineStore((st) => st.catalogReady);
+  const allProducts  = useLiveQuery(() => db.products.toArray(), [], undefined);
+  const categories   = useLiveQuery(() => db.categories.orderBy("name").toArray(), [], []);
+  const isLoading    = allProducts === undefined || (!catalogReady && allProducts.length === 0 && online);
+
+  // Filter kategori & pencarian di perangkat (setara filter API lama:
+  // nama/SKU mengandung kata kunci, urut produk terbaru dulu)
+  const products = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return (allProducts ?? [])
+      .filter((p) => !selCategory || String(p.category_id) === selCategory)
+      .filter((p) => !q || p.name.toLowerCase().includes(q) || (p.sku ?? "").toLowerCase().includes(q))
+      .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+  }, [allProducts, selCategory, debouncedSearch]);
+
   // Paket efektif, kasir mengikuti plan admin tenant-nya (dari backend /me)
   const isFreePlan = user
     ? (user.effective_plan ?? user.subscription_plan ?? "free") === "free"
@@ -1302,7 +1334,6 @@ export default function KasirPage() {
     // QRIS toko terbaru dari admin. Sengaja bukan fetchCurrentUser(): itu
     // mengosongkan user kalau request gagal, padahal kasir harus tetap jalan.
     authService.me().then((u) => useAuthStore.getState().setUser(u)).catch(() => {});
-    categoryService.getAll({ is_active: true }).then((res) => setCategories(res.data ?? res)).catch(() => {});
     loadCurrentShift();
   }, []);
 
@@ -1312,23 +1343,6 @@ export default function KasirPage() {
     if (!shiftLoading && !currentShift) setShiftOpenModal(true);
   }, [shiftLoading, currentShift]);
 
-  // Fetch produk setiap kali filter atau search berubah
-  // Dependency: selCategory dan debouncedSearch (bukan search mentah)
-  useEffect(() => {
-    const fetchProducts = async () => {
-      setIsLoading(true);
-      try {
-        const data = await productService.getAll({
-          is_active:   true,             // hanya produk aktif
-          category_id: selCategory || undefined,  // undefined = tidak kirim param ini
-          search:      debouncedSearch || undefined,
-          per_page:    60,               // tampilkan 60 produk sekaligus
-        });
-        setProducts(data.data ?? []);
-      } finally { setIsLoading(false); }
-    };
-    fetchProducts();
-  }, [selCategory, debouncedSearch]);
 
   // ============================================================
   // handleCheckout, Proses pembayaran
@@ -1350,7 +1364,9 @@ export default function KasirPage() {
    */
   const buildReceipt = (orderRes, cashAmount, paymentMethod) => ({
     store_name:     user?.tenant_name ?? "KasirAI",
-    order_number:   orderRes.data?.order_number ?? orderRes.order?.order_number ?? "-",
+    order_number:   orderRes.data?.order_number ?? orderRes.order?.order_number ?? orderRes.order_number ?? "-",
+    // Order offline: nomor sementara (OFF-xxxx) sampai tersinkron ke server
+    pending_sync:   !!orderRes.pending_sync,
     kasir:          user?.name ?? "Kasir",
     date:           new Date().toLocaleString("id-ID"),
     items:          [...items],
@@ -1375,8 +1391,12 @@ export default function KasirPage() {
 
   /**
    * handleManualCheckout, Checkout yang dikonfirmasi kasir (tunai atau QRIS
-   * toko): blokir bila shift belum dibuka atau di luar jam shift → buat order
-   * → tandai paid → tampilkan struk.
+   * toko): blokir bila shift belum dibuka atau di luar jam shift → simpan ke
+   * outbox (IndexedDB) → tampilkan struk → kirim ke server (POST /sync/orders).
+   *
+   * Online maupun offline lewat jalur yang sama. Kalau server terjangkau,
+   * nomor order asli langsung menggantikan nomor sementara di struk; kalau
+   * tidak, order dikirim otomatis begitu koneksi kembali.
    */
   const handleManualCheckout = async (amount, method) => {
     if (!currentShift) {
@@ -1390,20 +1410,36 @@ export default function KasirPage() {
     setCashModal(false);
     setQrisModal(false);
     setPaying(true);
+    let entry;
     try {
-      const orderRes = await orderService.create({
-        items: getOrderPayload(),
+      entry = await enqueueOrder({
+        items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, price: i.price })),
+        payment_method:  method,
+        amount_tendered: method === "cash" ? amount : null,
+        customer_phone:  customerPhone,
         notes,
-        ...(customerPhone ? { customer_phone: customerPhone } : {}),
+        shift_id:        currentShift.id,
+        total:           getTotal(),
       });
-      const orderId = orderRes.data?.id ?? orderRes.order?.id ?? orderRes.id;
-      if (orderId) await orderService.updateStatus(orderId, "paid", method);
-      showReceipt(buildReceipt(orderRes, amount, method === "qris" ? "QRIS" : "Tunai"));
-      trackOnce("order_paid_first", { metode: method === "qris" ? "qris_manual" : "tunai" });
-      loadCurrentShift();
     } catch (err) {
-      alert(err.response?.data?.message ?? "Gagal checkout. Coba lagi.");
-    } finally { setPaying(false); }
+      setPaying(false);
+      alert("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err));
+      return;
+    }
+
+    const receipt = buildReceipt({ order_number: entry.local_number, pending_sync: true }, amount, method === "qris" ? "QRIS" : "Tunai");
+    showReceipt(receipt);
+    trackOnce("order_paid_first", { metode: method === "qris" ? "qris_manual" : "tunai" });
+    setPaying(false);
+
+    // Kirim sekarang; struk diperbarui dengan nomor order asli kalau berhasil
+    await pushOutbox();
+    const synced = await getOutboxEntry(entry.client_uuid);
+    if (synced?.status === "done" && synced.order_number) {
+      setReceiptData((r) => (r && r.order_number === entry.local_number
+        ? { ...r, order_number: synced.order_number, pending_sync: false } : r));
+      loadCurrentShift();
+    }
   };
 
   /**
@@ -1432,6 +1468,10 @@ export default function KasirPage() {
    */
   const handleDigitalCheckout = async () => {
     if (items.length === 0) return alert("Keranjang masih kosong!");
+    if (!online) {
+      alert("Pembayaran digital (Midtrans) butuh internet. Saat offline, gunakan TUNAI atau QRIS toko.");
+      return;
+    }
     if (!currentShift) {
       alert("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.");
       return;
@@ -1502,15 +1542,45 @@ export default function KasirPage() {
         setShiftWithinWindow(true);
       }
     } catch (e) {
-      // ignore
+      // Offline: pakai shift terakhir yang tersimpan saat sinkron katalog.
+      // Shift wajib dibuka saat online (fase 1 rencana offline).
+      if (isNetworkError(e)) {
+        const cached = await getMeta("shift").catch(() => null);
+        setCurrentShift(cached ? {
+          ...cached,
+          // Format sama dengan ShiftController (d M Y H:i), di jam perangkat
+          opened_at: cached.opened_at
+            ? new Date(cached.opened_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "")
+            : "-",
+        } : null);
+        setShiftWithinWindow(cached ? isWithinShiftWindow(cached) : true);
+      }
     } finally {
       setShiftLoading(false);
     }
   };
 
+  /**
+   * needsServer, Jalankan request yang wajib online. Status `online` baru
+   * berubah setelah ada request gagal, jadi tombol bisa saja masih aktif
+   * padahal server tak terjangkau: ubah "Network Error" axios jadi pesan
+   * yang jelas dan tandai kasir offline.
+   */
+  const needsServer = async (action, request) => {
+    if (!online) throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
+    try {
+      return await request();
+    } catch (e) {
+      if (!isNetworkError(e)) throw e;
+      useOfflineStore.getState().setStatus({ online: false });
+      throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
+    }
+  };
+
   /** handleOpenShift, Buka shift baru (payload dari ShiftOpenModal). */
   const handleOpenShift = async (payload) => {
-    const res = await shiftService.open(payload);
+    const res = await needsServer("Buka shift", () => shiftService.open(payload));
+    pullCatalog(); // simpan shift baru untuk dipakai saat offline
     setCurrentShift(res.data);
     setShiftOpenModal(false);
     trackOnce("shift_opened_first");
@@ -1521,7 +1591,15 @@ export default function KasirPage() {
    * ke kasir, lalu muat ulang status shift.
    */
   const handleCloseShift = async (payload) => {
-    const res = await shiftService.close(currentShift.id, payload);
+    if (!online) throw new Error("Tutup shift butuh internet. Sambungkan perangkat lalu coba lagi.");
+    if (useOfflineStore.getState().pendingCount > 0) {
+      await pushOutbox();
+      if (useOfflineStore.getState().pendingCount > 0) {
+        throw new Error("Masih ada transaksi offline yang belum terkirim. Tunggu sampai terkirim supaya rekap kas shift lengkap.");
+      }
+    }
+    const res = await needsServer("Tutup shift", () => shiftService.close(currentShift.id, payload));
+    pullCatalog();
     setShiftCloseModal(false);
     setCurrentShift(null);
     setShiftReport(null);
@@ -1543,6 +1621,7 @@ export default function KasirPage() {
    * Laporan (laci tunai + ringkasan) jadi basis rekonsiliasi.
    */
   const openCloseModal = async () => {
+    if (!online) return alert("Tutup shift butuh internet. Sambungkan perangkat lalu coba lagi.");
     setCloseReportLoading(true);
     try {
       const res = await shiftService.getReport(currentShift.id);
@@ -1605,10 +1684,15 @@ export default function KasirPage() {
               </span>
               <span className="text-brand-black/50">|</span>
               <span className="text-brand-black/60 font-mono">Buka: {currentShift.opened_at}</span>
-              <span className="text-brand-black/50">|</span>
-              <span className="text-brand-black/60">
-                Order: <strong>{currentShift.order_count}</strong>
-              </span>
+              {/* Shift dari cache offline tidak punya rekap order (butuh server) */}
+              {currentShift.order_count !== undefined && (
+                <>
+                  <span className="text-brand-black/50">|</span>
+                  <span className="text-brand-black/60">
+                    Order: <strong>{currentShift.order_count}</strong>
+                  </span>
+                </>
+              )}
               {currentShift.total_sales > 0 && (
                 <>
                   <span className="text-brand-black/50">|</span>
@@ -1746,7 +1830,9 @@ export default function KasirPage() {
               {products.map((p) => <ProductCard key={p.id} product={p} onAdd={addItem} />)}
               {products.length === 0 && (
                 <div className="col-span-full text-center py-16 text-brand-black/40 font-semibold">
-                  <p>Produk tidak ditemukan</p>
+                  {!online && !catalogReady
+                    ? <p>Daftar produk belum tersimpan di perangkat ini.<br />Sambungkan ke internet sekali untuk mengunduhnya.</p>
+                    : <p>Produk tidak ditemukan</p>}
                 </div>
               )}
             </div>
@@ -1891,12 +1977,12 @@ export default function KasirPage() {
             )}
             <button
               onClick={handleDigitalCheckout}
-              disabled={items.length === 0 || paying}
-              title={isFreePlan ? "Pembayaran digital via Midtrans untuk paket Pro & Enterprise" : undefined}
+              disabled={items.length === 0 || paying || !online}
+              title={!online ? "Butuh internet" : isFreePlan ? "Pembayaran digital via Midtrans untuk paket Pro & Enterprise" : undefined}
               className="flex-1 py-3 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-yellow/80 active:translate-y-0.5 transition-all"
               style={{ boxShadow: items.length > 0 ? "3px 3px 0 var(--shadow)" : "none" }}
             >
-              {paying ? "Memproses..." : isFreePlan && !user?.qris_image_url ? "DIGITAL (Pro)" : "DIGITAL"}
+              {paying ? "Memproses..." : !online ? "DIGITAL (online)" : isFreePlan && !user?.qris_image_url ? "DIGITAL (Pro)" : "DIGITAL"}
             </button>
           </div>
           {/* Admin yang belum memasang QRIS toko diberi tautan singkat */}
@@ -1972,10 +2058,7 @@ export default function KasirPage() {
       onClose={() => setProdPanel(false)}
       categories={categories}
       // Callback setelah produk disimpan: refresh grid produk di halaman kasir
-      onProductSaved={() => {
-        productService.getAll({ is_active: true, per_page: 60 })
-          .then((d) => setProducts(d.data ?? []));
-      }}
+      onProductSaved={() => pullCatalog()}
     />
 
     {/* Shift modals */}

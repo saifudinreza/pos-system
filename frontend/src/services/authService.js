@@ -5,58 +5,29 @@
 // dia yang ngurusin semua administrasi masuk/keluar:
 // daftar akun baru, login, logout, dan cek siapa yang sedang masuk.
 //
-// PENTING, Dua tempat penyimpanan token:
+// PENTING, Dua tempat penyimpanan token (detail di lib/session.js):
 //
-//   1. sessionStorage  → dibaca oleh axios.js (untuk sisipkan header Authorization)
-//      Contoh: sessionStorage.setItem("token", "abc123")
-//      → Dipakai untuk request API ke backend Laravel
-//      → sessionStorage hilang saat tab/browser ditutup → auto logout di bukaan baru
+//   1. Storage browser → dibaca axios.js (header Authorization: Bearer)
+//      - default: sessionStorage, tutup tab/browser = auto logout
+//      - "Tetap masuk di perangkat ini" (centang di login): localStorage,
+//        supaya kasir offline bisa membuka aplikasi lagi tanpa internet
 //
-//   2. Cookie (sesi)  → dibaca oleh middleware.js (untuk route guard di server)
-//      Contoh: document.cookie = "token=abc123..."
-//      → Dipakai untuk cek apakah user boleh akses halaman tertentu
-//      → Middleware berjalan di server (tidak bisa baca sessionStorage), makanya pakai cookie
-//      → Cookie tanpa max-age = cookie sesi, ikut hilang saat browser ditutup
+//   2. Cookie "token" → dibaca middleware.js (route guard di server)
+//      - default: cookie sesi; "tetap masuk": max-age 30 hari
 //
-//   Kedua tempat harus disinkronkan! Jika tidak:
-//   - sessionStorage ada, cookie tidak ada → API bisa, tapi halaman protected di-redirect ke /login
-//   - Cookie ada, sessionStorage tidak ada → halaman tidak di-redirect, tapi API request gagal (401)
+//   Keduanya selalu ditulis/dihapus bersama lewat saveSession()/clearSession().
 //
 // Relasi:
 //   - authService ← dipanggil oleh authStore.js (login, register, logout, me)
-//   - authService → axios.js membaca localStorage untuk token
+//   - authService → axios.js membaca token lewat lib/session.js
 //   - authService → middleware.js membaca cookie untuk route guard
 // ============================================================
 
 import api from "@/lib/axios";
+import { saveSession, clearSession, getToken, getStoredUserRaw, setStoredUser } from "@/lib/session";
 
-// --- HELPER: SIMPAN TOKEN KE COOKIE ---
-// Agar middleware.js bisa membacanya
-// Tanpa max-age/expires → cookie sesi: otomatis hilang saat browser
-// ditutup, sehingga user harus login ulang di tab baru (sesuai kebutuhan).
-// SameSite=Lax  = cookie dikirim saat navigasi biasa, tapi tidak di cross-site request
-const setTokenCookie = (token) => {
-  document.cookie = `token=${token}; path=/; SameSite=Lax`;
-};
-
-// --- HELPER: HAPUS COOKIE TOKEN (saat logout) ---
-// Cara hapus cookie: set expires ke masa lalu
-const clearTokenCookie = () => {
-  document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
-};
-
-// --- HELPER: SIMPAN SESI LOGIN ---
-// Dipakai bersama oleh login() dan register(), kedua tempat penyimpanan
-// (sessionStorage + cookie) harus selalu sinkron, makanya disatukan di sini
-const persistSession = (token, user) => {
-  if (typeof window === "undefined") return;
-  // sessionStorage → dibaca axios.js untuk sisipkan header Authorization.
-  // sessionStorage hilang saat tab/browser ditutup → auto logout di tab baru.
-  sessionStorage.setItem("token", token);
-  sessionStorage.setItem("user", JSON.stringify(user));
-  // Cookie → dibaca middleware.js untuk route guard
-  if (token) setTokenCookie(token);
-};
+// Penyimpanan token (sessionStorage biasa, atau localStorage bila "tetap masuk
+// di perangkat ini") + cookie untuk middleware, semuanya di lib/session.js.
 
 const authService = {
 
@@ -68,12 +39,15 @@ const authService = {
   //
   // Perhatikan: token ada di data.data.token (bukan data.token!)
   // karena backend membungkus response di dalam { message, data: {...} }
-  login: async (credentials) => {
+  //
+  // remember = true → sesi disimpan permanen di perangkat (dibutuhkan kasir
+  // offline: aplikasi bisa dibuka lagi tanpa internet). Tidak dikirim ke server.
+  login: async ({ remember = false, ...credentials }) => {
     const { data } = await api.post("/login", credentials);
     // Destructure token dan user dari nested data.data
     const token = data.data?.token;
     const user  = data.data?.user;
-    persistSession(token, user);
+    saveSession(token, user, remember);
     return { token, user, message: data.message };
   },
 
@@ -85,7 +59,7 @@ const authService = {
     const token      = data.data?.token;
     const user       = data.data?.user;
     const isNewStore = data.data?.is_new_store ?? true;
-    persistSession(token, user);
+    saveSession(token, user, false);
     return { token, user, is_new_store: isNewStore, message: data.message };
   },
 
@@ -114,11 +88,7 @@ const authService = {
     try {
       await api.post("/logout");
     } finally {
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
-        clearTokenCookie();
-      }
+      clearSession();
     }
   },
 
@@ -131,10 +101,8 @@ const authService = {
     const { data } = await api.get("/me");
     // Fallback ke data langsung kalau tidak ada wrapper
     const user = data.data ?? data;
-    // Update cache sessionStorage dengan data terbaru dari server
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("user", JSON.stringify(user));
-    }
+    // Update cache user di penyimpanan sesi yang aktif
+    if (typeof window !== "undefined") setStoredUser(user);
     return user;
   },
 
@@ -144,7 +112,7 @@ const authService = {
   getStoredUser: () => {
     if (typeof window === "undefined") return null;  // Guard untuk SSR
     try {
-      const raw = sessionStorage.getItem("user");
+      const raw = getStoredUserRaw();
       return raw ? JSON.parse(raw) : null;
     } catch {
       // Kalau JSON corrupt, anggap tidak ada
@@ -157,7 +125,7 @@ const authService = {
   // untuk skip request ke server kalau token tidak ada
   hasToken: () => {
     if (typeof window === "undefined") return false;
-    return !!sessionStorage.getItem("token");
+    return !!getToken();
   },
 };
 

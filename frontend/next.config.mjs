@@ -35,6 +35,20 @@ const nextConfig = {
   // Matikan x-powered-by header (keamanan + sedikit lebih cepat)
   poweredByHeader: false,
 
+  // Service worker kasir offline (public/sw.js): browser harus selalu cek versi
+  // terbaru, jangan disajikan dari cache HTTP.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
+
   // Alias lama kasirai.vercel.app → domain utama, supaya Google tidak
   // mengindeks dua situs (hasil "KasirAI - Vercel" di pencarian). Hanya host
   // persis ini; URL preview Vercel lain tidak ikut di-redirect.

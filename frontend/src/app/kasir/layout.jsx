@@ -9,6 +9,9 @@
 // Catatan: Midtrans Snap JS TIDAK di-load di layout ini, dimuat on-demand
 // oleh loadMidtransSnap() di kasir/page.jsx dengan data-client-key milik
 // tenant, supaya tidak double-load dengan script inject manual.
+//
+// Mode offline: layout ini menyalakan mesin sinkronisasi (lib/offline/sync.js)
+// dan menampilkan OfflineIndicator. Lihat docs/offline-pwa-plan.md.
 // ============================================================
 
 import { useEffect, useState } from "react";
@@ -17,6 +20,10 @@ import { useRouter } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import LogoMark from "@/components/brand/LogoMark";
 import UpgradeModal from "@/components/ui/UpgradeModal";
+import OfflineIndicator from "@/components/kasir/OfflineIndicator";
+import useOfflineStore from "@/stores/offlineStore";
+import { startSyncEngine } from "@/lib/offline/sync";
+import { clearCatalog } from "@/lib/offline/db";
 
 export default function KasirLayout({ children }) {
   // ── State: hidrasi auth store + guard mounted (cegah mismatch SSR) ──
@@ -28,11 +35,30 @@ export default function KasirLayout({ children }) {
   useEffect(() => {
     hydrateFromStorage();
     setMounted(true);
+    // Simpan halaman kasir di service worker supaya bisa dibuka saat offline
+    navigator.serviceWorker?.ready
+      .then((reg) => reg.active?.postMessage({ type: "CACHE_KASIR" }))
+      .catch(() => {});
+    // Sinkronisasi offline: unduh katalog, kirim antrian, pantau koneksi
+    return startSyncEngine();
   }, [hydrateFromStorage]);
 
-  /** handleLogout, Logout lalu redirect ke halaman login. */
+  /**
+   * handleLogout, Logout lalu redirect ke halaman login.
+   * Transaksi offline yang belum terkirim TIDAK dihapus (tersimpan per toko di
+   * perangkat & dikirim saat login lagi), tapi kasir diberi tahu dulu.
+   */
   const handleLogout = async () => {
-    await logout();
+    const { pendingCount, online } = useOfflineStore.getState();
+    if (pendingCount > 0 && !confirm(
+      `Masih ada ${pendingCount} transaksi offline yang belum terkirim ke server.\n\n` +
+      "Transaksi tetap tersimpan di perangkat ini dan dikirim otomatis saat kamu masuk lagi " +
+      (online ? "di perangkat ini." : "di perangkat ini dengan internet.") + "\n\nKeluar sekarang?"
+    )) return;
+
+    try { await logout(); } catch { /* offline: sesi lokal tetap dihapus */ }
+    await clearCatalog().catch(() => {});
+    navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_PAGES" });
     router.push("/login");
   };
 
@@ -58,6 +84,9 @@ export default function KasirLayout({ children }) {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Status koneksi & antrian transaksi offline */}
+          {mounted && <OfflineIndicator />}
+
           {/* Current time */}
           <span className="text-white/50 text-xs font-mono hidden md:block" suppressHydrationWarning>
             {mounted ? new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0F2A24" />
+  <title>Sedang offline | KasirAI</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           background: #0F2A24; color: #F2EEE3; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+    .card { max-width: 360px; background: #173B32; border: 2px solid #8FA39B; box-shadow: 6px 6px 0 #030C0A; padding: 28px; text-align: center; }
+    h1 { font-size: 20px; margin: 16px 0 8px; }
+    p { font-size: 14px; line-height: 1.5; color: #c9d3cf; margin: 0 0 20px; }
+    a { display: block; background: #D8C28A; color: #081E19; font-weight: 800; text-decoration: none;
+        border: 2px solid #081E19; box-shadow: 3px 3px 0 #030C0A; padding: 12px; margin-bottom: 10px; }
+    button { width: 100%; background: transparent; color: #F2EEE3; font-weight: 700; border: 2px solid #8FA39B; padding: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A5E4F"/><stop offset="1" stop-color="#0F2A24"/></linearGradient></defs>
+      <rect x="6" y="6" width="88" height="88" rx="24" fill="url(#g)" stroke="#D8C28A" stroke-width="4"/>
+      <path d="M25 27 L38 27 L38 44 L52 27 L67 27 L50 49 L69 73 L54 73 L38 55 L38 73 L25 73 Z" fill="#D8C28A" stroke="#D8C28A" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M80 11 Q81.6 20.4 91 22 Q81.6 23.6 80 33 Q78.4 23.6 69 22 Q78.4 20.4 80 11 Z" fill="#F3E4B5"/>
+    </svg>
+    <h1>Kamu sedang offline</h1>
+    <p>Halaman ini butuh internet. Kasir tetap bisa dipakai untuk transaksi tunai &amp; QRIS toko, lalu dikirim otomatis saat koneksi kembali.</p>
+    <a href="/kasir">Buka Kasir</a>
+    <button type="button" onclick="location.reload()">Coba lagi</button>
+  </main>
+</body>
+</html>

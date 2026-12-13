@@ -124,10 +124,10 @@ export async function middleware(request) {
 //
 //  JANGAN HAPUS exclusions di bawah ini (sitemap.xml, robots.txt,
 // icon.svg, apple-icon.png, opengraph-image, manifest.webmanifest,
-// favicon.ico, dll), itu file konvensi Next.js yang dipanggil crawler /
+// favicon.ico, sw.js, offline.html, dll), itu file konvensi Next.js / PWA yang dipanggil crawler /
 // social-share bot TANPA cookie token. Kalau ada satu saja yang tidak
 // di-exclude, bot di-redirect ke /login dan SEO/preview rusak (sudah
 // pernah terjadi 3×, lihat CLAUDE.md bagian "Gotcha Next.js / Vercel").
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|apple-touch-icon|og-image|images/|landing/|sitemap.xml|robots.txt|web-app-manifest).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|apple-touch-icon|og-image|images/|landing/|sitemap.xml|robots.txt|web-app-manifest|sw.js|offline.html).*)"],
 };

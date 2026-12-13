@@ -156,6 +156,8 @@ class SyncController extends Controller
             'orders.*.amount_tendered'    => ['nullable', 'numeric', 'min:0'],
             'orders.*.customer_phone'     => ['nullable', 'string', 'max:20'],
             'orders.*.notes'              => ['nullable', 'string', 'max:500'],
+            'orders.*.created_offline'    => ['nullable', 'boolean'],
+            // ↑ true = order dibuat saat perangkat offline (badge "Offline" di Pesanan)
             'orders.*.items'              => ['required', 'array', 'min:1', 'max:200'],
             'orders.*.items.*.product_id' => ['required', 'integer'],
             'orders.*.items.*.quantity'   => ['required', 'integer', 'min:1', 'max:10000'],

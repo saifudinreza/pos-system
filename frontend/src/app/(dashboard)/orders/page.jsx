@@ -23,6 +23,7 @@ import NeoBadge  from "@/components/ui/NeoBadge";
 import NeoButton from "@/components/ui/NeoButton";
 import NeoModal  from "@/components/ui/NeoModal";
 import { formatCurrency, formatDateTime, getOrderStatusConfig, getErrorMessage } from "@/lib/utils";
+import { describeSyncFlag } from "@/lib/offline/flags";
 
 /**
  * OrderDetailModal, Modal detail satu order: info pelanggan, item,
@@ -42,6 +43,25 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
           </NeoBadge>
           <span className="text-xs font-mono text-brand-black/50">{formatDateTime(order.created_at)}</span>
         </div>
+
+        {/* Order dari kasir offline + catatan konflik saat sinkron */}
+        {order.source === "offline" && (
+          <div className={`p-3 border-2 ${order.sync_flags?.length ? "bg-warning/15 border-warning" : "bg-brand-cream border-brand-black/10"}`}>
+            <p className="text-xs font-black uppercase tracking-wider text-brand-black/60 mb-1">
+              Dibuat saat kasir offline{order.sync_flags?.length ? ", perlu dicek" : ""}
+            </p>
+            {order.sync_flags?.length > 0 && (
+              <ul className="list-disc pl-4 space-y-1 text-sm">
+                {order.sync_flags.map((flag, i) => (
+                  <li key={i}>
+                    {describeSyncFlag(flag, (id) =>
+                      (order.items ?? []).find((it) => it.product_id === id)?.product_name ?? `produk #${id}`)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {/* Customer info */}
         {order.user && (
@@ -180,9 +200,13 @@ export default function OrdersPage() {
     {
       key: "order_number", label: "No. Order",
       render: (v, row) => (
-        <button onClick={() => openDetail(row.id)} className="font-bold text-sm font-mono underline underline-offset-2 hover:opacity-70 text-left">
-          {v}
-        </button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button onClick={() => openDetail(row.id)} className="font-bold text-sm font-mono underline underline-offset-2 hover:opacity-70 text-left">
+            {v}
+          </button>
+          {row.source === "offline" && <NeoBadge color="info">Offline</NeoBadge>}
+          {row.sync_flags?.length > 0 && <NeoBadge color="warning">Perlu dicek</NeoBadge>}
+        </div>
       ),
     },
     { key: "user",    label: "Pelanggan", render: (v) => <span className="text-sm">{v?.name ?? "-"}</span> },
@@ -229,6 +253,20 @@ export default function OrdersPage() {
           <option value="pending">Menunggu Bayar</option>
           <option value="paid">Lunas</option>
           <option value="cancelled">Dibatalkan</option>
+        </select>
+        {/* Order dari kasir offline (sinkron belakangan) */}
+        <select
+          onChange={(e) => {
+            const v = e.target.value;
+            updateFilters({ source: v === "offline" ? "offline" : undefined, flagged: v === "flagged" ? 1 : undefined, page: 1 });
+          }}
+          className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white"
+          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
+          aria-label="Filter sumber order"
+        >
+          <option value="">Semua Sumber</option>
+          <option value="offline">Kasir Offline</option>
+          <option value="flagged">Perlu Dicek</option>
         </select>
         <input type="date" className="px-3 py-2 text-sm border-2 border-brand-black outline-none"
           style={{ boxShadow: "2px 2px 0 var(--shadow)" }}

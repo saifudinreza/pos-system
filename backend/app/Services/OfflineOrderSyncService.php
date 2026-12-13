@@ -192,7 +192,10 @@ class OfflineOrderSyncService
             'notes'             => $data['notes'] ?? null,
             'customer_phone'    => $data['customer_phone'] ?? null,
             'client_uuid'       => $uuid,
-            'source'            => 'offline',
+            // Semua checkout tunai/QRIS toko lewat jalur sync (online maupun
+            // offline). 'offline' hanya kalau perangkat menandai order ini
+            // dibuat/terkirim saat tidak terhubung (created_offline).
+            'source'            => ! empty($data['created_offline']) ? 'offline' : 'online',
             'device_created_at' => Carbon::parse($data['device_created_at']),
             'sync_flags'        => $flags ?: null,
         ]);
