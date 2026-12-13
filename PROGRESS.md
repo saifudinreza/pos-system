@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: tombol −/+ uang laci mobile, PR #56)
+- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: video demo landing baru, PR #60)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -584,6 +584,8 @@
 ## 13 Desember 2026, Video demo landing diganti (motion "Meja Bu Sari")
 
 - `DemoVideoModal.jsx` sekarang memutar `public/landing/sikasirai-3d.mp4` (80,5 detik, 1080p, 21 MB, subtitle dibakar) dengan poster `sikasirai-3d-poster.jpg`. Video Remotion lama dan poster SVG-nya dihapus.
-- Sumber video (`video/sikasirai-3d/`, skill Lemo-Opuscar, bukan Remotion) belum di-commit, hanya ada di laptop owner.
+- PR #60 di-merge (`f6b60ff`), deploy Vercel sukses, video baru bisa diakses di sikasirai.com. Belum ada catatan bahwa suara dan tampilannya sudah dicek ulang di HP.
+- Sumber video (`video/sikasirai-3d/`, skill Lemo-Opuscar, bukan Remotion) dicadangkan di branch `chore/video-source-backup` (**belum di-merge**, repo publik). MP4, `out/`, `music/score.wav`, dan cache suara tidak ikut; master 42 MB hanya ada di laptop owner.
+- Render ulang butuh library Lemo-Opuscar (`439b98a`) dan internet; **belum dicoba** dari salinan cadangan.
 - Nama "SiKasirAI" di video ini disetujui owner, tidak perlu diganti.
 - Narasi memakai edge-tts (suara Microsoft). Periksa syarat penggunaan Microsoft sebelum video dipakai untuk iklan berbayar.
