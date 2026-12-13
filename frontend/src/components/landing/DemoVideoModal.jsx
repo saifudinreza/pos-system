@@ -60,12 +60,10 @@ export default function DemoVideoModal({ open, onClose }) {
 
             <div className="relative aspect-video w-full bg-black">
               <video
-                src="/landing/sikasirai-demo.mp4"
-                // Poster sewarna palet tampil selama video dimuat. Modal dibuka
-                // lewat klik user, jadi autoPlay diizinkan browser. Frame pertama
-                // video masih kuning terang; idealnya diperbaiki dengan trim /
-                // re-encode videonya.
-                poster="/landing/sikasirai-demo-poster.svg"
+                src="/landing/sikasirai-3d.mp4"
+                // Modal dibuka lewat klik user, jadi autoPlay diizinkan browser.
+                // Poster tampil selama video dimuat.
+                poster="/landing/sikasirai-3d-poster.jpg"
                 preload="metadata"
                 autoPlay
                 controls
