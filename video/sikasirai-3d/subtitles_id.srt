@@ -1,0 +1,55 @@
+1
+00:00:01,000 --> 00:00:05,056
+Toko makin ramai, tapi catatannya makin berantakan.
+
+2
+00:00:06,000 --> 00:00:10,103
+Nota tercecer, hitung manual bikin antrean panjang.
+
+3
+00:00:10,500 --> 00:00:14,199
+Stok habis baru ketahuan, uang kas pun selisih.
+
+4
+00:00:18,600 --> 00:00:23,902
+Kenalin, SiKasirAI. Kasir pintar untuk UMKM.
+
+5
+00:00:24,500 --> 00:00:27,426
+Pilih produk, total langsung terhitung.
+
+6
+00:00:28,500 --> 00:00:32,958
+Bayar tunai atau QRIS, semua tercatat otomatis.
+
+7
+00:00:34,500 --> 00:00:38,652
+Struk terkirim ke WhatsApp, atau dicetak lewat printer Bluetooth.
+
+8
+00:00:40,500 --> 00:00:45,783
+Internet putus? Kasir tetap jalan, data tersinkron nanti.
+
+9
+00:00:46,500 --> 00:00:51,730
+Laporan penjualan dan laba siap, tinggal ekspor PDF atau Excel.
+
+10
+00:00:52,500 --> 00:00:56,793
+Tanya asisten AI, produk apa yang paling laku minggu ini?
+
+11
+00:00:58,500 --> 00:01:03,047
+Shift dipakai bersama, data tiap toko terpisah dan aman.
+
+12
+00:01:04,600 --> 00:01:07,813
+Semua dari laptop atau HP Android kamu.
+
+13
+00:01:08,400 --> 00:01:11,731
+Mulai gratis, upgrade ke Pro kapan saja.
+
+14
+00:01:12,800 --> 00:01:18,358
+SiKasirAI. Coba gratis sekarang di sikasirai.com.

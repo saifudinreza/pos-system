@@ -1,0 +1,28 @@
+SiKasirAI · "Meja Bu Sari" — aset pihak ketiga dan lisensinya
+
+Gaya visual
+  Tabletop App Flythrough, dari library Lemo-Opuscar (github.com/lemomo-ai/lemo-opuscar).
+  Mesin gambar (src/world.js, cards.js, voxel.js, anim.js, camera.js, post.js, main.js, captions.js,
+  tools/camspeed.mjs, audio/foley.py, audio/mix.py) disalin dari demo gaya tersebut; lisensi: lihat
+  file LICENSE di library. Cerita, kartu, karakter, kamera, narasi dan skor dibuat khusus untuk film ini.
+
+Font (SIL Open Font License 1.1, teks lisensi di fonts/)
+  Space Grotesk — Florian Karsten, github.com/google/fonts/tree/main/ofl/spacegrotesk
+  JetBrains Mono — JetBrains, github.com/google/fonts/tree/main/ofl/jetbrainsmono
+
+Musik (sampel, CC0)
+  VS Chamber Orchestra: Community Edition (Versilian Studios)
+  Versilian Community Sample Library (Versilian Studios)
+  Dimainkan oleh core/audio/sampler.py dari Lemo-Opuscar; skor asli di audio/compose.py.
+
+Narasi
+  Microsoft Edge neural TTS lewat edge-tts (github.com/rany2/edge-tts), suara id-ID-GadisNeural.
+  Layanan online Microsoft: periksa syarat penggunaan Microsoft sebelum dipakai untuk iklan berbayar.
+  Dicek per baris dengan faster-whisper (model "small", MIT).
+
+Efek suara
+  Disintesis secara prosedural (core/audio/sfx.py dan audio/foley.py), tanpa sampel pihak ketiga.
+
+Logo dan merek
+  Logo SiKasirAI digambar ulang dari frontend/src/app/icon.svg milik proyek ini (pemilik: SiKasirAI).
+  Toko "Warung Bu Sari", pelanggan, nama kasir (Rina, Dodi) dan semua angka di layar adalah fiktif.

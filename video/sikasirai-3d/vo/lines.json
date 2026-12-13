@@ -1,0 +1,71 @@
+[
+ {
+  "id": "v01",
+  "text": "Toko makin ramai, tapi catatannya makin berantakan."
+ },
+ {
+  "id": "v02",
+  "text": "Nota tercecer, hitung manual bikin antrean panjang."
+ },
+ {
+  "id": "v03",
+  "text": "Stok habis baru ketahuan, uang kas pun selisih.",
+  "asr": "Stor habis baru ketahuan, uang kaspun selisih."
+ },
+ {
+  "id": "v04",
+  "text": "Kenalin, SiKasirAI. Kasir pintar untuk UMKM.",
+  "say": "Kenalin, Si Kasir A I. Kasir pintar untuk U M K M.",
+  "asr": "Kenalin, si kasir AI, kasir pintar untuk UMKM."
+ },
+ {
+  "id": "v05",
+  "text": "Pilih produk, total langsung terhitung."
+ },
+ {
+  "id": "v06",
+  "text": "Bayar tunai atau QRIS, semua tercatat otomatis.",
+  "say": "Bayar tunai atau kyuris, semua tercatat otomatis.",
+  "asr": "Bayar tunai atau curies semua tercatat otomatis."
+ },
+ {
+  "id": "v07",
+  "text": "Struk terkirim ke WhatsApp, atau dicetak lewat printer Bluetooth.",
+  "asr": "Strug terkirim ke WhatsApp atau dicetak lewat printer Bluetooth."
+ },
+ {
+  "id": "v08",
+  "text": "Internet putus? Kasir tetap jalan, data tersinkron nanti."
+ },
+ {
+  "id": "v09",
+  "text": "Laporan penjualan dan laba siap, tinggal ekspor PDF atau Excel.",
+  "say": "Laporan penjualan dan laba siap, tinggal ekspor P D F atau Excel.",
+  "asr": "Laporan penjualan dan labah siap, tinggal ekspor PDF atau Excel."
+ },
+ {
+  "id": "v10",
+  "text": "Tanya asisten AI, produk apa yang paling laku minggu ini?",
+  "say": "Tanya asisten A I, produk apa yang paling laku minggu ini?"
+ },
+ {
+  "id": "v11",
+  "text": "Shift dipakai bersama, data tiap toko terpisah dan aman."
+ },
+ {
+  "id": "v12",
+  "text": "Semua dari laptop atau HP Android kamu.",
+  "say": "Semua dari laptop atau hape Android kamu.",
+  "asr": "Semua dari laptop atau hape Android kamu."
+ },
+ {
+  "id": "v13",
+  "text": "Mulai gratis, upgrade ke Pro kapan saja."
+ },
+ {
+  "id": "v14",
+  "text": "SiKasirAI. Coba gratis sekarang di sikasirai.com.",
+  "say": "Si Kasir A I. Coba gratis sekarang di si kasir a i titik com.",
+  "asr": "Sikasir AI Coba gratis sekarang di Sikasirai.com"
+ }
+]

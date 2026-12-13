@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>SiKasirAI · Meja Bu Sari</title>
+<style>
+@font-face{font-family:SG;font-weight:300 700;src:url(fonts/SpaceGrotesk.ttf) format('truetype')}
+@font-face{font-family:JB;font-weight:100 800;src:url(fonts/JetBrainsMono.ttf) format('truetype')}
+:root{--paper:#e4ece7;--ink:#0f2a24;--accent:#c9962a}
+html,body{margin:0;background:#e6e8e2;overflow:hidden;width:1920px;height:1080px}
+canvas{display:block;position:absolute;left:0;top:0}
+#sub{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;
+  max-width:1720px;padding:14px 34px 16px;border-radius:18px;background:rgba(15,42,36,.72);pointer-events:none}
+#sub .zh{font:700 40px/1.25 SG;color:#f2eee3;letter-spacing:.01em;white-space:nowrap}
+#sub .en{font:500 26px/1.25 SG;color:#d8e2dc;white-space:nowrap}
+#sub .en:empty{display:none}
+#credit{display:none}
+</style></head><body>
+<div id="sub"><div class="zh"></div><div class="en"></div></div>
+<div id="credit"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body></html>
