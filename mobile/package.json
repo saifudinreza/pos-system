@@ -1,0 +1,19 @@
+{
+  "name": "sikasirai-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Aplikasi Android SiKasirAI (Capacitor), membungkus https://sikasirai.com",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "apk:debug": "cap sync android && cd android && gradlew assembleDebug",
+    "aab:release": "cap sync android && cd android && gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
