@@ -580,3 +580,10 @@
 - Diuji di headless Chromium (halaman uji sementara, sudah dihapus): 375px tanpa scroll horizontal, total terhitung benar; 1024px tombol tersembunyi.
 - Dibuat di branch `feat/shift-stepper-mobile` dari `main` (bukan dari `feat/capacitor-android`, supaya kode Android/offline tidak ikut). PR #56 di-merge (`1db18b4`), deploy Vercel Production sukses, **dikonfirmasi owner sudah tampil di production**.
 - Catatan: perubahan yang sama juga ada di branch `feat/capacitor-android` (PR #52, draft); isinya identik, jadi tidak akan konflik saat PR itu digabung.
+
+## 13 Desember 2026, Video demo landing diganti (motion "Meja Bu Sari")
+
+- `DemoVideoModal.jsx` sekarang memutar `public/landing/sikasirai-3d.mp4` (80,5 detik, 1080p, 21 MB, subtitle dibakar) dengan poster `sikasirai-3d-poster.jpg`. Video Remotion lama dan poster SVG-nya dihapus.
+- Sumber video (`video/sikasirai-3d/`, skill Lemo-Opuscar, bukan Remotion) belum di-commit, hanya ada di laptop owner.
+- Nama "SiKasirAI" di video ini disetujui owner, tidak perlu diganti.
+- Narasi memakai edge-tts (suara Microsoft). Periksa syarat penggunaan Microsoft sebelum video dipakai untuk iklan berbayar.
