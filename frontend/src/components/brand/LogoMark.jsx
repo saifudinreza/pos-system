@@ -1,5 +1,5 @@
 // ============================================================
-// LogoMark, Ikon brand KasirAI (huruf "K" + kilau AI)
+// LogoMark, Ikon brand SiKasirAI (huruf "K" + kilau AI)
 //
 // Analogi: ini "wajah" brand. Ubin hijau hutan bergaris emas berisi
 // huruf K emas, dengan kilau bintang di kanan atas sebagai isyarat
@@ -25,15 +25,15 @@ const GREEN_TOP  = "#2A5E4F"; // gradasi ubin, sudut kiri atas
 const GREEN_BOT  = "#0F2A24"; // brand-bg, sudut kanan bawah
 
 /**
- * LogoMark, SVG logo KasirAI (ubin hijau + "K" emas + kilau AI).
+ * LogoMark, SVG logo SiKasirAI (ubin hijau + "K" emas + kilau AI).
  *
  * Props:
  *   size     : ukuran logo dalam px (default: 36)
  *   className: class Tailwind tambahan (mis. efek hover rotate)
- *   title    : teks aria-label & <title> (default: "KasirAI")
+ *   title    : teks aria-label & <title> (default: "SiKasirAI")
  *   ...props : diteruskan ke elemen <svg>
  */
-export default function LogoMark({ size = 36, className = "", title = "KasirAI", ...props }) {
+export default function LogoMark({ size = 36, className = "", title = "SiKasirAI", ...props }) {
   // id gradien unik per instance: logo bisa muncul beberapa kali di satu halaman
   // (mis. navbar mobile yang disembunyikan + sidebar), id kembar bisa bikin isi kosong.
   const gradId = `kasirai-logo-${useId().replace(/:/g, "")}`;

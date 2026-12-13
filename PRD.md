@@ -34,7 +34,7 @@ Role hierarki: `user` < `kasir` < `admin` < `developer` (lihat tabel hak akses d
 ## 5. Ruang Lingkup Fitur
 
 ### 5.1 Landing Page & Onboarding
-- Halaman marketing publik (Hero, Problem, Features, How It Works, AI Spotlight, Testimonials, Pricing, CTA) dengan animasi Framer Motion.
+- Halaman marketing publik (Hero, Problem, Features, AI Spotlight, Pricing, CTA) dengan animasi Framer Motion.
 - Alur daftar → pilih paket → dashboard.
 
 ### 5.2 Subscription & Billing

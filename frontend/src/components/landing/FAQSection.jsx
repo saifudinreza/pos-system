@@ -12,7 +12,7 @@ import { CONTACT } from "@/lib/contact";
 
 const FAQS = [
   {
-    q: "Apakah KasirAI benar-benar gratis?",
+    q: "Apakah SiKasirAI benar-benar gratis?",
     a: "Paket Free gratis tanpa batas waktu dan tanpa kartu kredit. Kamu bisa memakai kasir tunai dan QRIS toko, hingga 50 produk dan 15 kategori, transaksi tanpa batas, laporan harian dan bulanan, serta 5 pertanyaan AI per bulan. Fitur lanjutan ada di paket berbayar.",
   },
   {
@@ -37,7 +37,7 @@ const FAQS = [
   },
   {
     q: "Bisa dipakai di HP atau tablet?",
-    a: "KasirAI adalah aplikasi web, jadi dibuka lewat browser. Kamu bisa memakainya di laptop, tablet, atau HP tanpa memasang aplikasi.",
+    a: "SiKasirAI adalah aplikasi web, jadi dibuka lewat browser. Kamu bisa memakainya di laptop, tablet, atau HP tanpa memasang aplikasi.",
   },
   {
     q: "Bagaimana sistem pembayaran langganan Pro?",

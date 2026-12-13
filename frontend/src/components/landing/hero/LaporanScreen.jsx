@@ -62,7 +62,7 @@ export default function LaporanScreen({ step = FINAL_STEP }) {
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
         <LogoMark size="1.6em" title="" />
-        <span className="font-bold text-[0.95em]">KasirAI</span>
+        <span className="font-bold text-[0.95em]">SiKasirAI</span>
       </div>
 
       <div className="px-[1em] pt-[1em] pb-[1.2em] flex flex-col gap-[0.85em]">

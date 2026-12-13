@@ -391,7 +391,7 @@
 - **Halaman baru**: `/kebijakan-privasi` dan `/syarat-ketentuan` (route group `app/(legal)`, komponen `components/legal/LegalPage.jsx`), ditambahkan ke `OPEN_ROUTES` di `middleware.js` (tidak di-redirect walau sudah login) dan `sitemap.js`. **Isi masih DRAF** dari alur data aplikasi, wajib ditinjau owner/penasihat hukum.
 - **FAQ**: `components/landing/FAQSection.jsx` (`#faq`, 8 pertanyaan, semua jawaban dicek ke kode). Link footer yang `href="#"` diganti link nyata; "Dokumentasi" & "Status" dihapus.
 - Kontak dipusatkan di `src/lib/contact.js`.
-- **Belum dikerjakan (butuh keputusan owner)**: testimoni (komponen `TestimonialsSection` tidak dipasang di `page.jsx`, jadi tidak tampil), email resmi domain (P0-9), nama merek KasirAI vs SiKasirAI, klaim fitur Enterprise (lintas cabang, API kustom, training on-site) & "outlet" di halaman Profil, kebijakan pembatalan/refund.
+- **Belum dikerjakan (butuh keputusan owner)**: testimoni (komponen `TestimonialsSection` sudah dihapus lewat #38 tanpa pengganti), email resmi domain (P0-9), nama merek KasirAI vs SiKasirAI, klaim fitur Enterprise (lintas cabang, API kustom, training on-site) & "outlet" di halaman Profil, kebijakan pembatalan/refund.
 - **Temuan di luar issue**: tidak ada proses otomatis yang menurunkan paket saat langganan berakhir (`expires_at` hanya dipakai untuk tampilan status). Perlu diputuskan apakah user kembali ke Free otomatis.
 
 ---
@@ -496,7 +496,7 @@
 - **Cara kerjanya (tanpa mengganti ratusan class)**: nama lama dipertahankan, perannya diatur per properti di `tailwind.config.js`: `bg-white` = permukaan, `text-brand-black` = teks krem, `text-white` = `--on-dark` (krem), `border-brand-black` = garis sage, `bg-brand-black` = latar terdalam, `brand-yellow` = emas. Alias untuk kode baru: `brand-bg/surface/text/muted/deep/primary`. Palet Tailwind berwarna **dibalik** (50↔950 dst.) supaya kotak info lama (`bg-red-50 text-red-700`) jadi tint gelap. Teks di atas aksen terang (`bg-brand-yellow`, `bg-success`, `bg-warning`, `bg-info`) otomatis gelap lewat aturan di akhir `globals.css`. Input tanpa `bg-*` memakai warna latar; `color-scheme: dark`.
 - Tombol: semua bayangan pakai `--shadow` (tidak ada lagi bayangan emas di tombol); varian `cta` berlatar emas. Navbar landing & meja hero pakai permukaan, bukan emas, agar aksen tetap ±10%.
 - **Diuji**: preview Vercel (landing, login, harga), hasil compile Tailwind per class. `next build` lokal kehabisan RAM (OOM) di tahap generate halaman statis; build Vercel lulus.
-- **Catatan**: komponen `ProductShowcase.jsx` tidak dipakai di mana pun (kandidat dihapus). Beberapa komentar kode masih menyebut "kuning".
+- **Catatan**: komponen `ProductShowcase.jsx` sudah dihapus lewat #38. Beberapa komentar kode masih menyebut "kuning".
 
 ## 8 Desember 2026, Titik hero & tema terang sage khusus kasir (PR #28, issue #30 PR #33)
 
@@ -530,3 +530,14 @@
 - Geometri logo harus sama di semua file di atas; kalau logo diubah, render ulang semuanya.
 - `public/logo/logo-icon.png` & `logo-primary.png` (kuning terang versi lama) tidak dirujuk di kode; dibiarkan.
 - **Rencana offline**: `docs/offline-pwa-plan.md` (Tahap 1: kasir offline via PWA + Dexie + endpoint sync idempoten). Belum dikerjakan; ada 4 keputusan owner di bagian 5. Temuan: `Order::generateOrderNumber()` (`count()+1`) rawan nomor kembar, perlu diperbaiki sebelum sync batch.
+
+## 12 Desember 2026, Backend sync kasir offline (PR 1 dari rencana offline)
+
+- Keputusan owner (ikut rekomendasi): stok kurang saat sync tetap diterima + ditandai; batas offline 3 hari; shift wajib dibuka saat online; format nomor order baru `ORD-YYYYMMDD-XXXXXX` (6 karakter acak Crockford base32, nomor lama tetap valid).
+- Migration `2026_12_12_000001_add_offline_sync_columns_to_orders_table`: `orders.client_uuid` (unique), `source` (online/offline), `device_created_at`, `sync_flags` (json). Jalan otomatis saat deploy.
+- `POST /api/sync/orders` (`SyncController` + `OfflineOrderSyncService`), role admin/kasir/developer yang punya toko, maks 50 order per batch, hanya `cash`/`qris`. Hasil per order: `created` / `duplicate` / `rejected`.
+- Flag konflik: `stock_negative`, `price_changed`, `product_inactive`, `clock_skew` (jam perangkat > 5 menit ke depan atau > 30 hari lalu, pakai jam server), `late_sync` (> 3 hari), `no_shift`, `shift_closed`, `shift_reassigned`.
+- `created_at` & `paid_at` order offline = jam transaksi di perangkat, supaya laporan harian benar.
+- `Order::generateOrderNumber()` tidak lagi `count()+1` (rawan kembar).
+- Test: `tests/Feature/OfflineSyncTest.php` (19 test). Seluruh suite 402 test lolos.
+- **Berikutnya (PR 2)**: `GET /api/sync/catalog` (produk/kategori/QRIS/shift + delta `since`). Lalu frontend Dexie + outbox.

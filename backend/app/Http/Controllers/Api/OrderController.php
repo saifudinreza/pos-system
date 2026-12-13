@@ -55,6 +55,14 @@ class OrderController extends Controller
         }
 
         // ----- FILTER USER -----
+        // Filter order hasil kasir offline / yang punya catatan konflik sync
+        if ($request->filled('source')) {
+            $query->where('source', $request->source);
+        }
+        if ($request->boolean('flagged')) {
+            $query->whereNotNull('sync_flags');
+        }
+
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
         }
@@ -462,6 +470,9 @@ class OrderController extends Controller
                 ]
                 : null,
             'created_at'   => $order->created_at->format('d M Y H:i'),
+            // Order hasil sync kasir offline + catatan konflik untuk dicek admin
+            'source'       => $order->source ?? 'online',
+            'sync_flags'   => $order->sync_flags ?? [],
         ];
     }
 }

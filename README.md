@@ -242,7 +242,7 @@ $notification = new Notification(); // baru verifikasi, SDK panggil API pakai ke
 ## Fitur Lengkap
 
 ### Landing Page & Onboarding
-- Halaman marketing publik: Hero, Problem, Features, How It Works, AI Spotlight, Testimonials, Pricing, CTA
+- Halaman marketing publik: Hero, Problem, Features, AI Spotlight, Pricing, CTA
 - Animasi scroll (parallax, reveal, stagger) dengan Framer Motion
 - Alur daftar → pilih paket → dashboard, siap dipakai calon pelanggan asli
 

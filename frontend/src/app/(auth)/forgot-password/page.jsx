@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 justify-center mb-8">
           <LogoMark size={48} />
-          <span className="font-black text-3xl font-grotesk">KasirAI</span>
+          <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
         </div>
 
         <div className="bg-white border-3 border-brand-black p-8" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
@@ -177,7 +177,7 @@ export default function ForgotPasswordPage() {
             <>
               <h1 className="font-black text-2xl font-grotesk mb-1">Masukkan Kode</h1>
               <p className="text-sm text-brand-black/60 font-medium mb-4 leading-relaxed">
-                Kalau <strong>{email}</strong> terdaftar di KasirAI, kami sudah mengirim kode
+                Kalau <strong>{email}</strong> terdaftar di SiKasirAI, kami sudah mengirim kode
                 6 digit. Kode berlaku <strong>10 menit</strong> dan hangus kalau salah 5 kali.
               </p>
               <div className="mb-5 px-4 py-3 bg-yellow-50 border-2 border-brand-black/20 text-xs font-semibold text-brand-black/70">

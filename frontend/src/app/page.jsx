@@ -1,5 +1,5 @@
 // ============================================================
-// page.jsx, Landing Page KasirAI (mode "visual storytelling")
+// page.jsx, Landing Page SiKasirAI (mode "visual storytelling")
 //
 // Alur cerita (scroll dari atas ke bawah):
 //   1. Hero        → value proposition + entrance bold

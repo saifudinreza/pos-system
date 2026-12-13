@@ -4,7 +4,7 @@
 // Layar utama menghadap kasir di atas leher + alas meja; layar
 // pelanggan kecil menghadap ke belakang (kanan). Digambar CSS supaya
 // tajam di semua resolusi. Isi layar lewat `children` (komponen UI
-// KasirAI asli), layar pelanggan lewat `customer`.
+// SiKasirAI asli), layar pelanggan lewat `customer`.
 // Ukuran memakai persen lebar perangkat, jadi ikut mengecil di HP.
 // ============================================================
 

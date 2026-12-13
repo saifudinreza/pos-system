@@ -214,7 +214,7 @@ function RegisterForm() {
         {/* Logo */}
         <div className="flex items-center gap-3 justify-center mb-8">
           <LogoMark size={48} />
-          <span className="font-black text-3xl font-grotesk">KasirAI</span>
+          <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
         </div>
 
         <div className="bg-white border-3 border-brand-black p-8 rounded-md" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
@@ -234,7 +234,7 @@ function RegisterForm() {
           )}
 
           <form method="post" onSubmit={handleSubmit} className="space-y-4">
-            <Field name="name"  label="Nama Lengkap"  placeholder="Budi Santoso"  value={form.name}  onChange={handleChange} error={errors.name} />
+            <Field name="name"  label="Nama Lengkap"  placeholder="Nama lengkap kamu"  value={form.name}  onChange={handleChange} error={errors.name} />
 
             {/* Store name dengan real-time tenant check */}
             <div className="flex flex-col gap-1.5">
