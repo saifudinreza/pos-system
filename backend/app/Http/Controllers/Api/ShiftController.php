@@ -43,7 +43,8 @@ class ShiftController extends Controller
         // Cek apakah waktu sekarang masih dalam window shift
         $withinWindow = true;
         if ($shift->start_time && $shift->end_time) {
-            $now   = now()->format('H:i:s');
+            // Jam shift diisi dalam waktu lokal toko, bukan UTC
+            $now   = now(config('app.business_timezone'))->format('H:i:s');
             $start = $shift->start_time;
             $end   = $shift->end_time;
 
@@ -350,8 +351,8 @@ class ShiftController extends Controller
             'start_time'      => $shift->start_time ? substr($shift->start_time, 0, 5) : null,
             'end_time'        => $shift->end_time   ? substr($shift->end_time, 0, 5)   : null,
             'status'          => $shift->status,
-            'opened_at'       => $shift->opened_at->format('d M Y H:i'),
-            'closed_at'       => $shift->closed_at?->format('d M Y H:i'),
+            'opened_at'       => $shift->opened_at->copy()->setTimezone(config('app.business_timezone'))->format('d M Y H:i'),
+            'closed_at'       => $shift->closed_at?->copy()->setTimezone(config('app.business_timezone'))->format('d M Y H:i'),
             'opening_balance' => (float) $shift->opening_balance,
             'opening_note'    => $shift->opening_note,
             'opening_denominations' => $shift->opening_denominations,

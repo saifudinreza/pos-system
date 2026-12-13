@@ -68,6 +68,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Zona waktu bisnis (jam dinding toko). Data tetap disimpan dalam UTC
+    | (timezone di atas); ini hanya untuk membandingkan jam shift yang
+    | diisi kasir (HH:MM, waktu lokal) dan menampilkan jam ke pengguna.
+    */
+    'business_timezone' => env('BUSINESS_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

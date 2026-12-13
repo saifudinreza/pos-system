@@ -56,6 +56,27 @@ class ShiftTenantTest extends TestCase
         ]);
     }
 
+    public function test_jam_shift_dibandingkan_dengan_waktu_wib_bukan_utc(): void
+    {
+        $tenant = $this->makeTenant('Toko WIB');
+        $kasir  = $this->makeUser($tenant);
+        Sanctum::actingAs($kasir);
+
+        // 16:00 UTC = 23:00 WIB → masih di dalam shift Malam 17:00–23:59
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-12 16:00:00', 'UTC'));
+        $shift = $this->openShift($tenant, $kasir);
+        $shift->update(['start_time' => '17:00:00', 'end_time' => '23:59:00']);
+
+        $this->getJson('/api/shifts/current')
+            ->assertOk()
+            ->assertJsonPath('within_window', true)
+            ->assertJsonPath('data.opened_at', '12 Dec 2026 23:00');
+
+        // 01:00 UTC = 08:00 WIB → di luar shift Malam
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-13 01:00:00', 'UTC'));
+        $this->getJson('/api/shifts/current')->assertJsonPath('within_window', false);
+    }
+
     public function test_order_rejected_when_no_open_shift_in_tenant(): void
     {
         $tenantA = $this->makeTenant('Toko A');
