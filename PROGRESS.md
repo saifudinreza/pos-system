@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru)
+- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: tombol −/+ uang laci mobile, PR #56)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -565,3 +565,18 @@
 - **Catatan**: laporan owner "gagal checkout, coba lagi" saat offline terjadi karena production masih versi lama (PR offline belum di-merge), bukan bug mode offline.
 - Dicek setelah deploy: `sikasirai.com/sw.js` 200 dengan `Cache-Control: no-cache`, `GET /api/sync/catalog` 401 tanpa token (benar). Request API **tanpa** header `Accept: application/json` membalas 500, bukan 401 (sudah begitu sebelumnya, juga di `/api/orders`; frontend selalu kirim header JSON jadi tidak berdampak).
 - **Belum**: uji kasir offline di HP nyata (Android & iPhone) di production. PR #52 (Android) tetap draft (ditunda).
+
+## 13 Desember 2026, SEO: logo lama di Google & redirect alias Vercel (PR #53)
+
+- **Logo "K kuning" lama di hasil Google = cache Google**, bukan bug. `favicon.ico`, `icon.svg`, `<title>`, dan canonical di `sikasirai.com` sudah versi baru (dicek, hash favicon live = repo). Owner sudah kirim ulang sitemap (`https://sikasirai.com/sitemap.xml`) dan minta pengindeksan ulang beranda di Search Console. Tinggal tunggu crawl ulang (hari sampai minggu).
+- Properti Search Console bertipe **Domain** (`sc-domain:sikasirai.com`): kirim sitemap wajib pakai URL lengkap, bukan `sitemap.xml` saja (ditolak "Alamat peta situs tidak valid").
+- **Redirect `kasirai.vercel.app` → `sikasirai.com`** (PR #53, commit `62a7625`): `redirects()` di `frontend/next.config.mjs`, 308 permanen, path ikut, hanya host persis `kasirai.vercel.app` (preview Vercel lain tidak terpengaruh). Sebelumnya alias membalas 200 dengan konten penuh, sehingga Google mengindeks situs kedua ("Kebijakan Privasi | KasirAI - Vercel"). Sudah dites di production: 308 ke `sikasirai.com/kebijakan-privasi`, `sikasirai.com` tetap 200.
+- Efek samping: user yang login lewat alias lama harus login ulang di `sikasirai.com` (cookie per domain).
+- Belum: pantau di Search Console beberapa minggu ke depan, apakah favicon/judul "SiKasirAI" sudah tampil dan entri `kasirai.vercel.app` hilang dari indeks.
+
+## 13 Desember 2026, Tombol −/+ rincian uang laci di mobile (PR #56)
+
+- `DenominationCounter` (`frontend/src/app/kasir/page.jsx`), dipakai form **Buka Shift** (modal awal) & **Tutup Shift** (hitung uang fisik): tiap pecahan Rupiah kini punya tombol **−** dan **+** di layar < 640px (`sm:hidden`), supaya kasir tidak perlu mengetik angka. Kolom angka tetap bisa diketik (`inputMode="numeric"`); tombol − nonaktif saat 0. Desktop tidak berubah.
+- Diuji di headless Chromium (halaman uji sementara, sudah dihapus): 375px tanpa scroll horizontal, total terhitung benar; 1024px tombol tersembunyi.
+- Dibuat di branch `feat/shift-stepper-mobile` dari `main` (bukan dari `feat/capacitor-android`, supaya kode Android/offline tidak ikut). PR #56 di-merge (`1db18b4`), deploy Vercel Production sukses, **dikonfirmasi owner sudah tampil di production**.
+- Catatan: perubahan yang sama juga ada di branch `feat/capacitor-android` (PR #52, draft); isinya identik, jadi tidak akan konflik saat PR itu digabung.
