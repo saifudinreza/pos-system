@@ -1579,14 +1579,24 @@ export default function KasirPage() {
    * padahal server tak terjangkau: ubah "Network Error" axios jadi pesan
    * yang jelas dan tandai kasir offline.
    */
+  //
+  // Selalu COBA ke server dulu, walaupun status masih "offline": status itu
+  // bisa tertinggal dari request lama yang gagal (mis. server sedang deploy),
+  // padahal internet sudah normal. Pesan membedakan HP tanpa internet vs
+  // server yang tidak menjawab.
   const needsServer = async (action, request) => {
-    if (!online) throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
     try {
-      return await request();
+      const res = await request();
+      useOfflineStore.getState().setStatus({ online: true });
+      return res;
     } catch (e) {
       if (!isNetworkError(e)) throw e;
       useOfflineStore.getState().setStatus({ online: false });
-      throw new Error(`${action} butuh internet. Sambungkan perangkat lalu coba lagi.`);
+      throw new Error(
+        typeof navigator !== "undefined" && navigator.onLine === false
+          ? `${action} butuh internet. Sambungkan perangkat lalu coba lagi.`
+          : `${action} butuh koneksi ke server, tapi server belum menjawab. Coba lagi sebentar lagi.`
+      );
     }
   };
 
@@ -1604,7 +1614,6 @@ export default function KasirPage() {
    * ke kasir, lalu muat ulang status shift.
    */
   const handleCloseShift = async (payload) => {
-    if (!online) throw new Error("Tutup shift butuh internet. Sambungkan perangkat lalu coba lagi.");
     if (useOfflineStore.getState().pendingCount > 0) {
       await pushOutbox();
       if (useOfflineStore.getState().pendingCount > 0) {
@@ -1634,10 +1643,9 @@ export default function KasirPage() {
    * Laporan (laci tunai + ringkasan) jadi basis rekonsiliasi.
    */
   const openCloseModal = async () => {
-    if (!online) return alert("Tutup shift butuh internet. Sambungkan perangkat lalu coba lagi.");
     setCloseReportLoading(true);
     try {
-      const res = await shiftService.getReport(currentShift.id);
+      const res = await needsServer("Tutup shift", () => shiftService.getReport(currentShift.id));
       setShiftReport(res.data);
       setShiftCloseModal(true);
     } catch (e) {
