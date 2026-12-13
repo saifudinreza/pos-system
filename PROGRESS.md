@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 13 Desember 2026 (detail per sesi ada di bagian bawah file)
+- Tanggal: 13 Desember 2026 (detail per sesi ada di bagian bawah file; terakhir: tombol −/+ uang laci mobile, PR #56)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -563,3 +563,10 @@
 - **Redirect `kasirai.vercel.app` → `sikasirai.com`** (PR #53, commit `62a7625`): `redirects()` di `frontend/next.config.mjs`, 308 permanen, path ikut, hanya host persis `kasirai.vercel.app` (preview Vercel lain tidak terpengaruh). Sebelumnya alias membalas 200 dengan konten penuh, sehingga Google mengindeks situs kedua ("Kebijakan Privasi | KasirAI - Vercel"). Sudah dites di production: 308 ke `sikasirai.com/kebijakan-privasi`, `sikasirai.com` tetap 200.
 - Efek samping: user yang login lewat alias lama harus login ulang di `sikasirai.com` (cookie per domain).
 - Belum: pantau di Search Console beberapa minggu ke depan, apakah favicon/judul "SiKasirAI" sudah tampil dan entri `kasirai.vercel.app` hilang dari indeks.
+
+## 13 Desember 2026, Tombol −/+ rincian uang laci di mobile (PR #56)
+
+- `DenominationCounter` (`frontend/src/app/kasir/page.jsx`), dipakai form **Buka Shift** (modal awal) & **Tutup Shift** (hitung uang fisik): tiap pecahan Rupiah kini punya tombol **−** dan **+** di layar < 640px (`sm:hidden`), supaya kasir tidak perlu mengetik angka. Kolom angka tetap bisa diketik (`inputMode="numeric"`); tombol − nonaktif saat 0. Desktop tidak berubah.
+- Diuji di headless Chromium (halaman uji sementara, sudah dihapus): 375px tanpa scroll horizontal, total terhitung benar; 1024px tombol tersembunyi.
+- Dibuat di branch `feat/shift-stepper-mobile` dari `main` (bukan dari `feat/capacitor-android`, supaya kode Android/offline tidak ikut). PR #56 di-merge (`1db18b4`), deploy Vercel Production sukses, **dikonfirmasi owner sudah tampil di production**.
+- Catatan: perubahan yang sama juga ada (belum di-commit) di working tree `feat/capacitor-android`; isinya identik dengan `main`, jadi tidak akan konflik saat digabung.
