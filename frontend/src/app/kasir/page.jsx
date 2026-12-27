@@ -49,6 +49,7 @@ import BottomSheet         from "@/components/mobile/BottomSheet";
 import PullToRefresh       from "@/components/mobile/PullToRefresh";
 import SwipeRow            from "@/components/mobile/SwipeRow";
 import ProductArt          from "@/components/ui/ProductArt";
+import ArtPicker           from "@/components/ui/ArtPicker";
 import { neoButtonClass }  from "@/components/ui/NeoButton";
 import { toast }           from "@/stores/toastStore";
 import productService     from "@/services/productService";
@@ -87,7 +88,8 @@ const BTN_PLAIN = neoButtonClass({ variant: "secondary", size: "lg", className: 
 
 const EMPTY_PROD = {
   name: "", sku: "", price: "", stock: "", stock_alert: "5",
-  category_id: "", is_active: true, image: null
+  category_id: "", is_active: true, image: null,
+  art: undefined // undefined = tidak diubah, null = otomatis, teks = gambar pustaka
 };
 
 // ── CashPaymentModal, Input nominal tunai + hitung kembalian ──────────────
@@ -409,7 +411,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
       name: p.name, sku: p.sku ?? "", price: p.price,
       stock: p.stock, stock_alert: p.stock_alert ?? 5,
       category_id: p.category_id ?? p.category?.id ?? "",
-      is_active: p.is_active, image: null
+      is_active: p.is_active, image: null, art: undefined
     });
     // Tampilkan preview gambar yang sudah ada (image_url sudah full URL dari backend)
     setPreview(p.image_url ?? null);
@@ -421,12 +423,16 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
   const backToList = () => { setEditTarget(null); setPreview(null); loadList(); };
 
   // Handle pilih gambar, buat URL preview lokal dari File object
-  const handleImg = (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setForm((p) => ({ ...p, image: f }));
+  const handleImg = (f) => {
+    setForm((p) => ({ ...p, image: f, art: undefined }));
     // URL.createObjectURL: buat URL sementara untuk preview gambar sebelum upload
     setPreview(URL.createObjectURL(f));
+  };
+
+  // Pakai gambar pustaka (null = otomatis dari nama); foto dilepas
+  const handleArt = (art) => {
+    setForm((p) => ({ ...p, image: null, art }));
+    setPreview(null);
   };
 
   // Simpan produk (create atau update)
@@ -496,7 +502,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
               {!loading && list.length === 0 && <p className="text-center py-8 text-sm text-brand-black/40">Tidak ada produk</p>}
               {list.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 px-4 py-3 hover:bg-brand-cream transition-colors">
-                  <ProductArt src={p.image_url} name={p.name} category={p.category?.name} className="w-11 h-11" />
+                  <ProductArt src={p.image_url} art={p.art} name={p.name} category={p.category} className="w-11 h-11" />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm truncate">{p.name}</p>
                     <p className="text-xs font-mono text-brand-black/50">{formatCurrency(p.price)} · stok: {p.stock}</p>
@@ -518,21 +524,14 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
           <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 space-y-4">
             {formErr && <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{formErr}</p>}
 
-            {/* Upload foto produk */}
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">Foto Produk</label>
-              <div className="flex items-center gap-3">
-                <ProductArt src={preview} name={form.name} category={categories.find((c) => String(c.id) === String(form.category_id))?.name} className="w-16 h-16" />
-                {/* Label wrapper untuk input file, klik area → buka file picker */}
-                <label className="flex-1 cursor-pointer">
-                  <div className="border-2 border-dashed border-brand-black px-3 py-3 text-center text-sm text-brand-black/50 hover:border-brand-yellow hover:text-brand-black transition-colors">
-                    {form.image ? form.image.name : preview ? "Ganti foto" : "Pakai foto sendiri (opsional)"}
-                  </div>
-                  {/* Input file disembunyikan (hidden), digantikan oleh label di atas */}
-                  <input type="file" accept="image/*" className="hidden" onChange={handleImg} />
-                </label>
-              </div>
-            </div>
+            <ArtPicker
+              name={form.name}
+              category={categories.find((c) => String(c.id) === String(form.category_id)) ?? editTarget?.category}
+              art={form.art === undefined ? editTarget?.art : form.art}
+              photo={preview}
+              onArt={handleArt}
+              onFile={handleImg}
+            />
 
             <div className="flex flex-col gap-1">
               <label className="text-sm font-bold">Nama Produk / Rasa *</label>
@@ -626,7 +625,7 @@ const ProductCard = ({ product, qty, onAdd }) => {
       <span className={`absolute inset-x-0 -top-14 sm:-top-[66px] h-[140px] sm:h-[160px] flex items-center justify-center pointer-events-none transition-transform duration-200 ${
         outOfStock ? "grayscale opacity-50" : "group-hover:-translate-y-1"
       }`}>
-        <ProductArt src={product.image_url} name={product.name} category={product.category?.name}
+        <ProductArt src={product.image_url} art={product.art} name={product.name} category={product.category}
           className={product.image_url ? "w-[92px] h-[92px] sm:w-[104px] sm:h-[104px]" : "w-[140px] h-[140px] sm:w-[160px] sm:h-[160px]"} />
       </span>
       <span className="font-semibold leading-tight text-center min-h-[2.5em] flex items-center justify-center line-clamp-2">
@@ -658,7 +657,7 @@ const ProductCard = ({ product, qty, onAdd }) => {
 const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
   <SwipeRow onDelete={onDelete}>
     <div className="flex items-center gap-3 py-3">
-      <ProductArt src={product?.image_url} name={item.name} category={product?.category?.name} className="w-[52px] h-[52px]" />
+      <ProductArt src={product?.image_url} art={product?.art} name={item.name} category={product?.category} className="w-[52px] h-[52px]" />
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
         <div className="flex items-center gap-1 mt-1">
@@ -1761,7 +1760,7 @@ export default function KasirPage() {
                     className={`h-14 pl-2 pr-4 rounded-2xl flex items-center gap-2 text-sm font-semibold whitespace-nowrap ${
                       active ? "bg-brand-yellow" : "bg-white hover:bg-brand-sand"
                     }`}>
-                    <ProductArt name={c.id === "" ? "tas belanja" : c.name} className="w-10 h-10" />
+                    <ProductArt art={c.art} name={c.id === "" ? "tas belanja" : c.name} className="w-10 h-10" />
                     {c.name}
                   </button>
                 );

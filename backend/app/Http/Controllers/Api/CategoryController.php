@@ -167,6 +167,7 @@ class CategoryController extends Controller
                 Rule::unique('categories', 'name')->where('tenant_id', $request->user()->tenant_id),
             ],
             'is_active' => ['nullable', 'boolean'],
+            'art'       => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
         ]);
 
         $category = Category::create(array_merge($validated, [
@@ -210,6 +211,7 @@ class CategoryController extends Controller
                 Rule::unique('categories', 'name')->where('tenant_id', $category->tenant_id)->ignore($id),
             ],
             'is_active' => ['nullable', 'boolean'],
+            'art'       => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
         ]);
 
         // Update slug kalau nama berubah
@@ -219,6 +221,12 @@ class CategoryController extends Controller
         }
 
         $category->update($validated);
+
+        // Produk membawa nama & gambar kategorinya: tandai berubah supaya kasir
+        // offline (GET /sync/catalog?since=) ikut mengunduh ulang.
+        if ($category->wasChanged(['name', 'art'])) {
+            $category->products()->update(['updated_at' => now()]);
+        }
 
         return response()->json([
             'message' => 'Kategori berhasil diupdate.',
@@ -281,6 +289,7 @@ class CategoryController extends Controller
             'id'             => $category->id,
             'name'           => $category->name,
             'slug'           => $category->slug,
+            'art'            => $category->art,
             'is_active'      => $category->is_active,
             'tenant'         => $category->relationLoaded('tenant') && $category->tenant ? [
                 'id'   => $category->tenant->id,

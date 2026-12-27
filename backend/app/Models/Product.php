@@ -29,6 +29,7 @@ class Product extends Model
         'stock',
         'stock_alert',
         'image',
+        'art',
         'is_active',
     ];
 

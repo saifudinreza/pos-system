@@ -18,6 +18,7 @@
 import { useState, useEffect } from "react";
 import Fab from "@/components/mobile/Fab";
 import ProductArt from "@/components/ui/ProductArt";
+import ArtPicker from "@/components/ui/ArtPicker";
 import { toast } from "@/stores/toastStore";
 import Link from "next/link";
 import categoryService from "@/services/categoryService";
@@ -39,7 +40,7 @@ export default function CategoriesPage() {
   const [planMeta,   setPlanMeta]   = useState(null); // { plan, plan_limit, is_limited, total_in_tenant }
   const [isLoading,  setIsLoading]  = useState(false);
   const [modal,      setModal]      = useState({ open: false, data: null });
-  const [form,       setForm]       = useState({ name: "", is_active: true });
+  const [form,       setForm]       = useState({ name: "", is_active: true, art: null });
   const [saving,     setSaving]     = useState(false);
   const [error,      setError]      = useState("");
 
@@ -91,7 +92,7 @@ export default function CategoriesPage() {
 
   /** openModal, Buka modal tambah (data=null) atau edit (data=kategori). */
   const openModal = (data = null) => {
-    setForm(data ? { name: data.name, is_active: data.is_active } : { name: "", is_active: true });
+    setForm({ name: data?.name ?? "", is_active: data?.is_active ?? true, art: data?.art ?? null });
     setModal({ open: true, data });
     setError("");
   };
@@ -120,9 +121,9 @@ export default function CategoriesPage() {
   const columns = [
     {
       key: "name", label: "Nama Kategori",
-      render: (v) => (
+      render: (v, row) => (
         <div className="flex items-center gap-3">
-          <ProductArt name={v} className="w-11 h-11" />
+          <ProductArt art={row.art} name={v} className="w-11 h-11" />
           <span className="font-semibold">{v}</span>
         </div>
       ),
@@ -227,6 +228,7 @@ export default function CategoriesPage() {
           <NeoInput className="" label="Nama Kategori" required id="cat-name"
             value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             placeholder="Contoh: Minuman, Makanan..." />
+          <ArtPicker name={form.name} art={form.art} onArt={(art) => setForm((p) => ({ ...p, art }))} />
           <label className="flex items-center gap-3 cursor-pointer ">
             <input type="checkbox" checked={form.is_active}
               onChange={(e) => setForm((p) => ({ ...p, is_active: e.target.checked }))}
