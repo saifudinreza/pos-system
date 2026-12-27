@@ -39,12 +39,11 @@ export default function DemoVideoModal({ open, onClose }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-4xl bg-brand-black border-3 border-brand-yellow shadow-[8px_8px_0_var(--shadow)] p-2 rounded-md overflow-hidden"
+            className="relative w-full max-w-4xl bg-brand-black rounded-neo-lg overflow-hidden"
           >
-            <div className="flex items-center justify-between p-3 border-b-2 border-brand-black/30 bg-brand-surface">
+            <div className="flex items-center justify-between p-3 ">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-success" />
-                <span className="font-grotesk font-extrabold text-sm text-white">
+                <span className="font-semibold text-sm text-white">
                   Demo Operasional Kasir & AI Asisten
                 </span>
               </div>
@@ -52,7 +51,7 @@ export default function DemoVideoModal({ open, onClose }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup video"
-                className="p-1 text-white hover:text-brand-yellow transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                className="w-11 h-11 flex items-center justify-center text-white hover:text-brand-yellow transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-yellow"
               >
                 <X size={20} />
               </button>

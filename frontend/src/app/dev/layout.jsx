@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import useAuthStore from "@/stores/authStore";
+import Toaster from "@/components/mobile/Toaster";
 
 export default function DevLayout({ children }) {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function DevLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-brand-black">
+      <Toaster />
       {/* Dev Topbar */}
       <header
         className="bg-brand-yellow border-b-2 border-brand-black px-4 py-3 flex items-center justify-between sticky top-0 z-10"

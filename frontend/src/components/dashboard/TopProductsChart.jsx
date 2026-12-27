@@ -11,8 +11,8 @@
 // ============================================================
 
 // Palet warna bar, di-akses dengan modulo index (idx % panjang)
-const BAR_COLORS = ["#D8C28A", "#8FA39B", "#D8C28A", "#8FA39B", "#D8C28A"];
-const TEXT_COLORS = ["#081E19", "#081E19",  "#081E19", "#081E19",  "#081E19"];
+const BAR_COLORS = ["#8C5429", "#DCC3A9", "#DCC3A9", "#DCC3A9", "#DCC3A9"];
+const TEXT_COLORS = ["#FFF6EC", "#22140D", "#22140D", "#22140D", "#22140D"];
 
 /**
  * TopProductsChart, bar chart produk terlaris (CSS murni, tanpa library).
@@ -64,7 +64,7 @@ export default function TopProductsChart({ data = [] }) {
               <div className="h-2 w-full bg-brand-black/8 border border-brand-black/10 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${pct}%`, backgroundColor: barBg, border: `1px solid #081E1966` }}
+                  style={{ width: `${pct}%`, backgroundColor: barBg }}
                 />
               </div>
             </div>

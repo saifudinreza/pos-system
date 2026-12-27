@@ -14,6 +14,7 @@
 // ============================================================
 
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "@/stores/toastStore";
 import transactionService from "@/services/transactionService";
 import NeoTable  from "@/components/ui/NeoTable";
 import NeoModal  from "@/components/ui/NeoModal";
@@ -296,7 +297,7 @@ export default function TransactionsPage() {
                   await transactionService.cancel(id);
                   fetchData();
                 } catch (err) {
-                  alert(err.response?.data?.message ?? "Gagal membatalkan.");
+                  toast(err.response?.data?.message ?? "Gagal membatalkan.", "error");
                 }
               }}
             >
@@ -320,7 +321,7 @@ export default function TransactionsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="filter-bar flex gap-2 sm:gap-3 flex-wrap max-sm:[&>*]:flex-1 max-sm:[&>*]:min-w-[44%]">
         <select
           onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value, page: 1 }))}
           className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white rounded-md"
@@ -361,7 +362,7 @@ export default function TransactionsPage() {
             <button
               key={p}
               onClick={() => setFilters((prev) => ({ ...prev, page: p }))}
-              className={`w-9 h-9 text-sm font-bold border-2 border-brand-black rounded-md ${
+              className={`w-11 h-11 text-sm font-bold border-2 border-brand-black rounded-md ${
                 p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"
               }`}
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}

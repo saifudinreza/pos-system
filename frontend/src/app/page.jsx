@@ -1,18 +1,11 @@
 // ============================================================
-// page.jsx, Landing Page SiKasirAI (mode "visual storytelling")
+// page.jsx, Landing Page SiKasirAI
 //
-// Alur cerita (scroll dari atas ke bawah):
-//   1. Hero        → value proposition + entrance bold
-//   2. Problem     → ribetnya kelola toko manual
-//   3. Solution    → fitur POS (di-reveal saat scroll)
-//   4. AI Spotlight→ sorotan pembeda: AI sidebar
-//   5. Pricing     → pilihan paket
-//   6. CTA         → ajakan login / demo
-//   7. Footer      → info & link
+// Urutan: Hero → Masalah → Fitur → AI → Harga → FAQ → Ajakan → Footer.
+// Gaya ada di components/landing/landing.css, semuanya di bawah class .lp.
 //
 // Catatan teknis:
-//  - Server Component (tanpa 'use client'), animasi dikelola
-//    masing-masing section (client components).
+//  - Server Component; section yang interaktif adalah client component.
 //  - Section di bawah lipatan (below the fold) di-LAZY LOAD via
 //    next/dynamic agar initial load tetap ringan. Tetap SSR
 //    (ssr default true) supaya SEO & first paint aman.
@@ -20,6 +13,7 @@
 // ============================================================
 
 import dynamic from "next/dynamic";
+import "@/components/landing/landing.css";
 
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import HeroSection   from "@/components/landing/HeroSection";
@@ -48,38 +42,17 @@ const LandingFooter      = dynamic(() => import("@/components/landing/LandingFoo
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-brand-cream overflow-x-hidden">
-      {/* Grid background pattern, tipis */}
-      <div className="bg-grid" aria-hidden="true" />
-
+    <main className="lp">
       {/* Bangunkan backend Render di latar belakang (tanpa tampilan) */}
       <BackendWarmup />
-
-      {/* 1. Navbar sticky */}
       <LandingNavbar />
-
-      {/* 2. Hero, first impression (eager) */}
       <HeroSection />
-
-      {/* 3. Problem, ribetnya kelola toko manual */}
       <ProblemSection />
-
-      {/* 4. Solution, fitur POS, di-reveal saat scroll */}
       <FeaturesSection />
-
-      {/* 5. AI Spotlight, pembeda utama (AI Assistant) */}
       <AISpotlightSection />
-
-      {/* 6. Pricing, pilihan paket */}
       <PricingSection />
-
-      {/* 7. FAQ, jawab keraguan sebelum daftar */}
       <FAQSection />
-
-      {/* 8. CTA, ajakan login / demo */}
       <CTASection />
-
-      {/* 9. Footer */}
       <LandingFooter />
     </main>
   );

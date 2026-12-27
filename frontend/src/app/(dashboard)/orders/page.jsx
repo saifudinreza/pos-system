@@ -16,6 +16,7 @@
 // ============================================================
 
 import { useState } from "react";
+import { toast } from "@/stores/toastStore";
 import { useOrders }   from "@/hooks/useOrders";
 import orderService    from "@/services/orderService";
 import NeoTable  from "@/components/ui/NeoTable";
@@ -166,7 +167,7 @@ export default function OrdersPage() {
     try {
       const data = await orderService.getById(id);
       setDetailOrder(data.data ?? data);
-    } catch { alert("Gagal memuat detail order"); }
+    } catch { toast("Gagal memuat detail order", "error"); }
     finally { setLoadingDetail(false); }
   };
 
@@ -176,7 +177,7 @@ export default function OrdersPage() {
     try {
       await updateStatus(id, "paid");
       setDetailOrder(null);
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   /**
@@ -192,7 +193,7 @@ export default function OrdersPage() {
     try {
       await updateStatus(id, status);
       setDetailOrder(null);
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   // ── Definisi kolom tabel ──
@@ -243,7 +244,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      <div className="flex gap-3 flex-wrap">
+      <div className="filter-bar flex gap-2 sm:gap-3 flex-wrap max-sm:[&>*]:flex-1 max-sm:[&>*]:min-w-[44%]">
         <select
           onChange={(e) => updateFilters({ status: e.target.value, page: 1 })}
           className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white"
@@ -282,7 +283,7 @@ export default function OrdersPage() {
         <div className="flex justify-center gap-2 flex-wrap">
           {Array.from({ length: Math.min(meta.last_page, 10) }, (_, i) => i + 1).map((p) => (
             <button key={p} onClick={() => goToPage(p)}
-              className={`w-9 h-9 text-sm font-bold border-2 border-brand-black ${p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
+              className={`w-11 h-11 text-sm font-bold border-2 border-brand-black ${p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
             >{p}</button>
           ))}

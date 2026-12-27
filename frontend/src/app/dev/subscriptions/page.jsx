@@ -15,6 +15,7 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import useSubscriptionStore, { PLANS } from "@/stores/subscriptionStore";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
@@ -155,7 +156,7 @@ export default function SubscriptionsPage() {
       await updatePlan(editModal.id, newPlan);
       setEditModal(null);
     } catch {
-      alert("Gagal mengubah plan. Coba lagi.");
+      toast("Gagal mengubah plan. Coba lagi.", "error");
     } finally {
       setSaving(false);
     }
@@ -165,7 +166,7 @@ export default function SubscriptionsPage() {
   const handleToggle = async (sub) => {
     setToggling(sub.id);
     try { await toggleStatus(sub.id); }
-    catch { alert("Gagal mengubah status. Coba lagi."); }
+    catch { toast("Gagal mengubah status. Coba lagi.", "error"); }
     finally { setToggling(null); }
   };
 
@@ -204,16 +205,16 @@ export default function SubscriptionsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard label="Total Akun"   value={stats.total}      accent="#D8C28A" Icon={IconUsers} />
-        <StatCard label="Aktif"        value={stats.active}     sub="akun aktif" accent="#4ade80" Icon={IconPulse} />
+        <StatCard label="Total Akun"   value={stats.total}      accent="#B87845" Icon={IconUsers} />
+        <StatCard label="Aktif"        value={stats.active}     sub="akun aktif" accent="#7D9A5E" Icon={IconPulse} />
         <StatCard label="Free"         value={stats.free}       Icon={IconTag} />
-        <StatCard label="Pro"          value={stats.pro}        accent="#D8C28A" Icon={IconLightning} />
+        <StatCard label="Pro"          value={stats.pro}        accent="#B87845" Icon={IconLightning} />
         <StatCard label="Enterprise"   value={stats.enterprise} accent="white"   Icon={IconDiamond} />
         <StatCard
           label="MRR"
           value={`${((stats.mrr ?? 0) / 1000).toFixed(0)}rb`}
           sub="Monthly Recurring"
-          accent="#D8C28A"
+          accent="#B87845"
           Icon={IconTrending}
         />
       </div>

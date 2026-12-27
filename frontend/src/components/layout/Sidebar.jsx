@@ -2,7 +2,8 @@
 
 // ============================================================
 // Sidebar.jsx, Menu navigasi kiri
-// Role-based: admin, kasir, user, developer
+// Hanya desktop (lg+); di HP/tablet perannya diganti BottomNav.
+// Daftar menu ada di navItems.js. Role-based: admin, kasir, user, developer
 // developer = akses semua + menu /dev/subscriptions + /users
 // ============================================================
 
@@ -11,56 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import LogoMark from "@/components/brand/LogoMark";
-import {
-  LayoutDashboard, // icon dashboard
-  MonitorCheck,    // icon kasir
-  QrCode,          // icon QRIS toko
-  Package,         // icon produk
-  Tag,             // icon kategori
-  ClipboardList,   // icon pesanan
-  CreditCard,      // icon transaksi / subscription
-  TrendingUp,      // icon laporan
-  Users,           // icon pengguna
-  UsersRound,      // icon pelanggan
-  UserCircle,      // icon profil
-  BrainCircuit,    // icon AI monitoring
-  Building2,       // icon tenant
-} from "lucide-react";
-
-const NAV_GROUPS = [
-  {
-    label: "Utama",
-    items: [
-      { href: "/dashboard", Icon: LayoutDashboard, label: "Dashboard", roles: ["admin", "kasir", "developer"] },
-      { href: "/kasir",     Icon: MonitorCheck,    label: "Kasir",     roles: ["admin", "kasir", "developer"] },
-    ],
-  },
-  {
-    label: "Manajemen",
-    items: [
-      { href: "/products",     Icon: Package,       label: "Produk",    roles: ["admin", "kasir", "developer"] },
-      { href: "/categories",   Icon: Tag,           label: "Kategori",  roles: ["admin", "kasir", "developer"] },
-      { href: "/orders",       Icon: ClipboardList, label: "Pesanan",   roles: ["admin", "kasir", "developer"] },
-      { href: "/transactions", Icon: CreditCard,    label: "Transaksi", roles: ["admin", "kasir", "developer"] },
-    ],
-  },
-  {
-    label: "Laporan & Admin",
-    items: [
-      { href: "/reports",        Icon: TrendingUp,   label: "Laporan",        roles: ["admin", "developer"] },
-      { href: "/customers",     Icon: UsersRound,   label: "Pelanggan",      roles: ["admin", "developer"] },
-      { href: "/ai-monitoring", Icon: BrainCircuit, label: "AI Monitoring",   roles: ["admin", "developer"] },
-      { href: "/users",          Icon: Users,        label: "Pengguna",        roles: ["developer"] },
-    ],
-  },
-  {
-    label: "Akun",
-    items: [
-      { href: "/qris",    Icon: QrCode,     label: "QRIS Toko",          roles: ["admin", "developer"] },
-      { href: "/profile", Icon: UserCircle, label: "Profil & Langganan", roles: ["admin", "kasir", "user", "developer"] },
-    ],
-  },
-];
+import { navFor, isActivePath } from "./navItems";
 
 // ============================================================
 // NavItem, Satu baris menu di sidebar
@@ -98,22 +50,17 @@ const NavItem = ({ href, Icon, label, isActive, badge }) => (
         {badge}
       </span>
     )}
-    {/* Panah → hanya di item aktif sebagai visual indicator */}
-    {isActive && <span className="ml-auto font-black text-xs shrink-0">→</span>}
+    
   </Link>
 );
 
 /**
  * Sidebar, menu navigasi kiri role-based (lihat header file untuk deskripsi).
  *
- * Props:
- *   isOpen  : kontrol tampil di layar MOBILE (slide-in + overlay)
- *   onClose : menutup sidebar dari tombol  / overlay (mobile)
- *
- * Catatan: di desktop (lg+) sidebar selalu tampil statis; `mounted`
+ * Catatan: `mounted`
  * mencegah hydration mismatch karena user diambil dari localStorage.
  */
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar() {
   // usePathname() → string URL saat ini, misal "/dashboard" atau "/products"
   // Dipakai untuk menandai menu mana yang "aktif" (sedang dibuka)
   const pathname = usePathname();
@@ -134,41 +81,14 @@ export default function Sidebar({ isOpen, onClose }) {
   const isDevUser = mounted && role === "developer";
 
   return (
-    <>
-      {/* ── Overlay (backdrop) untuk mobile ──
-          Hanya muncul di mobile saat sidebar terbuka (isOpen=true).
-          Klik overlay → tutup sidebar.
-          lg:hidden = sembunyikan di desktop (tidak perlu overlay di desktop)
-      ── */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-brand-black/50 z-30 lg:hidden" onClick={onClose} />
-      )}
-
-      {/* ── Panel sidebar ──
-          POSISI:
-          - Mobile: fixed (nempel ke viewport), slide dari kiri
-            - translate-x-0 saat isOpen=true (terlihat)
-            - -translate-x-full saat isOpen=false (tersembunyi di luar layar)
-          - Desktop (lg+): static (ikut flow dokumen, selalu terlihat)
-            lg:translate-x-0 = override, tidak pernah tersembunyi di desktop
-      ── */}
-      <aside
-        className={`
-          fixed lg:static top-0 left-0 h-full lg:h-auto
-          w-60 bg-brand-cream border-r-2 border-brand-black
-          flex flex-col z-40 transition-transform duration-200
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-        `}
-      >
+      <aside className="hidden lg:flex w-60 shrink-0 bg-brand-cream border-r-2 border-brand-black flex-col">
 
         {/* ── Logo + tombol tutup (mobile) ── */}
         <div className="px-4 py-4 border-b-2 border-brand-black flex items-center justify-between shrink-0">
           <Link href="/dashboard" className="flex items-center gap-2">
             <LogoMark size={32} />
-            <span className="font-black text-lg font-grotesk">KasirAI</span>
+            <span className="font-serif text-xl">SiKasirAI</span>
           </Link>
-          {/* Tombol  hanya di mobile (lg:hidden) */}
-          <button onClick={onClose} className="lg:hidden text-xl font-black hover:text-red-500 transition-colors"></button>
         </div>
 
         {/* ── Area navigasi ──
@@ -177,33 +97,26 @@ export default function Sidebar({ isOpen, onClose }) {
         ── */}
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-4 scrollbar-thin">
 
-          {/* Render grup menu berdasarkan NAV_GROUPS
+          {/* Render grup menu sesuai peran (navItems.js)
               mounted check: pastikan sudah di browser sebelum render
               (karena effectiveRole bergantung pada localStorage via authStore)
           */}
-          {mounted && NAV_GROUPS.map((group) => {
-            const visibleItems = group.items.filter((item) =>
-              item.roles.includes(role)
-            );
-
-            // Kalau tidak ada item yang visible → sembunyikan seluruh group
-            if (visibleItems.length === 0) return null;
-
+          {mounted && navFor(role).map((group) => {
             return (
               <div key={group.label}>
                 {/* Label group, huruf kecil uppercase, warna abu muda */}
-                <p className="text-[9px] font-black uppercase tracking-widest text-brand-black/30 mb-1.5 px-3 font-mono">
+                <p className="text-xs font-semibold text-brand-black/50 mb-1.5 px-3">
                   {group.label}
                 </p>
                 <div className="space-y-0.5">
-                  {visibleItems.map((item) => (
+                  {group.items.map((item) => (
                     <NavItem
                       key={item.href}
                       {...item}
                       // isActive: cek apakah pathname saat ini cocok dengan href menu
                       // pathname.startsWith(href + "/") untuk handle sub-halaman
                       // contoh: /orders/5 → menu "Pesanan" (/orders) tetap aktif
-                      isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+                      isActive={isActivePath(pathname, item.href)}
                     />
                   ))}
                 </div>
@@ -211,30 +124,6 @@ export default function Sidebar({ isOpen, onClose }) {
             );
           })}
 
-          {/* ── Section Developer, hanya role "developer" ── */}
-          {isDevUser && (
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-red-400/60 mb-1.5 px-3 font-mono">
-                Developer
-              </p>
-              <div className="space-y-0.5">
-                <NavItem
-                  href="/dev/subscriptions"
-                  Icon={CreditCard}
-                  label="Subscriptions"
-                  badge="DEV"
-                  isActive={pathname === "/dev/subscriptions"}
-                />
-                <NavItem
-                  href="/dev/tenants"
-                  Icon={Building2}
-                  label="Manage Tenant"
-                  badge="DEV"
-                  isActive={pathname.startsWith("/dev/tenants")}
-                />
-              </div>
-            </div>
-          )}
         </nav>
 
         {/* ── User card, klik untuk ke halaman profil ── */}
@@ -288,6 +177,5 @@ export default function Sidebar({ isOpen, onClose }) {
           </div>
         </Link>
       </aside>
-    </>
   );
 }

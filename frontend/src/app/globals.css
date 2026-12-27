@@ -1,49 +1,49 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  color-scheme: dark; /* scrollbar, dropdown <select>, date picker native ikut gelap */
-  /* ===== TOKEN WARNA (SUMBER TUNGGAL) =====
+  color-scheme: light;
+  /* ===== TOKEN WARNA (SUMBER TUNGGAL): tema terang "krem & espresso" =====
      Triplet RGB dibaca tailwind.config.js (rgb(var(--x-rgb) / <alpha-value>)),
-     jadi class seperti bg-brand-black/50 tetap bekerja. Versi penuh (--ink dst)
-     dipakai di CSS dan style inline, mis. boxShadow: "4px 4px 0 var(--shadow)".
-     Ubah warna HANYA di sini. Aturan pemakaian: lihat frontend/DESIGN_SYSTEM.md */
-  /* TEMA GELAP "hutan & emas". Komposisi: 60% latar · 30% permukaan · 10% aksen.
+     jadi class seperti bg-brand-black/50 tetap bekerja.
+     Ubah warna HANYA di sini. Aturan pemakaian: lihat frontend/DESIGN_SYSTEM.md.
      Nama token lama dipertahankan agar ratusan class tidak perlu diganti:
-       brand-cream  = latar halaman (60%)      bg-white   = permukaan (30%)
-       brand-yellow = aksen emas (10%)         text-white = teks
-       text-brand-black   = teks (krem)        border-brand-black = garis (sage)
-       bg-brand-black     = latar paling gelap (header tabel, tombol cta)
-       --ink (shadow/style inline) = hijau sangat gelap, juga warna teks DI ATAS aksen */
-  --bg-rgb:      15 42 36;     /* #0F2A24 latar halaman, 60% */
-  --surface-rgb: 23 59 50;     /* #173B32 permukaan: kartu, input, sidebar, 30% */
-  --text-rgb:    242 238 227;  /* #F2EEE3 teks utama */
-  --muted-rgb:   143 163 155;  /* #8FA39B teks redup & garis border */
-  --on-dark-rgb: 242 238 227;  /* teks di atas latar gelap (class text-white), selalu krem */
-  --ink-rgb:     8 30 25;      /* #081E19 bayangan offset, latar terdalam, teks di atas aksen */
-  /* --yellow = WARNA AKSEN BRAND (emas #D8C28A, 10%). Nama "yellow" dipertahankan; kode baru: brand-primary. */
-  --yellow-rgb:  216 194 138;  /* aksen: CTA utama & penanda aktif */
-  --cream-rgb:   15 42 36;     /* = --bg-rgb (alias lama "latar utama") */
-  --gray-rgb:    23 59 50;     /* = --surface-rgb (alias lama "latar section alternatif") */
-  --success-rgb: 74 222 128;   /* berhasil / lunas / aman (terang agar kontras di latar gelap) */
-  --danger-rgb:  239 68 68;    /* error / bahaya / hapus (teks krem di atasnya tetap terbaca) */
-  --warning-rgb: 251 146 60;   /* peringatan / stok menipis */
-  --info-rgb:    96 165 250;   /* informasi netral */
-  --accent-rgb:  167 139 250;  /* aksen sekunder (dekorasi, grafik) */
+       brand-cream  = latar halaman        bg-white         = permukaan (kartu, input)
+       brand-yellow = aksen karamel        text-white       = krem di atas latar gelap
+       brand-black  = espresso (teks, tombol utama, header)
+       border-brand-black = garis halus    */
+  --bg-rgb:      245 236 226;  /* #F5ECE2 latar halaman */
+  --surface-rgb: 255 252 248;  /* #FFFCF8 kartu, input, panel */
+  --sand-rgb:    234 220 203;  /* #EADCCB kotak lembut, segmented control */
+  --text-rgb:    34 20 13;     /* #22140D teks utama */
+  --muted-rgb:   115 95 81;    /* #735F51 teks redup */
+  --line-rgb:    216 196 174;  /* #D8C4AE garis border */
+  --on-dark-rgb: 255 246 236;  /* #FFF6EC teks di atas latar gelap (class text-white) */
+  --ink-rgb:     34 20 13;     /* #22140D latar tergelap, teks di atas aksen */
+  --yellow-rgb:  184 120 69;   /* #B87845 aksen karamel: pilihan aktif & sorotan */
+  --rust-rgb:    140 84 41;    /* #8C5429 tautan & harga di latar terang */
+  --cream-rgb:   245 236 226;
+  --gray-rgb:    250 243 234;
+
+  --success-rgb: 85 112 58;    /* #55703A */
+  --danger-rgb:  165 60 36;    /* #A53C24 */
+  --warning-rgb: 224 160 72;   /* #E0A048 */
+  --info-rgb:    58 98 122;    /* #3A627A */
+  --accent-rgb:  115 84 124;   /* #73547C */
 
   --bg:      rgb(var(--bg-rgb));
   --surface: rgb(var(--surface-rgb));
+  --sand:    rgb(var(--sand-rgb));
   --text:    rgb(var(--text-rgb));
   --muted:   rgb(var(--muted-rgb));
-  --line:    rgb(var(--muted-rgb) / 0.55); /* border default */
+  --line:    rgb(var(--line-rgb));
+  --on-dark: rgb(var(--on-dark-rgb));
   --ink:     rgb(var(--ink-rgb));
-  /* Bayangan offset (tombol, kartu). Lebih gelap dari --ink supaya "timbul"-nya
-     tetap terlihat di latar #0F2A24 maupun permukaan #173B32. */
-  --shadow:  #030C0A;
   --yellow:  rgb(var(--yellow-rgb));
+  --rust:    rgb(var(--rust-rgb));
   --cream:   rgb(var(--cream-rgb));
   --gray:    rgb(var(--gray-rgb));
   --success: rgb(var(--success-rgb));
@@ -52,13 +52,21 @@
   --info:    rgb(var(--info-rgb));
   --accent:  rgb(var(--accent-rgb));
 
-  /* ===== TOKEN RADIUS ("soft brutalism") =====
-     Border tebal + bayangan offset tetap, sudut dibulatkan. Tailwind: rounded-neo-sm/neo/neo-lg/neo-xl.
-     sm: badge, chip, checkbox · base: tombol, input, kotak kecil · lg: kartu, tabel, modal · xl: kartu landing */
-  --radius-sm: 6px;
-  --radius:    10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* Bayangan offset neobrutalism DIMATIKAN lewat token ini: puluhan style inline
+     "4px 4px 0 var(--shadow)" jadi tidak terlihat. Kedalaman memakai --lift. */
+  --shadow:  transparent;
+  --lift:    0 10px 24px -14px rgb(107 69 42 / 0.35);
+  --serif:   Newsreader, Georgia, serif;
+  --sans:    Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Radius sudut. sm: badge, chip · base: tombol, input · lg: kartu, tabel · xl: sheet, kartu landing */
+  --radius-sm: 8px;
+  --radius:    12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  /* Tinggi bar navigasi bawah di HP, tanpa safe area. Dipakai FAB & toast. */
+  --bottom-nav: 64px;
 
   /* Material perangkat ilustrasi hero (bingkai HP/tablet/mesin POS).
      Bukan warna brand, jangan dipakai untuk UI aplikasi. */
@@ -84,18 +92,10 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Setelah pengguna lompat lewat link anchor (#fitur, #harga, ...), animasi
-   reveal (Reveal/StaggerItem di landing/motion.jsx) dilewati: konten langsung
-   tampil penuh, tidak kosong/buram menunggu fade-in. Flag dipasang di LandingNavbar. */
-html[data-jumped] [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -133,9 +133,14 @@ body {
   }
 }
 
-h1, h2, h3, h4, h5, h6,
-.font-grotesk {
-  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+.font-grotesk { font-family: var(--sans); }
+
+/* Judul memakai serif. :is(...)[class] supaya menang atas utilitas font-black/font-grotesk. */
+h1, h2, h3,
+:is(h1, h2, h3)[class] {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
 /* ============================================================
@@ -234,93 +239,6 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ============================================================
-   Hero Section
-   ============================================================ */
-.hero-section-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 64px;
-  padding: 128px 56px 80px;
-  max-width: 1480px;
-  margin: 0 auto;
-  align-items: center;
-}
-
-.hero-stage {
-  position: relative;
-  /* Tinggi diatur sendiri oleh komponen HeroStage (auto-scale).
-     Tidak lagi pakai tinggi tetap supaya responsif di semua device. */
-}
-
-.hero-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--success);
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  display: inline-block;
-  animation: neo-pulse 1.6s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.hero-dot-red {
-  width: 8px;
-  height: 8px;
-  background: var(--danger);
-  border-radius: 50%;
-  display: inline-block;
-  animation: neo-pulse 1s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.hero-strike {
-  position: relative;
-  display: inline-block;
-}
-.hero-strike::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  top: 55%;
-  height: 8px;
-  background: var(--danger);
-  border: 2px solid var(--ink);
-  transform: rotate(-2deg);
-  display: block;
-}
-
-.hero-ping {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background: var(--yellow);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-}
-.hero-ping::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  animation: ringout 1.6s ease-out infinite;
-  opacity: 0;
-}
-
-.bg-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--ink) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ink) 1px, transparent 1px);
-  background-size: 48px 48px;
-  opacity: 0.04;
-}
-
-/* ============================================================
    Keyframe Animations
    ============================================================ */
 @keyframes neo-pulse {
@@ -389,39 +307,10 @@ h1, h2, h3, h4, h5, h6,
 
 /* Skeleton loading shimmer */
 .skeleton {
-  background: linear-gradient(90deg, #f0f0eb 25%, #e8e8e0 50%, #f0f0eb 75%);
+  background: linear-gradient(90deg, #efe2d3 25%, #f8eee2 50%, #efe2d3 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
-}
-
-/* ============================================================
-   Responsive Hero
-   ============================================================ */
-@media (max-width: 1200px) {
-  .hero-section-grid {
-    padding: 128px 32px 60px;
-    gap: 40px;
-  }
-}
-
-@media (max-width: 900px) {
-  .hero-section-grid {
-    grid-template-columns: 1fr;
-    padding: 96px 24px 56px;
-    gap: 8px;
-  }
-  /* Stage TIDAK lagi disembunyikan, komponen meng-scale dirinya
-     sendiri agar muat & tetap bercerita di tablet maupun HP. */
-  .hero-stage {
-    margin-top: 16px;
-    max-width: 540px;
-  }
-}
-
-@media (max-width: 480px) {
-  .hero-section-grid {
-    padding: 88px 18px 48px;
-  }
+  border-radius: var(--radius);
 }
 
 /* ============================================================
@@ -441,21 +330,6 @@ h1, h2, h3, h4, h5, h6,
     scroll-behavior: auto !important;
   }
 
-  /* Hero showcase: aksen kecil tetap "hidup" walau OS reduce-motion
-     (selector class menang atas universal *). Animasi utama hero
-     ditangani Framer Motion sehingga juga tidak terpengaruh blok ini. */
-  .hero-dot {
-    animation: neo-pulse 1.6s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-  .hero-dot-red {
-    animation: neo-pulse 1s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-  .hero-ping::after {
-    animation: ringout 1.6s ease-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
 }
 
 /* ============================================================
@@ -489,7 +363,8 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.08);
 }
 .cube-face-label {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   font-size: 9px;
   letter-spacing: 0.12em;
@@ -511,7 +386,8 @@ h1, h2, h3, h4, h5, h6,
   border: 1.5px solid var(--ink);
   padding: 4px 10px;
   border-radius: 4px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -641,7 +517,7 @@ h1, h2, h3, h4, h5, h6,
   border-top: 8px solid var(--ink);
 }
 .turtle-speech-text {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--sans);
   font-weight: 700;
   font-size: 13px;
   color: var(--ink);
@@ -726,7 +602,8 @@ h1, h2, h3, h4, h5, h6,
 /* Recharts custom styles */
 .recharts-cartesian-axis-tick-value {
   fill: var(--muted);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
 }
 
@@ -765,97 +642,6 @@ input[type="checkbox"]:checked::after {
 }
 
 /* ============================================================
-   Hero: animasi masuk, idle, dan reduced motion (design.md bagian 8)
-   Dijalankan lewat CSS supaya headline tidak menunggu JS (LCP),
-   dan perangkat tampil walau Framer belum hydrate.
-   Lapisan entrance berakhir di transform none; kemiringan
-   perangkat datang dari lapisan scroll di DeviceStage.jsx.
-   ============================================================ */
-@keyframes hero-up-12 { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes hero-up-16 { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes hero-up-24 { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-/* Panggung perangkat (issue #22). Hanya transform & opacity yang
-   dianimasikan; tidak ada filter pada elemen bergerak (mahal di Safari iOS). */
-@keyframes hero-rise  { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-@keyframes hero-sway  {
-  0%, 100% { transform: rotateY(-3deg) rotateX(1deg); }
-  50%      { transform: rotateY(3deg) rotateX(-1deg); }
-}
-@keyframes hero-pop   { from { transform: scale(1.25); } to { transform: none; } }
-@keyframes hero-slide { from { opacity: 0; transform: translateX(-0.6em); } to { opacity: 1; transform: none; } }
-@keyframes hero-stamp {
-  from { opacity: 0; transform: scale(1.8) rotate(-14deg); }
-  to   { opacity: 1; transform: scale(1) rotate(-8deg); }
-}
-@keyframes hero-dash  { to { stroke-dashoffset: -22; } }
-
-.hero-badge-in { animation: hero-up-12 400ms ease-out both; }
-.hero-line-in  { animation: hero-up-24 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.hero-sub-in   { animation: hero-up-16 500ms ease-out 320ms both; }
-.hero-cta-in   { animation: hero-up-16 500ms ease-out 420ms both; }
-.hero-rise     { animation: hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.hero-sway     { animation: hero-sway 12s ease-in-out 1200ms infinite; }
-.hero-pop      { display: inline-block; animation: hero-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hero-slide-in { animation: hero-slide 320ms ease-out both; }
-.hero-stamp    { transform: rotate(-8deg); animation: hero-stamp 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.hero-dash     { animation: hero-dash 700ms linear infinite; }
-.hero-live-dot { animation: hero-live 1.4s ease-in-out infinite; }
-@keyframes hero-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-/* Garis kotak tipis di meja kuning */
-.hero-counter-grid {
-  background-image:
-    linear-gradient(rgb(var(--ink-rgb) / 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--ink-rgb) / 0.12) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-/* Bayangan perangkat di meja: gradien statis, bukan filter */
-.hero-floor-shadow {
-  background: radial-gradient(ellipse at center, rgb(var(--ink-rgb) / 0.28), transparent 70%);
-}
-
-/* Pola titik tipis di belakang hero. Tema gelap: titik sage transparan dan HANYA
-   di sisi kanan (area perangkat), memudar sebelum mencapai teks di kiri supaya
-   judul & paragraf tidak "bergetar". Di layar < lg teks berada di tengah,
-   jadi pola disembunyikan. */
-.hero-dots {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .hero-dots {
-    display: block;
-    background-image: radial-gradient(rgb(var(--muted-rgb) / 0.22) 1.2px, transparent 1.2px);
-    background-size: 24px 24px;
-    -webkit-mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
-    mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
-  }
-}
-
-/* HP: goyang panggung dikurangi setengah supaya tidak pusing */
-@media (max-width: 639px) {
-  @keyframes hero-sway {
-    0%, 100% { transform: rotateY(-1.5deg); }
-    50%      { transform: rotateY(1.5deg); }
-  }
-}
-
-/* Reduced motion: semua langsung di posisi akhir, tanpa loop */
-@media (prefers-reduced-motion: reduce) {
-  .hero-badge-in,
-  .hero-line-in,
-  .hero-sub-in,
-  .hero-cta-in,
-  .hero-rise,
-  .hero-sway,
-  .hero-pop,
-  .hero-slide-in,
-  .hero-live-dot,
-  .hero-dash { animation: none !important; }
-  .hero-stamp { animation: none !important; transform: rotate(-8deg); }
-}
-
-/* ============================================================
    Fokus keyboard (issue #10, P3)
    Satu aturan dasar untuk semua elemen interaktif. Kelas Tailwind
    focus-visible:outline-* tetap menang karena spesifisitasnya lebih
@@ -878,72 +664,70 @@ select:focus-visible {
 }
 
 /* ============================================================
-   TEMA GELAP: teks di atas latar AKSEN TERANG (emas, oranye, hijau sukses, biru info).
-   Class lama menulis "bg-brand-yellow text-brand-black" (dulu hitam di kuning);
-   sekarang text-brand-black = krem, jadi di atas emas teks dipaksa gelap.
-   Berlaku juga untuk hover:bg-brand-yellow dan tint pekat (/80, /90).
+   Teks di atas latar berwarna. Karamel & kuning peringatan: espresso.
+   Hijau, merah, biru, ungu: krem.
    ============================================================ */
-.bg-brand-yellow, .bg-brand-yellow\/80, .bg-brand-yellow\/90,
-.bg-warning, .bg-success, .bg-info, .bg-accent,
-.bg-info[class*="text-white"], .bg-accent[class*="text-white"],
+.bg-brand-yellow, .bg-brand-yellow\/80, .bg-brand-yellow\/90, .bg-warning,
 .hover\:bg-brand-yellow:hover, .hover\:bg-brand-yellow\/80:hover, .hover\:bg-brand-yellow\/90:hover,
-/* Anak elemen ikut gelap HANYA kalau tidak punya latar sendiri (tombol gelap di dalam kartu emas tetap krem) */
-.bg-brand-yellow [class*="text-brand-black"]:not([class*="bg-"]), .bg-brand-yellow[class*="text-brand-black"],
-.bg-brand-yellow[class*="text-white"],
-.bg-warning [class*="text-brand-black"]:not([class*="bg-"]), .bg-warning[class*="text-brand-black"],
-.bg-success [class*="text-brand-black"]:not([class*="bg-"]), .bg-success[class*="text-brand-black"],
-.bg-success[class*="text-white"], .bg-warning[class*="text-white"],
-.hover\:bg-brand-yellow:hover [class*="text-brand-black"]:not([class*="bg-"]),
+.bg-brand-yellow[class*="text-white"], .bg-warning[class*="text-white"],
+.bg-brand-yellow [class*="text-brand-black"]:not([class*="bg-"]),
 .group:hover .group-hover\:bg-brand-yellow {
   color: var(--ink);
 }
-/* Border di atas aksen emas tetap gelap supaya tegas */
-.bg-brand-yellow.border-brand-black { border-color: var(--ink); }
+.bg-success, .bg-danger, .bg-info, .bg-accent,
+.bg-success [class*="text-brand-black"]:not([class*="bg-"]) {
+  color: var(--on-dark);
+}
+
+/* Teks "redup" versi opacity (text-brand-black/40 dst.) terlalu pucat di latar krem.
+   Disamakan ke warna redup yang lolos kontras 4,5:1. */
+.text-brand-black\/25, .text-brand-black\/30, .text-brand-black\/35, .text-brand-black\/40,
+.text-brand-black\/50, .text-brand-black\/60 {
+  color: var(--muted);
+}
+
+input::placeholder, textarea::placeholder { color: #806a5a !important; opacity: 1; }
+
+/* Sheet difokus lewat kode saat dibuka; garis fokus hanya untuk isinya */
+[role="dialog"]:focus, [role="dialog"]:focus-visible { outline: none !important; }
 
 /* ============================================================
-   TEMA TERANG KHUSUS KASIR (.theme-kasir, dipasang di app/kasir/layout.jsx)
-   Latar sage muda + kartu putih supaya foto produk menonjol dan nyaman dipakai
-   seharian di toko yang terang. Header & tombol gelap (bg-brand-black) tetap gelap,
-   aksen emas tetap. Variabel turunan (--bg, --surface, dst.) WAJIB dideklarasi ulang
-   karena nilainya dihitung di :root.
+   Rasa aplikasi native di HP
    ============================================================ */
-.theme-kasir {
-  color-scheme: light;
-  --bg-rgb:      228 236 231;  /* #E4ECE7 latar sage muda */
-  --surface-rgb: 255 255 255;  /* #FFFFFF kartu produk, panel, input */
-  --text-rgb:    15 42 36;     /* #0F2A24 teks hijau tua */
-  --muted-rgb:   94 122 112;   /* #5E7A70 teks redup & garis */
-  --cream-rgb:   228 236 231;
-  --gray-rgb:    243 247 244;  /* #F3F7F4 */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
 
-  --bg:      rgb(var(--bg-rgb));
-  --surface: rgb(var(--surface-rgb));
-  --text:    rgb(var(--text-rgb));
-  --muted:   rgb(var(--muted-rgb));
-  --line:    rgb(var(--muted-rgb) / 0.7);
-  --cream:   rgb(var(--cream-rgb));
-  --gray:    rgb(var(--gray-rgb));
-  --shadow:  #0F2A24;          /* bayangan offset hijau tua, khas neobrutalism di latar terang */
-  /* Warna semantik versi gelap: versi tema gelap (#4ADE80 dst.) terlalu pucat di kartu putih */
-  --success-rgb: 5 150 105;    /* #059669 */
-  --danger-rgb:  220 38 38;    /* #DC2626 */
-  --warning-rgb: 217 119 6;    /* #D97706 */
-  --info-rgb:    37 99 235;    /* #2563EB */
-  --accent-rgb:  124 58 237;   /* #7C3AED */
-  --success: rgb(var(--success-rgb));
-  --danger:  rgb(var(--danger-rgb));
-  --warning: rgb(var(--warning-rgb));
-  --info:    rgb(var(--info-rgb));
-  --accent:  rgb(var(--accent-rgb));
-  --background: var(--bg);
-  --foreground: var(--text);
-  color: var(--text);
+/* Deretan yang digeser menyamping dan "mengunci" di tiap kartu */
+.snap-row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: start; flex: none; }
+
+/* Baris filter halaman daftar: lengket di bawah header saat tabel digulir */
+.filter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  margin-inline: -4px;
+  padding: 8px 4px;
 }
 
+/* Layar aplikasi (dashboard & kasir): tidak ikut memantul / memuat ulang bawaan browser,
+   karena sudah punya tarik-untuk-segarkan sendiri. */
+.app-shell { height: 100vh; height: 100dvh; overscroll-behavior: none; }
 
-/* .theme-kasir menggelapkan info & accent, jadi teks di atasnya harus putih (5,2:1 dan 5,7:1),
-   bukan --ink seperti di tema gelap. success/warning tetap teks gelap. */
-.theme-kasir .bg-info,
-.theme-kasir .bg-accent {
-  color: #fff;
+@media (hover: none) {
+  button, a, label { -webkit-tap-highlight-color: transparent; }
+  .app-shell button:active:not(:disabled) { opacity: 0.75; }
 }
+
+/* Angka sejajar rapi di tabel & harga (dulu font monospace) */
+.font-mono { font-variant-numeric: tabular-nums; }
+/* Pemutar "memuat" tetap terlihat walau border-2 sekarang 1px */
+.animate-spin.rounded-full { border-width: 2px; }

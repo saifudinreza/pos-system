@@ -29,11 +29,11 @@ export function LegalSection({ n, title, children }) {
 export default function LegalPage({ title, updated, intro, children }) {
   return (
     <div className="min-h-screen bg-brand-cream flex flex-col">
-      <header className="border-b-3 border-brand-black bg-brand-yellow">
+      <header className="border-b border-brand-black bg-brand-cream sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
             <LogoMark size={36} />
-            <span className="font-black text-xl font-grotesk">SiKasirAI</span>
+            <span className="font-serif text-2xl">SiKasirAI</span>
           </Link>
           <Link
             href="/"

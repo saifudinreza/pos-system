@@ -25,6 +25,15 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 // URL publik aplikasi, dipakai untuk metadataBase, canonical, dan JSON-LD
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://sikasirai.com";
 
+// viewport-fit=cover: konten boleh sampai ke tepi layar HP berponi;
+// bar atas & bawah memakai env(safe-area-inset-*).
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#F5ECE2",
+};
+
 export const metadata = {
   metadataBase: new URL(APP_URL),
   title: {
@@ -101,7 +110,6 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <meta name="theme-color" content="#0F2A24" />
         {/* Buka URL ber-#hash: tandai data-jumped sebelum hydration supaya section tujuan tidak kosong */}
         <script
           dangerouslySetInnerHTML={{

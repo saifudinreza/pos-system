@@ -1,11 +1,11 @@
-// NeoButton, Tombol neobrutalist (SATU definisi untuk landing & dashboard)
-// Analogi: seperti stempel tegas, border jelas, shadow offset, "ditekan" saat klik
+// NeoButton, tombol pil (SATU definisi untuk landing & dashboard)
+// Analogi: satu bentuk tombol untuk semua halaman, mengecil sedikit saat ditekan
 // React.memo: cegah re-render kalau props tidak berubah (dipakai di banyak tempat sekaligus)
 //
 // Aturan pakai (lihat frontend/DESIGN_SYSTEM.md):
 //   - SATU tombol utama per layar: `cta` (latar terang) atau `inverse` (latar gelap)
 //   - Aksi pendukung: `secondary`; aksi pasif/ringan: `ghost`
-//   - `primary` (kuning) untuk aksi utama di dalam aplikasi (kasir, form, tabel)
+//   - `primary` (espresso) untuk aksi utama di dalam aplikasi (kasir, form, tabel)
 //   - `danger` hanya untuk aksi merusak (hapus, batalkan)
 // Untuk tautan (<Link>) pakai neoButtonClass() supaya tampilannya identik.
 
@@ -13,39 +13,20 @@ import { memo } from "react";
 
 // Varian visual (warna). Key dipakai sebagai prop `variant` (fallback: primary)
 const VARIANTS = {
-  primary:      "bg-brand-yellow text-brand-black border-brand-black hover:bg-brand-yellow/80",
-  secondary:    "bg-white text-brand-black border-brand-black hover:bg-brand-yellow/40",
-  dark:         "bg-brand-black text-white border-brand-black hover:bg-brand-black/85",
-  cta:          "bg-brand-yellow text-brand-black border-brand-black hover:bg-brand-yellow/90", // tema gelap: aksi utama = aksen emas
-  inverse:      "bg-brand-yellow text-brand-black border-brand-yellow hover:bg-brand-yellow/90",
+  primary:      "bg-brand-black text-white border-transparent hover:bg-brand-black/85",
+  secondary:    "bg-white text-brand-black border-brand-black hover:bg-brand-sand",
+  dark:         "bg-brand-black text-white border-transparent hover:bg-brand-black/85",
+  cta:          "bg-brand-black text-white border-transparent hover:bg-brand-black/85",
+  inverse:      "bg-brand-yellow text-brand-black border-transparent hover:bg-brand-yellow/90",
   outlineLight: "bg-transparent text-white border-white/60 hover:border-white hover:bg-white/10",
-  danger:       "bg-danger text-white border-brand-black hover:bg-danger/90",
-  ghost:        "bg-transparent text-brand-black border-brand-black/30 hover:border-brand-black",
-};
-
-// Warna bayangan per varian (key ke SHADOWS)
-const SHADOW_COLOR = {
-  // Tema gelap: semua tombol memakai bayangan gelap yang sama (--shadow), bukan emas.
-  primary: "ink", secondary: "ink", dark: "ink", danger: "ink",
-  cta: "ink", inverse: "ink",
-  outlineLight: "none", ghost: "none",
-};
-
-// Daftar LITERAL supaya Tailwind JIT mengenali semua class (jangan disusun dinamis)
-const SHADOWS = {
-  ink: {
-    sm: "shadow-[2px_2px_0_var(--shadow)]",
-    md: "shadow-[3px_3px_0_var(--shadow)]",
-    lg: "shadow-[4px_4px_0_var(--shadow)]",
-    xl: "shadow-[5px_5px_0_var(--shadow)]",
-  },
-  none: { sm: "", md: "", lg: "", xl: "" },
+  danger:       "bg-danger/10 text-danger border-transparent hover:bg-danger/20",
+  ghost:        "bg-transparent text-brand-black border-transparent hover:bg-brand-sand",
 };
 
 // Ukuran tombol, key dipakai sebagai prop `size` (fallback: md)
 const SIZES = {
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2 text-sm",
+  sm: "px-3.5 py-1.5 text-[13px] min-h-[36px]",
+  md: "px-5 py-2 text-sm min-h-[44px]",
   lg: "px-6 py-3 text-base",
   xl: "px-7 py-4 text-lg",
 };
@@ -57,22 +38,21 @@ const SIZES = {
 export function neoButtonClass({ variant = "primary", size = "md", disabled = false, className = "" } = {}) {
   const v = VARIANTS[variant] ? variant : "primary";
   const s = SIZES[size] ? size : "md";
-  const shadow = SHADOWS[SHADOW_COLOR[v]][s];
   return [
-    "inline-flex items-center justify-center gap-2 font-bold border-2 rounded-neo select-none",
+    "inline-flex items-center justify-center gap-2 font-semibold border-2 rounded-full select-none",
     "transition-all duration-100",
-    "focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-black",
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow",
     VARIANTS[v],
     SIZES[s],
     disabled
       ? "opacity-50 cursor-not-allowed"
-      : `cursor-pointer ${shadow} active:translate-x-[2px] active:translate-y-[2px] active:shadow-none`,
+      : "cursor-pointer active:scale-[0.97]",
     className,
   ].filter(Boolean).join(" ");
 }
 
 /**
- * NeoButton, tombol neobrutalist (border tebal + shadow offset "ditekan").
+ * NeoButton, tombol pil.
  *
  * Props:
  *   children : isi tombol (teks/ikon)

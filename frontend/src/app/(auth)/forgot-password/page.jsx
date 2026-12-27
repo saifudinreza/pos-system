@@ -28,7 +28,7 @@ const RESEND_SECONDS = 60; // sama dengan jeda kirim ulang di backend
 const inputClass =
   "w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow";
 const primaryBtn =
-  "w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors";
+  "w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base disabled:opacity-50 hover:bg-brand-black/85 transition-colors";
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState("email"); // email | verify | done
@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 justify-center mb-8">
           <LogoMark size={48} />
-          <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
+          <span className="font-serif text-4xl">SiKasirAI</span>
         </div>
 
         <div className="bg-white border-3 border-brand-black p-8" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
               </p>
               <Link
                 href="/login"
-                className="block w-full text-center py-3 bg-brand-yellow border-2 border-brand-black font-black text-base hover:bg-brand-yellow/80 transition-colors"
+                className="flex items-center justify-center w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base hover:bg-brand-black/85 transition-colors"
                 style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
               >
                 Masuk Sekarang →

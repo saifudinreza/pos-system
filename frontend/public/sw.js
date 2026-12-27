@@ -11,6 +11,7 @@
 //  - /_next/static/*      : cache-first (nama file sudah ber-hash, tidak berubah)
 //  - Gambar produk & QRIS : stale-while-revalidate (/api/media/* di backend,
 //                           /_next/image), dibatasi 300 entri
+//  - Ilustrasi pustaka    : cache-first (/images/pustaka/*, produk tanpa foto)
 //  - Font Google          : cache-first
 //  - API JSON             : TIDAK di-cache di sini (biar IndexedDB yang pegang)
 //
@@ -18,7 +19,7 @@
 // Dikecualikan dari middleware.js (matcher) supaya tidak di-redirect ke /login.
 // ============================================================
 
-const VERSION      = "v1";
+const VERSION      = "v2";
 const PAGE_CACHE   = `kasirai-pages-${VERSION}`;
 const STATIC_CACHE = `kasirai-static-${VERSION}`;
 const MEDIA_CACHE  = `kasirai-media-${VERSION}`;
@@ -127,6 +128,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    return;
+  }
+
+  if (url.origin === self.location.origin && url.pathname.startsWith("/images/pustaka/")) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
     return;
   }

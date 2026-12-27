@@ -188,11 +188,11 @@ function UpgradeContent() {
                 <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{error}</p>
               )}
 
-              <NeoInput label="Nama Lengkap *" id="u-name" required value={form.name}
+              <NeoInput label="Nama Lengkap" id="u-name" required value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder="Nama sesuai identitas" />
 
-              <NeoInput label="No. Telepon *" id="u-phone" required value={form.phone}
+              <NeoInput label="No. Telepon" id="u-phone" required value={form.phone}
                 onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
                 placeholder="08xxx" />
 

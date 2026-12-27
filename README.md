@@ -66,7 +66,7 @@ Kebanyakan project bootcamp berhenti di CRUD. KasirAI melangkah lebih jauh ke ar
 |---|---|
 | **Next.js 14** (App Router) | Framework utama, SSR, routing, API routes |
 | **React 18** | UI component-based |
-| **Tailwind CSS 3.4** | Styling, custom neobrutalism design system |
+| **Tailwind CSS 3.4** | Styling, design system krem & espresso (lihat `frontend/DESIGN_SYSTEM.md`) |
 | **Framer Motion** | Animasi halaman, landing page (parallax/reveal/stagger), 3D card flip |
 | **Zustand 5** | Global state management (cart, auth, AI, subscription) |
 | **Axios** | HTTP client dengan Bearer token interceptor |
@@ -450,7 +450,7 @@ npm run dev
 ### Skills yang didemonstrasikan
 
 `Next.js 14 App Router` `React 18` `Laravel 11` `PHP 8.3` `MySQL` `REST API Design`
-`Zustand` `Tailwind CSS` `Framer Motion` `Neobrutalism Design System`
+`Zustand` `Tailwind CSS` `Framer Motion` `Design System Krem & Espresso`
 `Multi-tenant Architecture` `Laravel Sanctum` `Laravel Global Scope`
 `SaaS Subscription Billing` `Groq AI Integration` `OpenRouter Fallback` `LLM Rate Limiting`
 `Midtrans Split Payment (Production)` `WhatsApp API` `PDF & Excel Export`

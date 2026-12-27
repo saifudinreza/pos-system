@@ -17,6 +17,9 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import Fab from "@/components/mobile/Fab";
+import ProductArt from "@/components/ui/ProductArt";
+import { toast } from "@/stores/toastStore";
 import Link from "next/link";
 import { useProducts }    from "@/hooks/useProducts";
 import { useDebounce }    from "@/hooks/useDebounce";
@@ -187,7 +190,7 @@ export default function ProductsPage() {
   const handleDelete = async (id, name) => {
     if (!confirm(`Hapus produk "${name}"?`)) return;
     try { await deleteProduct(id); }
-    catch (err) { alert(getErrorMessage(err)); }
+    catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   /**
@@ -207,7 +210,7 @@ export default function ProductsPage() {
       });
       refreshProducts();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast(getErrorMessage(err), "error");
     }
   };
 
@@ -239,13 +242,10 @@ export default function ProductsPage() {
       key: "name", label: "Produk",
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          {row.image_url
-            ? <img loading="lazy" decoding="async" src={row.image_url} alt={val} className="w-9 h-9 object-cover border-2 border-brand-black/20 shrink-0" />
-            : <div className="w-9 h-9 bg-brand-gray border-2 border-brand-black/10 shrink-0 flex items-center justify-center text-xs text-brand-black/30"></div>
-          }
+          <ProductArt src={row.image_url} name={val} category={row.category?.name} className="w-11 h-11" />
           <div>
             <p className="font-bold text-sm">{val}</p>
-            <p className="text-[10px] text-brand-black/40 font-mono">{row.sku}</p>
+            <p className="text-xs text-brand-black/40 font-mono">{row.sku}</p>
           </div>
         </div>
       ),
@@ -261,7 +261,7 @@ export default function ProductsPage() {
       label: "Modal",
       render: (v, row) => (
         <div>
-          <p className="font-mono font-bold">{v ? formatCurrency(v) : <span className="text-brand-black/30">, </span>}</p>
+          <p className="font-mono font-bold">{v ? formatCurrency(v) : <span className="text-brand-muted">-</span>}</p>
           {v > 0 && row.price > 0 && (
             <p className="text-[10px] font-black text-green-600 font-mono">
               +{Math.round(((row.price - v) / v) * 100)}% margin
@@ -286,12 +286,12 @@ export default function ProductsPage() {
           <button
             type="button"
             onClick={() => handleToggleStatus(row)}
-            className={`relative w-10 h-5 border-2 border-brand-black transition-colors shrink-0 ${v ? "bg-brand-yellow" : "bg-brand-gray"}`}
+            className={`relative w-10 h-6 rounded-full border-2 border-brand-black transition-colors shrink-0 ${v ? "bg-success" : "bg-brand-sand"}`}
             style={{ boxShadow: "1px 1px 0 var(--shadow)" }}
             title={v ? "Nonaktifkan" : "Aktifkan"}
           >
             <span
-              className={`absolute top-[1px] w-3.5 h-3.5 border-2 border-brand-black bg-white transition-all ${v ? "left-[18px]" : "left-[1px]"}`}
+              className={`absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all ${v ? "left-[19px]" : "left-[2px]"}`}
             />
           </button>
           <NeoBadge color={v ? "green" : "gray"}>{v ? "Aktif" : "Nonaktif"}</NeoBadge>
@@ -325,7 +325,8 @@ export default function ProductsPage() {
             }
           </p>
         </div>
-        <NeoButton onClick={() => openModal()}>+ Tambah Produk</NeoButton>
+        <NeoButton className="max-lg:hidden" onClick={() => openModal()}>+ Tambah Produk</NeoButton>
+        <Fab label="Tambah" onClick={() => openModal()} />
       </div>
 
       {/* Plan limit banner */}
@@ -350,7 +351,7 @@ export default function ProductsPage() {
         </div>
       )}
 
-      <div className="flex gap-3 flex-wrap">
+      <div className="filter-bar flex gap-2 sm:gap-3 flex-wrap">
         {isDeveloper && (
           <select onChange={handleTenantChange} value={selectedTenant}
             className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white font-bold"
@@ -365,7 +366,7 @@ export default function ProductsPage() {
         )}
         <input value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari produk atau SKU..."
-          className="flex-1 min-w-[200px] px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
+          className="flex-1 min-w-full sm:min-w-[200px] order-first px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
           style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
         <select onChange={(e) => updateFilters({ is_active: e.target.value, page: 1 })}
           className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white"
@@ -416,7 +417,7 @@ export default function ProductsPage() {
         <div className="flex justify-center gap-2 flex-wrap">
           {Array.from({ length: Math.min(meta.last_page, 10) }, (_, i) => i + 1).map((p) => (
             <button key={p} onClick={() => goToPage(p)}
-              className={`w-9 h-9 text-sm font-bold border-2 border-brand-black ${p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
+              className={`w-11 h-11 text-sm font-bold border-2 border-brand-black ${p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>{p}</button>
           ))}
         </div>
@@ -441,12 +442,12 @@ export default function ProductsPage() {
             <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{formError}</p>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <NeoInput label="Nama Produk *" id="prod-name" required
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <NeoInput label="Nama Produk" id="prod-name" required
               value={form.name} onChange={handleFieldChange("name")}
               placeholder="Contoh: Es Teh Manis" />
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-bold text-brand-black">SKU *</label>
+              <label htmlFor="prod-sku" className="text-sm font-bold text-brand-black">SKU <span className="text-red-500">*</span></label>
               <div className="flex gap-2">
                 <input
                   id="prod-sku"
@@ -454,7 +455,7 @@ export default function ProductsPage() {
                   value={form.sku}
                   onChange={handleFieldChange("sku")}
                   placeholder="Contoh: ETM-001"
-                  className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
                   style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                 />
                 <button
@@ -470,14 +471,14 @@ export default function ProductsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-3">
-            <NeoInput label="Harga Jual (Rp) *" id="prod-price" type="number" required min="0"
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <NeoInput label="Harga Jual (Rp)" id="prod-price" type="number" required min="0"
               value={form.price} onChange={handleFieldChange("price")}
               placeholder="5000" />
             <NeoInput label="Harga Modal (Rp)" id="prod-cost" type="number" min="0"
               value={form.cost} onChange={handleFieldChange("cost")}
               placeholder="4500" />
-            <NeoInput label="Stok *" id="prod-stock" type="number" required min="0"
+            <NeoInput label="Stok" id="prod-stock" type="number" required min="0"
               value={form.stock} onChange={handleFieldChange("stock")}
               placeholder="100" />
             <NeoInput label="Min. Stok" id="prod-alert" type="number" min="0"

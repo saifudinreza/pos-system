@@ -15,6 +15,7 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import { useRouter } from "next/navigation";
 import {
   UserCircle, Mail, Shield, CreditCard,
@@ -118,7 +119,7 @@ export default function ProfilePage() {
       await subscriptionService.cancelPending();
       setPending(null);
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast(getErrorMessage(err), "error");
     } finally {
       setCancelling(false);
     }

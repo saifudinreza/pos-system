@@ -65,11 +65,11 @@ export default function SalesChart({ data = [] }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} />
+        <CartesianGrid strokeDasharray="0" stroke="#D8C4AE" strokeOpacity={0.6} />
         <XAxis
           dataKey="label"
           tick={{ fontSize: 11, fontFamily: "JetBrains Mono, monospace", fontWeight: 600 }}
-          axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
+          axisLine={{ stroke: "#D8C4AE", strokeWidth: 2 }}
           tickLine={false}
         />
         <YAxis
@@ -82,10 +82,10 @@ export default function SalesChart({ data = [] }) {
         <Line
           type="monotone"
           dataKey="total_revenue"
-          stroke="#D8C28A"
+          stroke="#8C5429"
           strokeWidth={3}
-          dot={{ r: 5, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
-          activeDot={{ r: 7, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
+          dot={{ r: 5, fill: "#8C5429", stroke: "#FFFCF8", strokeWidth: 2 }}
+          activeDot={{ r: 7, fill: "#8C5429", stroke: "#FFFCF8", strokeWidth: 2 }}
         />
       </LineChart>
     </ResponsiveContainer>

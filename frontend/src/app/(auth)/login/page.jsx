@@ -41,14 +41,14 @@ const LOADING_PHASES = [
 
 // Konfigurasi partikel melayang
 const PARTICLES = [
-  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#D8C28A", delay: 0, dur: 4 },
-  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#4ADE80", delay: 0.8, dur: 3.5 },
-  { left: "42%", bottom: "-15px", w: 18, h: 18, bg: "#FF7AB6", delay: 1.6, dur: 5 },
-  { left: "60%", bottom: "-25px", w: 12, h: 12, bg: "#0066FF", delay: 0.4, dur: 4.2 },
-  { left: "75%", bottom: "-10px", w: 16, h: 16, bg: "#8B5CF6", delay: 2.0, dur: 3.8 },
-  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#D8C28A", delay: 1.2, dur: 4.5 },
-  { left: "5%",  bottom: "-40px", w: 8,  h: 8,  bg: "#FF3B3B", delay: 2.4, dur: 3.2 },
-  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#4ADE80", delay: 0.6, dur: 4.8 },
+  { left: "10%", bottom: "-20px", w: 14, h: 14, bg: "#B87845", delay: 0, dur: 4 },
+  { left: "25%", bottom: "-30px", w: 10, h: 10, bg: "#55703A", delay: 0.8, dur: 3.5 },
+  { left: "42%", bottom: "-15px", w: 18, h: 18, bg: "#D3B99E", delay: 1.6, dur: 5 },
+  { left: "60%", bottom: "-25px", w: 12, h: 12, bg: "#8C5429", delay: 0.4, dur: 4.2 },
+  { left: "75%", bottom: "-10px", w: 16, h: 16, bg: "#E0A048", delay: 2.0, dur: 3.8 },
+  { left: "88%", bottom: "-35px", w: 11, h: 11, bg: "#B87845", delay: 1.2, dur: 4.5 },
+  { left: "5%",  bottom: "-40px", w: 8,  h: 8,  bg: "#A53C24", delay: 2.4, dur: 3.2 },
+  { left: "50%", bottom: "-18px", w: 13, h: 13, bg: "#55703A", delay: 0.6, dur: 4.8 },
 ];
 
 // ======================================================
@@ -352,7 +352,7 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="flex items-center gap-3 justify-center mb-8">
             <LogoMark size={48} />
-            <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
+            <span className="font-serif text-4xl">SiKasirAI</span>
           </div>
 
           {/* Form box */}
@@ -444,7 +444,7 @@ export default function LoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="text-[11px] text-green-600 font-mono flex items-center gap-1.5 font-semibold"
                 >
-                  <CheckCircle2 size={12} color="#4ADE80" />
+                  <CheckCircle2 size={12} color="#55703A" />
                   Server cloud siap
                 </motion.p>
               )}
@@ -453,7 +453,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors"
+                className="w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base disabled:opacity-50 hover:bg-brand-black/85 transition-colors"
                 style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
               >
                 {isLoading ? "Masuk..." : "Masuk →"}

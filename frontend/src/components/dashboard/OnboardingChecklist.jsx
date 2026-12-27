@@ -45,7 +45,7 @@ export default function OnboardingChecklist({ steps }) {
   };
 
   return (
-    <NeoCard noPad className="slide-up">
+    <NeoCard noPad className="slide-up overflow-hidden">
       <div className="px-5 py-4 border-b-2 border-brand-black flex items-center justify-between gap-3 bg-brand-yellow">
         <div>
           <h3 className="font-black text-base font-grotesk">Mulai dalam {steps.length} langkah</h3>

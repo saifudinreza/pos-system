@@ -24,6 +24,18 @@ const api = axios.create({
   // Jika kita paksa application/json, upload gambar produk akan gagal
 });
 
+// Jumlah request yang sedang berjalan, dipakai "tarik untuk segarkan" supaya
+// ikonnya berhenti tepat saat data baru selesai dimuat.
+let inflight = 0;
+const settle = () => { inflight = Math.max(0, inflight - 1); };
+
+/** waitForIdle, selesai saat tidak ada request berjalan (paling lama `max` ms). */
+export async function waitForIdle(max = 8000) {
+  const until = Date.now() + max;
+  await new Promise((r) => setTimeout(r, 150)); // beri waktu halaman memulai request
+  while (inflight > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+}
+
 // ============================================================
 // INTERCEPTOR REQUEST, "Pemeriksaan sebelum surat dikirim"
 // Analogi: seperti petugas pos yang selalu cek apakah ada materai (token)
@@ -31,6 +43,7 @@ const api = axios.create({
 // ============================================================
 api.interceptors.request.use(
   (config) => {
+    inflight++;
     // Hanya akses localStorage di browser (bukan saat SSR di server Next.js)
     // Analogi: kurir hanya bawa kunci kalau sedang di dunia nyata, bukan di mimpi
     if (typeof window !== "undefined") {
@@ -55,6 +68,7 @@ api.interceptors.response.use(
   // Respons sukses (2xx): paksa semua URL gambar ke HTTPS
   // Ini fix Mixed Content error, backend Render generate http:// tapi Vercel pakai https://
   (response) => {
+    settle();
     // LEWATI respons biner (download PDF/Excel, responseType: "blob"),
     // Blob tidak bisa di-stringify (hasilnya "{}") dan akan merusak file unduhan.
     if (response.config?.responseType === "blob") return response;
@@ -69,6 +83,7 @@ api.interceptors.response.use(
 
   // Respons error: periksa jenis errornya
   (error) => {
+    settle();
     if (typeof window !== "undefined") {
       if (error.response?.status === 401) {
         // 401 = Unauthorized: token tidak valid atau sudah expired

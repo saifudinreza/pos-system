@@ -13,15 +13,17 @@ import NeoCard from "@/components/ui/NeoCard";
 import NeoBadge from "@/components/ui/NeoBadge";
 
 const COLORS = [
-  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#D8C28A", rule: "Aksen emas (10%): CTA utama (dalam aplikasi), penanda aktif, 1 highlight kata per section" },
-  { name: "brand-black", cls: "bg-brand-black", hex: "#081E19", rule: "Latar terdalam (header tabel, tombol cta). text-brand-black = teks krem #F2EEE3, border-brand-black = garis sage #8FA39B", light: true },
-  { name: "brand-cream", cls: "bg-brand-cream", hex: "#0F2A24", rule: "Latar utama halaman (60%)" },
-  { name: "brand-gray", cls: "bg-brand-gray", hex: "#173B32", rule: "Permukaan: kartu, input, section alternatif (30%). bg-white = warna ini" },
-  { name: "success", cls: "bg-success", hex: "#4ADE80", rule: "Berhasil, lunas, aman" },
-  { name: "danger", cls: "bg-danger", hex: "#EF4444", rule: "Error, bahaya, hapus", light: true },
-  { name: "warning", cls: "bg-warning", hex: "#FB923C", rule: "Peringatan, stok menipis" },
-  { name: "info", cls: "bg-info", hex: "#60A5FA", rule: "Informasi netral", light: true },
-  { name: "accent", cls: "bg-accent", hex: "#A78BFA", rule: "Aksen sekunder: dekorasi dan grafik", light: true },
+  { name: "brand-black", cls: "bg-brand-black", hex: "#22140D", rule: "Espresso: teks, tombol utama, panel gelap. border-brand-black = garis halus #D8C4AE", light: true },
+  { name: "brand-yellow", cls: "bg-brand-yellow", hex: "#B87845", rule: "Karamel: pilihan aktif & sorotan. Teks di atasnya selalu espresso" },
+  { name: "brand-rust", cls: "bg-brand-rust", hex: "#8C5429", rule: "Tautan & total harga di latar terang", light: true },
+  { name: "brand-cream", cls: "bg-brand-cream", hex: "#F5ECE2", rule: "Latar halaman" },
+  { name: "brand-sand", cls: "bg-brand-sand", hex: "#EADCCB", rule: "Kotak lembut & hover" },
+  { name: "white", cls: "bg-white", hex: "#FFFCF8", rule: "Permukaan: kartu, input, sheet" },
+  { name: "success", cls: "bg-success", hex: "#55703A", rule: "Berhasil, lunas, aman", light: true },
+  { name: "danger", cls: "bg-danger", hex: "#A53C24", rule: "Error, bahaya, hapus", light: true },
+  { name: "warning", cls: "bg-warning", hex: "#E0A048", rule: "Peringatan, stok menipis" },
+  { name: "info", cls: "bg-info", hex: "#3A627A", rule: "Informasi netral", light: true },
+  { name: "accent", cls: "bg-accent", hex: "#73547C", rule: "Aksen sekunder grafik", light: true },
 ];
 
 const TYPE = [
@@ -57,9 +59,9 @@ const Section = ({ title, children, note }) => (
 export default function DesignSystemPage() {
   return (
     <div className="bg-brand-cream text-brand-black p-5 sm:p-8 min-h-[80vh]">
-      <h1 className="font-grotesk text-h1 mb-2">Design System KasirAI</h1>
+      <h1 className="font-grotesk text-h1 mb-2">Design System SiKasirAI</h1>
       <p className="text-body text-brand-black/70 font-medium mb-10 max-w-2xl">
-        Gaya neobrutalism: border tebal, bayangan tanpa blur, sudut tegas. Token warna ada di{" "}
+        Gaya krem & espresso: garis tipis, tombol pil, judul serif, karamel hanya untuk pilihan aktif. Token warna ada di{" "}
         <code className="font-mono text-small bg-white border border-brand-black/30 px-1">src/app/globals.css</code>, aturan
         lengkap di <code className="font-mono text-small bg-white border border-brand-black/30 px-1">frontend/DESIGN_SYSTEM.md</code>.
       </p>
@@ -132,7 +134,7 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section title="Kartu" note="Sudut tegas. md untuk dashboard, lg untuk landing page.">
+      <Section title="Kartu" note="md untuk dashboard, lg untuk landing page.">
         <div className="grid sm:grid-cols-3 gap-5">
           <NeoCard><p className="font-grotesk text-h4">default · md</p><p className="text-small font-medium text-brand-black/65">Kartu biasa di dashboard.</p></NeoCard>
           <NeoCard variant="highlight" size="lg"><p className="font-grotesk text-h4">highlight · lg</p><p className="text-small font-medium">Kartu yang ingin ditonjolkan.</p></NeoCard>

@@ -7,7 +7,7 @@
 // jadi bisa dibuka-tutup tanpa JavaScript dan ramah keyboard.
 // ============================================================
 
-import { Reveal } from "./motion";
+import { Plus } from "lucide-react";
 import { CONTACT } from "@/lib/contact";
 
 const FAQS = [
@@ -51,49 +51,26 @@ const FAQS = [
  */
 export default function FAQSection() {
   return (
-    <section id="faq" className="relative z-[1] py-20 px-4 sm:px-6 scroll-mt-28">
-      <div className="max-w-3xl mx-auto">
-        <Reveal className="text-center mb-10">
-          <div className="inline-block bg-brand-black text-brand-yellow px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-4">
-            FAQ
-          </div>
-          <h2 className="text-h2 text-brand-black font-grotesk">
-            Pertanyaan yang sering ditanyakan
-          </h2>
-        </Reveal>
-
-        <div className="flex flex-col gap-4">
-          {FAQS.map((item) => (
-            <details
-              key={item.q}
-              className="group bg-white border-3 border-brand-black"
-              style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
-            >
-              <summary className="cursor-pointer list-none flex items-center justify-between gap-4 px-5 py-4 font-black font-grotesk text-lg text-brand-black focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand-yellow">
-                {item.q}
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 w-8 h-8 border-2 border-brand-black bg-brand-yellow flex items-center justify-center font-black"
-                >
-                  <span className="block transition-transform group-open:rotate-45">+</span>
-                </span>
-              </summary>
-              <p className="px-5 pb-5 text-brand-black/70 font-medium leading-relaxed">{item.a}</p>
+    <section className="faq" id="faq">
+      <div className="w">
+        <div>
+          <h2>Yang sering ditanyakan</h2>
+          <p style={{ marginTop: 20, color: "var(--mute)" }}>
+            Belum menemukan jawabannya?{" "}
+            <a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noopener noreferrer"
+              style={{ color: "var(--rust)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>
+              Tanya lewat WhatsApp
+            </a>
+          </p>
+        </div>
+        <div>
+          {FAQS.map((item, i) => (
+            <details key={item.q} open={i === 0}>
+              <summary>{item.q}<Plus size={20} aria-hidden="true" style={{ flex: "none" }} /></summary>
+              <p>{item.a}</p>
             </details>
           ))}
         </div>
-
-        <p className="text-center mt-8 text-brand-black/60 font-medium">
-          Belum menemukan jawabannya?{" "}
-          <a
-            href={`https://wa.me/${CONTACT.whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-black text-brand-black underline underline-offset-2"
-          >
-            Tanya lewat WhatsApp
-          </a>
-        </p>
       </div>
     </section>
   );

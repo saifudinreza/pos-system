@@ -20,11 +20,11 @@
 //      d. Setelah bayar:    Midtrans kirim webhook ke backend
 //      e. Backend update:   order.status → paid, transaction.status → settlement
 //
-// STRUKTUR LAYOUT (dua kolom):
-//   Left  (flex-1, ~60%): Grid produk + search + filter kategori
-//   Right (w-80, ~40%):   Keranjang + ringkasan harga + tombol bayar
-//
-//   Di mobile: keranjang tersembunyi → buka via tombol  (slide-over dari kanan)
+// STRUKTUR LAYOUT:
+//   Desktop (lg+): grid produk (kiri) + keranjang yang selalu terlihat (kanan)
+//   HP/tablet    : grid produk bisa ditarik untuk menyegarkan katalog, tombol
+//                  keranjang mengambang, keranjang & semua dialog tampil sebagai
+//                  lembar dari bawah (components/mobile/BottomSheet.jsx)
 //
 // State management:
 //   - cartStore (Zustand): keranjang, persists selama sesi, tidak hilang saat navigate
@@ -43,7 +43,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
-import { QrCode } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import BottomSheet         from "@/components/mobile/BottomSheet";
+import PullToRefresh       from "@/components/mobile/PullToRefresh";
+import SwipeRow            from "@/components/mobile/SwipeRow";
+import ProductArt          from "@/components/ui/ProductArt";
+import { neoButtonClass }  from "@/components/ui/NeoButton";
+import { toast }           from "@/stores/toastStore";
 import productService     from "@/services/productService";
 import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
@@ -74,6 +81,10 @@ import {
 //   editTarget === {}    → form tambah produk baru (FORM VIEW)
 //   editTarget === {...} → form edit produk yang ada (FORM VIEW)
 // ============================================================
+// Tombol di kaki dialog
+const BTN_MAIN  = neoButtonClass({ variant: "primary",   size: "lg", className: "flex-1 disabled:opacity-40 disabled:cursor-not-allowed" });
+const BTN_PLAIN = neoButtonClass({ variant: "secondary", size: "lg", className: "flex-1" });
+
 const EMPTY_PROD = {
   name: "", sku: "", price: "", stock: "", stock_alert: "5",
   category_id: "", is_active: true, image: null
@@ -85,8 +96,9 @@ const EMPTY_PROD = {
  * yang diterima, sistem menghitung kembalian (dan menolak tombol proses
  * kalau uang kurang). Ada tombol quick amount (uang pas, bulatkan ke 5rb, dst).
  * onConfirm(cashAmount) dipanggil setelah nominal cukup.
+ * Isi lembar: di-mount hanya saat dibuka, jadi nominal selalu mulai kosong.
  */
-function CashPaymentModal({ isOpen, onClose, total, onConfirm }) {
+function CashPaymentModal({ total, onConfirm, onClose }) {
   const [cashInput, setCashInput] = useState("");
   const cash    = parseFloat(cashInput) || 0;
   const change  = cash - total;
@@ -96,62 +108,44 @@ function CashPaymentModal({ isOpen, onClose, total, onConfirm }) {
     .filter((v) => v >= total)
     .slice(0, 6);
 
-  if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}>
-      <div className="bg-white border-2 border-brand-black w-full max-w-sm" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        <div className="px-5 py-4 bg-brand-yellow border-b-2 border-brand-black">
-          <h3 className="font-black text-lg font-grotesk"> Bayar Tunai</h3>
+    <>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-5 space-y-4">
+        <div className="flex justify-between items-baseline">
+          <span className="text-brand-muted">Total</span>
+          <span className="font-bold text-3xl font-mono tracking-tight">{formatCurrency(total)}</span>
         </div>
-        <div className="p-5 space-y-4">
-          <div className="flex justify-between items-center py-2 border-2 border-brand-black px-3 bg-brand-cream">
-            <span className="font-bold text-sm">Total Bayar</span>
-            <span className="font-black text-xl font-mono">{formatCurrency(total)}</span>
-          </div>
-          <div>
-            <label className="text-sm font-bold block mb-1">Uang Diterima (Rp)</label>
-            <input
-              type="number"
-              value={cashInput}
-              onChange={(e) => setCashInput(e.target.value)}
-              placeholder="0"
-              className="w-full px-3 py-3 text-2xl font-black font-mono border-2 border-brand-black outline-none focus:border-brand-yellow text-right"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-              autoFocus
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {QUICK.map((amt) => (
-              <button key={amt} onClick={() => setCashInput(String(amt))}
-                className="py-1.5 text-xs font-bold border-2 border-brand-black hover:bg-brand-yellow transition-colors"
-                style={{ boxShadow: "1px 1px 0 var(--shadow)" }}>
-                {formatCurrency(amt)}
-              </button>
-            ))}
-          </div>
-          {cash > 0 && (
-            <div className={`flex justify-between text-base font-black p-3 border-2 ${enough ? "bg-green-50 border-green-400" : "bg-red-50 border-red-400"}`}>
-              <span>KEMBALIAN</span>
-              <span className={`font-mono ${enough ? "text-green-700" : "text-red-600"}`}>
-                {enough ? formatCurrency(change) : "Kurang " + formatCurrency(-change)}
-              </span>
-            </div>
-          )}
+        <label className="block font-semibold text-sm">
+          Uang diterima (Rp)
+          <input
+            type="number" inputMode="numeric"
+            value={cashInput}
+            onChange={(e) => setCashInput(e.target.value)}
+            placeholder="0"
+            className="mt-1.5 w-full h-14 px-4 !text-2xl font-bold font-mono border-2 border-brand-black bg-white text-right"
+            autoFocus
+          />
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          {QUICK.map((amt) => (
+            <button key={amt} type="button" onClick={() => setCashInput(String(amt))}
+              className="min-h-[44px] text-sm font-semibold border-2 border-brand-black hover:bg-brand-sand">
+              {amt === total ? "Uang pas" : formatCurrency(amt)}
+            </button>
+          ))}
         </div>
-        <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream">
-          <button onClick={onClose}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            Batal
-          </button>
-          <button onClick={() => enough && onConfirm(cash)} disabled={!enough}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ boxShadow: enough ? "2px 2px 0 var(--shadow)" : "none" }}>
-            Proses Bayar
-          </button>
-        </div>
+        {cash > 0 && (
+          <div className={`flex justify-between text-lg font-bold p-3 rounded-xl ${enough ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
+            <span>{enough ? "Kembalian" : "Kurang"}</span>
+            <span className="font-mono">{formatCurrency(Math.abs(change))}</span>
+          </div>
+        )}
       </div>
-    </div>
+      <div className="shrink-0 border-t border-brand-black px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3">
+        <button type="button" onClick={onClose} className={BTN_PLAIN}>Batal</button>
+        <button type="button" onClick={() => enough && onConfirm(cash)} disabled={!enough} className={BTN_MAIN}>Selesaikan</button>
+      </div>
+    </>
   );
 }
 
@@ -166,47 +160,33 @@ function QrisPaymentModal({ imageUrl, total, onClose, onConfirm }) {
   const [checked, setChecked] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}
-      role="dialog" aria-modal="true" aria-labelledby="qris-title">
-      <div className="bg-white border-2 border-brand-black w-full max-w-sm max-h-[92vh] flex flex-col" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        <div className="px-5 py-3 bg-brand-yellow border-b-2 border-brand-black shrink-0">
-          <h3 id="qris-title" className="font-black text-lg font-grotesk">Bayar QRIS Toko</h3>
+    <>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 space-y-3">
+        <div className="flex justify-between items-baseline">
+          <span className="text-brand-muted">Total</span>
+          <span className="font-bold text-3xl font-mono tracking-tight">{formatCurrency(total)}</span>
         </div>
-        <div className="p-4 space-y-3 overflow-y-auto">
-          <div className="flex justify-between items-center py-2 border-2 border-brand-black px-3 bg-brand-cream">
-            <span className="font-bold text-sm">Total Bayar</span>
-            <span className="font-black text-xl font-mono">{formatCurrency(total)}</span>
-          </div>
-          {/* Latar selalu putih supaya QR tetap terbaca di tema gelap */}
-          <div className="border-2 border-brand-black p-2" style={{ background: "#fff" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageUrl} alt="QRIS toko" className="w-full max-h-[38vh] object-contain" />
-          </div>
-          <p className="text-xs text-center text-brand-black/60">
-            Minta pelanggan scan, lalu ketik nominal <b>{formatCurrency(total)}</b>.
-          </p>
+        {/* Latar selalu putih supaya QR mudah dipindai */}
+        <div className="border-2 border-brand-black p-2" style={{ background: "#fff" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={imageUrl} alt="QRIS toko" className="w-full max-h-[38vh] object-contain" />
         </div>
-        {/* Centang + tombol di luar area scroll, selalu terlihat di layar pendek */}
-        <div className="px-4 py-3 border-t-2 border-brand-black bg-brand-cream shrink-0 space-y-3">
-          <label className="flex items-start gap-2 text-xs font-bold border-2 border-brand-black p-3 cursor-pointer">
-            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0" />
-            <span>Saya sudah cek uang {formatCurrency(total)} masuk di aplikasi bank / e-wallet toko.</span>
-          </label>
-          <div className="flex gap-3">
-          <button onClick={onClose}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            Batal
-          </button>
-          <button onClick={onConfirm} disabled={!checked}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ boxShadow: checked ? "2px 2px 0 var(--shadow)" : "none" }}>
-            Konfirmasi Lunas
-          </button>
-          </div>
+        <p className="text-sm text-center text-brand-muted">
+          Minta pelanggan scan, lalu ketik nominal <b>{formatCurrency(total)}</b>.
+        </p>
+      </div>
+      {/* Centang + tombol di luar area scroll, selalu terlihat di layar pendek */}
+      <div className="shrink-0 border-t border-brand-black px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <label className="flex items-start gap-3 text-sm font-semibold rounded-xl bg-brand-cream p-3 cursor-pointer">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5" />
+          <span>Saya sudah cek uang {formatCurrency(total)} masuk di aplikasi bank / e-wallet toko.</span>
+        </label>
+        <div className="flex gap-3">
+          <button type="button" onClick={onClose} className={BTN_PLAIN}>Batal</button>
+          <button type="button" onClick={onConfirm} disabled={!checked} className={BTN_MAIN}>Konfirmasi lunas</button>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -218,7 +198,7 @@ function QrisPaymentModal({ imageUrl, total, onClose, onConfirm }) {
  */
 function ReceiptModal({ isOpen, data, onClose }) {
   const [sending, setSending] = useState(false);
-  if (!isOpen || !data) return null;
+  if (!data) return null;
 
   /**
    * buildWhatsAppText, Susun teks struk berformat WhatsApp (bold via *).
@@ -299,7 +279,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
    */
   const handleWhatsApp = async () => {
     const phone = (data.customer_phone ?? "").replace(/\D/g, "");
-    if (!phone) return alert("Nomor HP customer belum diisi di kolom No. HP.");
+    if (!phone) return toast("Nomor HP pelanggan belum diisi di kolom No. HP.", "error");
 
     setSending(true);
     try {
@@ -310,28 +290,33 @@ function ReceiptModal({ isOpen, data, onClose }) {
       });
       const json = await res.json();
       if (json.status) {
-        alert("Struk berhasil dikirim ke WhatsApp customer!");
+        toast("Struk terkirim ke WhatsApp pelanggan.", "success");
       } else {
-        alert("Gagal kirim: " + (json.reason ?? "Cek token Fonnte di server."));
+        toast("Gagal kirim: " + (json.reason ?? "Cek token Fonnte di server."), "error");
       }
     } catch (err) {
-      alert("Gagal kirim WhatsApp: " + err.message);
+      toast("Gagal kirim WhatsApp: " + err.message, "error");
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}>
-      <div className="bg-white border-2 border-brand-black w-full max-w-sm flex flex-col max-h-[92vh]"
-        style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        {/* Header */}
-        <div className="px-5 py-4 bg-green-400 border-b-2 border-brand-black text-center shrink-0">
-          <div className="text-4xl mb-1 font-black text-green-900"></div>
-          <h3 className="font-black text-xl font-grotesk">PEMBAYARAN SUKSES</h3>
+    <BottomSheet
+      isOpen={isOpen} onClose={onClose} title="Pembayaran lunas" size="sm"
+      footer={
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <button type="button" onClick={handlePrint} className={BTN_PLAIN}>Cetak</button>
+            <button type="button" onClick={handleWhatsApp} disabled={sending} className={BTN_PLAIN + " disabled:opacity-50"}>
+              {sending ? "Mengirim..." : "WhatsApp"}
+            </button>
+          </div>
+          <button type="button" onClick={onClose} className={BTN_MAIN + " w-full"}>Transaksi baru</button>
         </div>
-        {/* Struk */}
-        <div className="flex-1 overflow-y-auto p-5 font-mono text-sm space-y-1 scrollbar-thin">
+      }
+    >
+        <div className="text-sm space-y-1">
           <div className="text-center border-b-2 border-dashed border-brand-black/30 pb-3 mb-3">
             <p className="font-black text-base">{data.store_name ?? "KasirAI"}</p>
             <p className="text-xs text-brand-black/50">Struk Pembelian</p>
@@ -372,28 +357,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
             <br />Sampai jumpa lagi.
           </div>
         </div>
-        {/* Actions */}
-        <div className="p-4 border-t-2 border-brand-black space-y-2 bg-brand-cream shrink-0">
-          <div className="flex gap-2">
-            <button onClick={handlePrint}
-              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-              Print Struk
-            </button>
-            <button onClick={handleWhatsApp} disabled={sending}
-              className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-green-400 hover:bg-green-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-              {sending ? "Mengirim..." : "WhatsApp"}
-            </button>
-          </div>
-          <button onClick={onClose}
-            className="w-full py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            Transaksi Baru
-          </button>
-        </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -496,64 +460,52 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
       await productService.delete(p.id);
       loadList();
       onProductSaved?.();
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
-  // Panel tidak dirender kalau tidak terbuka (optimasi performa)
-  if (!isOpen) return null;
-
   return (
-    <>
-      {/* Backdrop: klik di luar panel → tutup */}
-      <div className="fixed inset-0 bg-brand-black/50 z-40" onClick={onClose} />
-
-      {/* Panel slide dari kanan */}
-      <div className="fixed right-0 top-0 h-full w-full max-w-md bg-white border-l-2 border-brand-black z-50 flex flex-col" style={{ boxShadow: "-6px 0 0 var(--shadow)" }}>
-        {/* Header panel */}
-        <div className="px-4 py-3 bg-brand-black text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            {/* Tombol kembali ke list, hanya tampil saat di FORM VIEW */}
-            {editTarget !== null && (
-              <button onClick={backToList} className="text-white/60 hover:text-white font-black mr-1">←</button>
-            )}
-            <span className="font-black font-grotesk text-sm">
-              {editTarget === null ? "Kelola Produk" : editTarget?.id ? "Edit Produk" : "Tambah Produk"}
-            </span>
-          </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white font-black"></button>
+    <BottomSheet isOpen={isOpen} onClose={onClose} label="Kelola produk" size="md" bare full below={1024}>
+        <div className="px-5 pb-3 lg:pt-4 flex items-center justify-between gap-3 shrink-0">
+          <h2 className="text-2xl">
+            {editTarget === null ? "Kelola produk" : editTarget?.id ? "Edit produk" : "Tambah produk"}
+          </h2>
+          <button type="button" onClick={editTarget === null ? onClose : backToList}
+            className="min-h-[44px] px-2 -mr-2 text-sm font-semibold text-brand-rust">
+            {editTarget === null ? "Tutup" : "Kembali"}
+          </button>
         </div>
 
         {/* ── LIST VIEW: tampilkan daftar produk ── */}
         {editTarget === null && (
           <>
-            <div className="p-3 border-b-2 border-brand-black flex gap-2 shrink-0">
+            <div className="px-5 pb-3 border-b-2 border-brand-black flex gap-2 shrink-0">
               <input value={search} onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari produk..." className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow" style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
               <button onClick={openNew}
-                className="px-3 py-2 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-brand-yellow/80 transition-colors"
-                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
+                className={neoButtonClass({ variant: "primary" })}>
                 + Tambah
               </button>
             </div>
             <div className="flex-1 overflow-y-auto divide-y divide-brand-black/10">
-              {loading && <p className="text-center py-8 text-sm text-brand-black/40">Memuat...</p>}
+              {loading && list.length === 0 && Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="flex items-center gap-3 px-5 py-3">
+                  <div className="skeleton w-11 h-11 shrink-0" />
+                  <div className="flex-1 space-y-2"><div className="skeleton h-4 w-1/2" /><div className="skeleton h-3 w-1/3" /></div>
+                </div>
+              ))}
               {!loading && list.length === 0 && <p className="text-center py-8 text-sm text-brand-black/40">Tidak ada produk</p>}
               {list.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 px-4 py-3 hover:bg-brand-cream transition-colors">
-                  {p.image_url
-                    ? <img loading="lazy" decoding="async" src={p.image_url} alt={p.name} className="w-10 h-10 object-cover border-2 border-brand-black/20 shrink-0" />
-                    : <div className="w-10 h-10 bg-brand-cream border-2 border-brand-black/10 shrink-0 flex items-center justify-center text-lg"></div>
-                  }
+                  <ProductArt src={p.image_url} name={p.name} category={p.category?.name} className="w-11 h-11" />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm truncate">{p.name}</p>
                     <p className="text-xs font-mono text-brand-black/50">{formatCurrency(p.price)} · stok: {p.stock}</p>
                   </div>
                   <div className="flex gap-1.5 shrink-0">
                     <button onClick={() => openEdit(p)}
-                      className="px-2.5 py-1 text-xs font-bold border-2 border-brand-black bg-white hover:bg-brand-yellow transition-colors"
-                      style={{ boxShadow: "1px 1px 0 var(--shadow)" }}>Edit</button>
+                      className="min-h-[44px] px-3 text-sm font-semibold border-2 border-brand-black bg-white hover:bg-brand-sand">Edit</button>
                     <button onClick={() => handleDelete(p)}
-                      className="px-2.5 py-1 text-xs font-bold border-2 border-red-400 text-red-500 hover:bg-red-50 transition-colors">Hapus</button>
+                      className="min-h-[44px] px-3 text-sm font-semibold text-danger hover:bg-red-50 rounded-xl">Hapus</button>
                   </div>
                 </div>
               ))}
@@ -570,14 +522,11 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">Foto Produk</label>
               <div className="flex items-center gap-3">
-                {preview
-                  ? <img loading="lazy" decoding="async" src={preview} alt="preview" className="w-16 h-16 object-cover border-2 border-brand-black shrink-0" />
-                  : <div className="w-16 h-16 bg-brand-cream border-2 border-brand-black shrink-0 flex items-center justify-center text-2xl"></div>
-                }
+                <ProductArt src={preview} name={form.name} category={categories.find((c) => String(c.id) === String(form.category_id))?.name} className="w-16 h-16" />
                 {/* Label wrapper untuk input file, klik area → buka file picker */}
                 <label className="flex-1 cursor-pointer">
                   <div className="border-2 border-dashed border-brand-black px-3 py-3 text-center text-sm text-brand-black/50 hover:border-brand-yellow hover:text-brand-black transition-colors">
-                    {form.image ? form.image.name : "Klik untuk pilih / ganti foto"}
+                    {form.image ? form.image.name : preview ? "Ganti foto" : "Pakai foto sendiri (opsional)"}
                   </div>
                   {/* Input file disembunyikan (hidden), digantikan oleh label di atas */}
                   <input type="file" accept="image/*" className="hidden" onChange={handleImg} />
@@ -644,21 +593,12 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
             </label>
 
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={backToList}
-                className="flex-1 py-2.5 border-2 border-brand-black font-bold text-sm bg-white hover:bg-brand-cream transition-colors"
-                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-                Batal
-              </button>
-              <button type="submit" disabled={saving}
-                className="flex-1 py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors"
-                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-                {saving ? "Menyimpan..." : "Simpan"}
-              </button>
+              <button type="button" onClick={backToList} className={BTN_PLAIN}>Batal</button>
+              <button type="submit" disabled={saving} className={BTN_MAIN}>{saving ? "Menyimpan..." : "Simpan"}</button>
             </div>
           </form>
         )}
-      </div>
-    </>
+    </BottomSheet>
   );
 }
 
@@ -669,57 +609,42 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 // Produk stok 0 → disabled (tidak bisa diklik)
 // Produk stok rendah (≤ stock_alert) → text stok oranye sebagai peringatan
 // ============================================================
-const ProductCard = ({ product, onAdd }) => {
-  const outOfStock = product.stock === 0;
-  const lowStock   = product.stock > 0 && product.stock <= (product.stock_alert ?? 5);
+const ProductCard = ({ product, qty, onAdd }) => {
+  const outOfStock = product.stock <= 0;
+  const lowStock   = !outOfStock && product.stock <= (product.stock_alert ?? 5);
 
   return (
     <button
-      onClick={() => !outOfStock && onAdd(product)}
+      type="button"
+      onClick={() => onAdd(product)}
       disabled={outOfStock}
-      className={`
-        relative text-left rounded-xl border-2 border-brand-black bg-white
-        transition-all duration-100 flex flex-col overflow-hidden group
-        ${outOfStock
-          ? "opacity-40 cursor-not-allowed"
-          : "hover:bg-brand-yellow hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer active:translate-x-0 active:translate-y-0"
-        }
-      `}
-      style={{ boxShadow: outOfStock ? "none" : "3px 3px 0 var(--shadow)" }}
+      className={`group relative flex flex-col rounded-[20px] px-3 sm:px-4 pt-[66px] sm:pt-[76px] pb-3 text-left transition-colors ${
+        outOfStock ? "bg-brand-sand/50 text-brand-muted cursor-not-allowed"
+          : qty ? "bg-brand-yellow shadow-lift" : "bg-white shadow-lift"
+      }`}
     >
-      {/* Gambar produk */}
-      <div className="relative w-full aspect-[3/2] sm:aspect-square bg-brand-cream overflow-hidden">
-        {product.image_url ? (
-          <img loading="lazy" decoding="async" src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-3xl select-none"></div>
-        )}
-        {/* Badge stok menipis */}
-        {lowStock && (
-          <span className="absolute top-1.5 right-1.5 bg-orange-400 border border-orange-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
-            TIPIS
+      <span className={`absolute inset-x-0 -top-14 sm:-top-[66px] h-[140px] sm:h-[160px] flex items-center justify-center pointer-events-none transition-transform duration-200 ${
+        outOfStock ? "grayscale opacity-50" : "group-hover:-translate-y-1"
+      }`}>
+        <ProductArt src={product.image_url} name={product.name} category={product.category?.name}
+          className={product.image_url ? "w-[92px] h-[92px] sm:w-[104px] sm:h-[104px]" : "w-[140px] h-[140px] sm:w-[160px] sm:h-[160px]"} />
+      </span>
+      <span className="font-semibold leading-tight text-center min-h-[2.5em] flex items-center justify-center line-clamp-2">
+        <span className="line-clamp-2">{product.name}</span>
+      </span>
+      <span className={`text-[13px] text-center mt-0.5 mb-2.5 ${
+        qty ? "" : outOfStock || !lowStock ? "text-brand-muted" : "text-danger font-semibold"
+      }`}>
+        {outOfStock ? "Stok habis" : lowStock ? `Sisa ${product.stock}` : `Stok ${product.stock}`}
+      </span>
+      <span className="mt-auto flex items-center justify-between gap-1 min-h-[36px]">
+        <span className="font-bold font-mono text-[15px] sm:text-base">{formatCurrency(product.price)}</span>
+        {!outOfStock && (
+          <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold text-sm ${qty ? "bg-white" : "bg-brand-black text-white"}`}>
+            {qty || <Plus size={16} strokeWidth={2.5} aria-hidden="true" />}
           </span>
         )}
-        {/* Overlay "Habis" */}
-        {outOfStock && (
-          <div className="absolute inset-0 bg-brand-black/50 flex items-center justify-center">
-            <span className="text-white text-[10px] font-black tracking-widest">HABIS</span>
-          </div>
-        )}
-      </div>
-
-      {/* Info produk */}
-      <div className="p-2.5 flex flex-col gap-0.5 flex-1">
-        <p className="font-bold text-xs text-brand-black line-clamp-2 leading-tight">{product.name}</p>
-        <p className="text-xs text-brand-black font-black font-mono mt-auto pt-1">
-          {formatCurrency(product.price)}
-        </p>
-        <p className={`text-[10px] font-mono ${
-          outOfStock ? "text-red-500 font-black" : lowStock ? "text-orange-500" : "text-brand-black/60"
-        }`}>
-          {outOfStock ? "Stok habis" : `Stok: ${product.stock}`}
-        </p>
-      </div>
+      </span>
     </button>
   );
 };
@@ -727,38 +652,28 @@ const ProductCard = ({ product, onAdd }) => {
 // ============================================================
 // CartItem, Satu baris item di keranjang
 //
-// Tombol +/- untuk ubah quantity,  untuk hapus item
-// Subtotal per item: harga × quantity
+// Tombol +/- untuk ubah quantity. Hapus: geser baris ke kiri (HP) atau
+// tekan ikon tempat sampah.
 // ============================================================
-const CartItem = ({ item, onAdd, onRemove, onDelete }) => (
-  <div className="flex items-center gap-2 py-2.5 border-b border-brand-black/10 last:border-0">
-    <div className="flex-1 min-w-0">
-      <p className="font-bold text-xs text-brand-black truncate">{item.name}</p>
-      <p className="text-[10px] text-brand-black/50 font-mono">{formatCurrency(item.price)}</p>
+const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
+  <SwipeRow onDelete={onDelete}>
+    <div className="flex items-center gap-3 py-3">
+      <ProductArt src={product?.image_url} name={item.name} category={product?.category?.name} className="w-[52px] h-[52px]" />
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
+        <div className="flex items-center gap-1 mt-1">
+          <button type="button" onClick={onRemove} aria-label={`Kurangi ${item.name}`}
+            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
+          <span className="w-7 text-center font-semibold font-mono">{item.quantity}</span>
+          <button type="button" onClick={onAdd} disabled={item.quantity >= item.stock} aria-label={`Tambah ${item.name}`}
+            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
+          <button type="button" onClick={onDelete} aria-label={`Hapus ${item.name}`}
+            className="w-9 h-9 ml-1 rounded-full text-brand-muted hover:text-danger hover:bg-red-50 flex items-center justify-center"><Trash2 size={16} /></button>
+        </div>
+      </div>
+      <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
     </div>
-    {/* Kontrol quantity: −, angka, + */}
-    <div className="flex items-center gap-1 shrink-0">
-      <button onClick={onRemove}
-        className="w-6 h-6 border-2 border-brand-black font-black text-xs flex items-center justify-center hover:bg-brand-yellow transition-colors">
-        −
-      </button>
-      <span className="w-6 text-center font-black text-xs font-mono">{item.quantity}</span>
-      {/* Tombol + di-disable kalau quantity sudah mencapai stok */}
-      <button onClick={onAdd} disabled={item.quantity >= item.stock}
-        className="w-6 h-6 border-2 border-brand-black font-black text-xs flex items-center justify-center hover:bg-brand-yellow transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
-        +
-      </button>
-      {/* Tombol hapus item langsung */}
-      <button onClick={onDelete}
-        className="ml-1 w-5 h-5 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors font-black text-[10px]">
-        
-      </button>
-    </div>
-    {/* Subtotal: harga × quantity */}
-    <p className="w-16 text-right font-black font-mono text-xs shrink-0">
-      {formatCurrency(item.price * item.quantity)}
-    </p>
-  </div>
+  </SwipeRow>
 );
 
 // ── Pecahan Rupiah (lembar & koin) untuk kalkulator laci ──────
@@ -833,8 +748,6 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
 
-  if (!isOpen) return null;
-
   // Preset jam kerja umum, klik langsung mengisi nama + jam
   const SHIFT_PRESETS = [
     { label: "Pagi",  start: "07:00", end: "16:00" },
@@ -880,13 +793,16 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
   const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}>
-      <div className="bg-white border-2 border-brand-black w-full max-w-md flex flex-col max-h-[92vh]" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        <div className="px-5 py-4 bg-brand-yellow border-b-2 border-brand-black shrink-0">
-          <h3 className="font-black text-lg font-grotesk">Buka Kasir / Shift Baru</h3>
+    <BottomSheet
+      isOpen={isOpen} onClose={onClose} title="Buka shift" size="md"
+      footer={
+        <div className="flex gap-3">
+          <button type="button" onClick={() => { reset(); onClose(); }} className={BTN_PLAIN}>Nanti</button>
+          <button type="button" onClick={handleOpen} disabled={loading} className={BTN_MAIN}>{loading ? "Membuka..." : "Buka shift"}</button>
         </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
+      }
+    >
+        <div className="space-y-4">
           {/* 1. Identitas */}
           <div className="border-2 border-brand-black bg-brand-cream p-3 space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-brand-black/60">Tanggal</span><span className="font-bold">{today}</span></div>
@@ -951,20 +867,7 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream shrink-0">
-          <button onClick={() => { reset(); onClose(); }}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            Nanti
-          </button>
-          <button onClick={handleOpen} disabled={loading}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            {loading ? "Membuka..." : "Buka Shift"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -986,7 +889,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
 
-  if (!isOpen || !shift) return null;
+  if (!shift) return null;
 
   const cashReport = report?.cash_summary;
   const sales      = report?.sales_summary;
@@ -1030,14 +933,16 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
   const closeTime = new Date().toLocaleString("id-ID");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}>
-      <div className="bg-white border-2 border-brand-black w-full max-w-2xl flex flex-col max-h-[95vh]"
-        style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        <div className="px-5 py-4 bg-brand-black text-white border-b-2 border-brand-black shrink-0">
-          <h3 className="font-black text-lg font-grotesk"> Tutup Shift, {shift.shift_name}</h3>
+    <BottomSheet
+      isOpen={isOpen} onClose={onClose} title={`Tutup shift ${shift.shift_name}`} size="lg"
+      footer={
+        <div className="flex gap-3">
+          <button type="button" onClick={onClose} className={BTN_PLAIN}>Kembali</button>
+          <button type="button" onClick={handleClose} disabled={loading} className={BTN_MAIN}>{loading ? "Menutup..." : "Tutup shift"}</button>
         </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin">
+      }
+    >
+        <div className="space-y-5">
           {/* 1. Informasi Dasar & Identitas */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
             <div className="p-3 bg-brand-cream border-2 border-brand-black">
@@ -1216,20 +1121,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
           )}
         </div>
 
-        <div className="px-5 py-4 border-t-2 border-brand-black flex gap-3 bg-brand-cream shrink-0">
-          <button onClick={onClose}
-            className="flex-1 py-2.5 font-bold text-sm border-2 border-brand-black bg-white hover:bg-brand-text/10"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            Kembali
-          </button>
-          <button onClick={handleClose} disabled={loading}
-            className="flex-1 py-2.5 font-black text-sm border-2 border-brand-black bg-brand-yellow hover:bg-brand-yellow/80 disabled:opacity-40"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            {loading ? "Menutup..." : "Tutup Shift"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -1239,23 +1131,15 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
  * Klik salah satu shift → onSelectShift(shift) untuk membuka detailnya.
  */
 function ShiftHistoryModal({ isOpen, onClose, shifts, onSelectShift }) {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(10,10,10,0.7)" }}>
-      <div className="bg-white border-2 border-brand-black w-full max-w-lg flex flex-col max-h-[80vh]"
-        style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
-        <div className="px-5 py-4 bg-brand-black text-white border-b-2 border-brand-black flex items-center justify-between shrink-0">
-          <h3 className="font-black text-lg font-grotesk">Riwayat Shift</h3>
-          <button onClick={onClose} className="text-white/60 hover:text-white font-black"></button>
-        </div>
-        <div className="flex-1 overflow-y-auto divide-y divide-brand-black/10">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Riwayat shift" size="md">
+        <div className="divide-y divide-brand-black/60 -mx-5">
           {shifts.length === 0 ? (
             <p className="text-center py-8 text-sm text-brand-black/40">Belum ada riwayat shift.</p>
           ) : (
             shifts.map((s) => (
               <button key={s.id} onClick={() => onSelectShift(s)}
-                className="w-full text-left px-4 py-3 hover:bg-brand-cream transition-colors">
+                className="w-full text-left px-5 py-3.5 rounded-none hover:bg-brand-cream transition-colors">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-black text-sm">{s.shift_name}</span>
@@ -1275,8 +1159,7 @@ function ShiftHistoryModal({ isOpen, onClose, shifts, onSelectShift }) {
             ))
           )}
         </div>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -1291,6 +1174,7 @@ export default function KasirPage() {
   const [customerPhone, setCustomerPhone] = useState("");   // nomor HP customer untuk struk WA
   const [cartVisible,  setCartVisible] = useState(false);   // tampilkan keranjang di mobile
   const [prodPanel,    setProdPanel]   = useState(false);   // tampilkan panel kelola produk
+  const [method,       setMethod]      = useState("cash");  // cash | qris | digital
   const [cashModal,    setCashModal]   = useState(false);   // modal bayar tunai
   const [qrisModal, setQrisModal] = useState(false); // modal QRIS toko
   const [receiptData,  setReceiptData] = useState(null);    // data struk setelah bayar
@@ -1400,6 +1284,7 @@ export default function KasirPage() {
     setNotes("");
     setCustomerPhone("");
     setCartVisible(false);
+    setMethod("cash");
   };
 
   /**
@@ -1413,11 +1298,11 @@ export default function KasirPage() {
    */
   const handleManualCheckout = async (amount, method) => {
     if (!currentShift) {
-      alert("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.");
+      toast("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.", "error");
       return;
     }
     if (!shiftWithinWindow) {
-      alert(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`);
+      toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
       return;
     }
     setCashModal(false);
@@ -1436,7 +1321,7 @@ export default function KasirPage() {
       });
     } catch (err) {
       setPaying(false);
-      alert("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err));
+      toast("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err), "error");
       return;
     }
 
@@ -1480,17 +1365,17 @@ export default function KasirPage() {
    * dari hasil create order; window.snap.pay memutuskan redirect akhir.
    */
   const handleDigitalCheckout = async () => {
-    if (items.length === 0) return alert("Keranjang masih kosong!");
+    if (items.length === 0) return toast("Keranjang masih kosong!", "error");
     if (!online) {
-      alert("Pembayaran digital (Midtrans) butuh internet. Saat offline, gunakan TUNAI atau QRIS toko.");
+      toast("Pembayaran digital (Midtrans) butuh internet. Saat offline, gunakan TUNAI atau QRIS toko.", "error");
       return;
     }
     if (!currentShift) {
-      alert("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.");
+      toast("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.", "error");
       return;
     }
     if (!shiftWithinWindow) {
-      alert(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`);
+      toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
       return;
     }
     if (isFreePlan) {
@@ -1498,7 +1383,7 @@ export default function KasirPage() {
       return;
     }
     if (!user?.midtrans_client_key) {
-      alert("Midtrans belum dikonfigurasi. Masuk ke Profil → atur Midtrans Client Key & Server Key terlebih dahulu.");
+      toast("Midtrans belum dikonfigurasi. Masuk ke Profil → atur Midtrans Client Key & Server Key terlebih dahulu.", "error");
       return;
     }
     setPaying(true);
@@ -1521,8 +1406,8 @@ export default function KasirPage() {
             trackOnce("order_paid_first", { metode: "qris" });
             loadCurrentShift();
           },
-          onPending: () => alert("Menunggu pembayaran..."),
-          onError:   () => alert("Pembayaran gagal. Coba lagi."),
+          onPending: () => toast("Menunggu pembayaran..."),
+          onError:   () => toast("Pembayaran gagal. Coba lagi.", "error"),
           onClose:   () => {},
         });
       } else if (snapToken) {
@@ -1533,7 +1418,7 @@ export default function KasirPage() {
     } catch (err) {
       // Backend memblokir pembayaran digital untuk paket Free (422 plan_required)
       if (err.response?.data?.plan_required) showUpgrade("qris");
-      else alert(err.response?.data?.message ?? "Gagal checkout. Coba lagi.");
+      else toast(err.response?.data?.message ?? "Gagal checkout. Coba lagi.", "error");
     } finally { setPaying(false); }
   };
 
@@ -1543,8 +1428,8 @@ export default function KasirPage() {
    * (within_window). Dipanggil saat halaman dibuka dan setelah
    * checkout / buka-tutup shift.
    */
-  const loadCurrentShift = async () => {
-    setShiftLoading(true);
+  const loadCurrentShift = async ({ silent = false } = {}) => {
+    if (!silent) setShiftLoading(true);
     try {
       const res = await shiftService.getCurrent();
       if (res.data) {
@@ -1632,7 +1517,7 @@ export default function KasirPage() {
       diff === 0 ? "Kas PAS "
       : diff > 0 ? `Kas LEBIH ${formatCurrency(diff)} `
       : `Kas KURANG ${formatCurrency(Math.abs(diff))} `;
-    alert(`Shift berhasil ditutup.\n\nSelisih kas: ${status}`);
+    toast(`Shift berhasil ditutup.\nSelisih kas: ${status.trim()}`, "success");
 
     // Muat ulang status shift → tampilkan saran shift berikutnya di info bar
     loadCurrentShift();
@@ -1649,7 +1534,7 @@ export default function KasirPage() {
       setShiftReport(res.data);
       setShiftCloseModal(true);
     } catch (e) {
-      alert(getErrorMessage(e));
+      toast(getErrorMessage(e), "error");
     } finally {
       setCloseReportLoading(false);
     }
@@ -1662,7 +1547,7 @@ export default function KasirPage() {
       setShiftHistory(res.data ?? []);
       setShiftHistoryModal(true);
     } catch (e) {
-      alert(getErrorMessage(e));
+      toast(getErrorMessage(e), "error");
     }
   };
 
@@ -1675,7 +1560,7 @@ export default function KasirPage() {
       setShiftReport(res.data);
       setShiftCloseModal(true);
     } catch (e) {
-      alert(getErrorMessage(e));
+      toast(getErrorMessage(e), "error");
     } finally {
       setCloseReportLoading(false);
     }
@@ -1685,362 +1570,270 @@ export default function KasirPage() {
   // Dipakai untuk badge di tombol  mobile
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
 
+  const qtyOf = useMemo(() => Object.fromEntries(items.map((i) => [i.product_id, i.quantity])), [items]);
+  const productById = useMemo(() => new Map((allProducts ?? []).map((p) => [p.id, p])), [allProducts]);
+  const selectedName = categories.find((c) => String(c.id) === selCategory)?.name;
+  const locked = !shiftLoading && !currentShift;
+
+  // Metode bayar yang tersedia. QRIS toko hanya muncul kalau admin sudah memasangnya.
+  const methods = [
+    { key: "cash", label: "Tunai" },
+    ...(user?.qris_image_url ? [{ key: "qris", label: "QRIS" }] : []),
+    { key: "digital", label: isFreePlan ? "Digital (Pro)" : "Digital" },
+  ];
+  const activeMethod = methods.some((m) => m.key === method) ? method : "cash";
+  const digitalOffline = activeMethod === "digital" && !online;
+
+  /** handlePay, Tombol "Bayar": buka alur sesuai metode yang dipilih. */
+  const handlePay = () => {
+    if (items.length === 0) return;
+    if (activeMethod === "cash") setCashModal(true);
+    else if (activeMethod === "qris") setQrisModal(true);
+    else handleDigitalCheckout();
+  };
+
+  /** Tarik untuk segarkan: unduh katalog terbaru + status shift. */
+  const handleRefresh = async () => {
+    const [ok] = await Promise.all([pullCatalog(), loadCurrentShift({ silent: true })]);
+    if (!ok) toast("Belum bisa menyegarkan. Cek koneksi internet.", "error");
+  };
+
+  // ── Isi keranjang, dipakai panel kanan (desktop) & lembar bawah (HP) ──
+  const cartPanel = (
+    <>
+      <div className="px-5 lg:pt-5 pb-2 flex items-center justify-between shrink-0">
+        <h2 className="text-3xl">Keranjang</h2>
+        <div className="flex items-center">
+          {items.length > 0 && (
+            <button type="button" onClick={clearCart} className="min-h-[44px] px-2 text-sm font-semibold text-brand-rust hover:underline">
+              Kosongkan
+            </button>
+          )}
+          <button type="button" onClick={() => setCartVisible(false)} aria-label="Tutup keranjang"
+            className="lg:hidden w-11 h-11 -mr-2 rounded-full flex items-center justify-center hover:bg-brand-sand">
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 scrollbar-thin">
+        {items.length === 0 ? (
+          <div className="h-full flex items-center justify-center text-center text-brand-muted py-12">
+            Pilih produk untuk mulai pesanan
+          </div>
+        ) : (
+          <ul>
+            <AnimatePresence initial={false}>
+              {items.map((item) => (
+                <CartItem
+                  key={item.product_id}
+                  item={item}
+                  product={productById.get(item.product_id)}
+                  onAdd={() => addItem({ id: item.product_id, name: item.name, price: item.price, stock: item.stock })}
+                  onRemove={() => removeItem(item.product_id)}
+                  onDelete={() => deleteItem(item.product_id)}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </div>
+
+      <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
+        <input
+          type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)}
+          placeholder="No. HP pelanggan (struk WA)" aria-label="Nomor HP pelanggan"
+          className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
+        />
+        <input
+          type="text" value={notes} onChange={(e) => setNotes(e.target.value)}
+          placeholder="Catatan pesanan (opsional)" aria-label="Catatan pesanan"
+          className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
+        />
+
+        <dl className="rounded-2xl bg-brand-cream/70 px-4 py-3 text-[15px]">
+          <div className="flex justify-between text-brand-muted"><dt>Subtotal</dt><dd className="font-mono">{formatCurrency(getSubtotal())}</dd></div>
+          <div className="flex justify-between text-brand-muted"><dt>PPN 11%</dt><dd className="font-mono">{formatCurrency(getTax())}</dd></div>
+          <div className="flex justify-between items-baseline font-bold mt-1">
+            <dt className="text-lg">Total</dt>
+            <dd className="font-mono text-2xl tracking-tight text-brand-rust">{formatCurrency(getTotal())}</dd>
+          </div>
+        </dl>
+
+        <div className="flex gap-2" role="group" aria-label="Metode pembayaran">
+          {methods.map((m) => (
+            <button key={m.key} type="button" onClick={() => setMethod(m.key)} aria-pressed={activeMethod === m.key}
+              className={`flex-1 min-h-[44px] rounded-xl text-sm font-semibold ${
+                activeMethod === m.key ? "bg-brand-sand ring-1 ring-inset ring-brand-black" : "ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream"
+              }`}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline}
+          className="w-full min-h-[56px] rounded-2xl bg-brand-black text-white font-bold text-[17px] hover:bg-brand-black/85 disabled:bg-brand-sand disabled:text-brand-muted disabled:cursor-not-allowed">
+          {paying ? "Memproses..." : digitalOffline ? "Digital butuh internet" : items.length ? `Bayar ${formatCurrency(getTotal())}` : "Bayar"}
+        </button>
+
+        {/* Admin yang belum memasang QRIS toko diberi tautan singkat */}
+        {user && !user.qris_image_url && (user.role === "admin" || user.role === "developer") && (
+          <p className="text-[13px] text-brand-muted text-center">
+            Punya QRIS sendiri? <Link href="/qris" className="underline font-semibold text-brand-rust">Pasang di sini</Link>
+          </p>
+        )}
+        {isFreePlan && activeMethod === "digital" && (
+          <p className="text-[13px] text-brand-muted text-center">
+            Pembayaran digital otomatis untuk paket Pro & Enterprise.{" "}
+            <button type="button" onClick={() => showUpgrade("qris")} className="underline font-semibold text-brand-rust">Lihat paket Pro</button>
+          </p>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <>
-    {/* ── Shift Info Bar ── */}
-    {!shiftLoading && (
-      <>
-      <div className={`px-4 py-1.5 border-b-2 border-brand-black flex items-center justify-between text-xs font-bold shrink-0 ${
-        currentShift ? (shiftWithinWindow ? "bg-green-50" : "bg-orange-50") : "bg-yellow-50"
-      }`}>
-        <div className="flex items-center gap-3">
-          {currentShift ? (
-            <>
-              <span className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full inline-block ${shiftWithinWindow ? "bg-green-500" : "bg-orange-400"}`} />
-                <span className="font-black">{currentShift.shift_name}</span>
-                {currentShift.start_time && currentShift.end_time && (
-                  <span className="text-brand-black/50 font-mono">{currentShift.start_time}–{currentShift.end_time}</span>
-                )}
-              </span>
-              <span className="text-brand-black/50">|</span>
-              <span className="text-brand-black/60 font-mono">Buka: {currentShift.opened_at}</span>
-              {/* Shift dari cache offline tidak punya rekap order (butuh server) */}
-              {currentShift.order_count !== undefined && (
-                <>
-                  <span className="text-brand-black/50">|</span>
-                  <span className="text-brand-black/60">
-                    Order: <strong>{currentShift.order_count}</strong>
-                  </span>
-                </>
-              )}
-              {currentShift.total_sales > 0 && (
-                <>
-                  <span className="text-brand-black/50">|</span>
-                  <span className="text-brand-black/60 font-mono">
-                    {formatCurrency(currentShift.total_sales)}
-                  </span>
-                </>
-              )}
-            </>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" />
-              <span className="font-semibold">Belum ada shift aktif</span>
-              <span className="text-brand-black/50">, Buka shift untuk mulai bertransaksi</span>
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {currentShift ? (
-            <>
-              <button onClick={openShiftHistory}
-                className="text-[10px] px-2 py-1 border border-brand-black/30 hover:bg-white transition-colors font-semibold">
-                Riwayat Shift
-              </button>
-              <button onClick={openCloseModal} disabled={closeReportLoading}
-                className="text-[10px] px-2 py-1 bg-brand-black text-white border border-brand-black hover:bg-brand-surface transition-colors font-black disabled:opacity-40">
-                {closeReportLoading ? "Memuat..." : " Tutup Shift"}
-              </button>
-            </>
-          ) : (
-            <button onClick={() => setShiftOpenModal(true)}
-              className="text-[10px] px-2 py-1 bg-brand-yellow border-2 border-brand-black font-black hover:bg-brand-yellow/80 transition-colors">
-              Buka Shift
-            </button>
-          )}
-        </div>
-      </div>
-      {/* Banner peringatan di luar jam shift */}
-      {currentShift && !shiftWithinWindow && (
-        <div className="px-4 py-2 bg-orange-100 border-b-2 border-orange-400 text-xs font-semibold text-orange-700 flex items-center gap-2 shrink-0">
-          <span></span>
-          <span>Di luar jam shift <strong>{currentShift.shift_name}</strong> ({currentShift.start_time}–{currentShift.end_time}). Transaksi diblokir, lakukan klerk untuk menutup shift ini.</span>
-        </div>
-      )}
-      </>
-    )}
-
-    {/* Wrapper relative: dasar untuk overlay kunci shift */}
     <div className="relative h-full">
-    {/* Layout dua kolom: grid produk (kiri) + keranjang (kanan) */}
-    <div className={`flex h-full gap-0 overflow-hidden bg-brand-cream transition-all duration-200 ${
-      !shiftLoading && !currentShift ? "blur-sm pointer-events-none select-none" : ""
-    }`}>
+    <div className={`h-full flex transition-[filter] duration-200 ${locked ? "blur-sm pointer-events-none select-none" : ""}`} inert={locked ? "" : undefined}>
 
-      {/* ═══════════════════════════════════════
-          KOLOM KIRI, Grid Produk
-          flex-1: ambil semua sisa ruang setelah kolom kanan
-          ═══════════════════════════════════════ */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden border-r-2 border-brand-black">
+      {/* ═══ Kiri: shift, pencarian, kategori, grid produk ═══ */}
+      <div className="relative flex-1 min-w-0 flex flex-col">
+        <PullToRefresh onRefresh={handleRefresh} className="px-4 pb-28 lg:px-7 lg:pb-10">
 
-        {/* Bar pencarian + filter kategori */}
-        <div className="px-3 pt-3 pb-2 shrink-0 space-y-2 bg-white border-b-2 border-brand-black">
-          <div className="flex gap-2">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari produk atau SKU..."
-              className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow bg-white"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-            />
-            {/* Tombol kelola produk, hanya di sm+ (tersembunyi di mobile kecil) */}
-            <button
-              onClick={() => setProdPanel(true)}
-              className="px-3 py-2 border-2 border-brand-black font-black text-sm bg-white hover:bg-brand-yellow transition-colors hidden sm:flex items-center"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-              title="Kelola Produk"
-            >
-              Produk
-            </button>
-            {/* Tombol toggle keranjang, HANYA di mobile (lg:hidden) */}
-            <button
-              onClick={() => setCartVisible(true)}
-              className="lg:hidden relative px-3 py-2 bg-brand-yellow border-2 border-brand-black font-black text-sm"
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-            >
-              Keranjang
-              {/* Badge jumlah item, hanya tampil kalau ada item */}
-              {totalItems > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-brand-black text-white text-[10px] font-black flex items-center justify-center border border-brand-black">
-                  {totalItems}
-                </span>
-              )}
-            </button>
-          </div>
-
-          {/* Tab filter kategori, horizontal scroll (overflow-x-auto) */}
-          <div className="flex gap-2 overflow-x-auto scrollbar-none pb-0.5">
-            {/* Tab "Semua", aktif kalau selCategory kosong */}
-            <button
-              onClick={() => setSelCategory("")}
-              className={`shrink-0 px-3 py-1.5 text-xs font-black border-2 border-brand-black transition-colors whitespace-nowrap ${
-                !selCategory ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"
-              }`}
-              style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-            >
-              Semua
-            </button>
-            {/* Tab per kategori, aktif kalau ID-nya cocok dengan selCategory */}
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelCategory(String(c.id))}
-                className={`shrink-0 px-3 py-1.5 text-xs font-black border-2 border-brand-black transition-colors whitespace-nowrap ${
-                  selCategory === String(c.id) ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"
-                }`}
-                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Grid produk, responsive kolom: 2 → 3 → 4 → 5 sesuai lebar layar */}
-        <div className="flex-1 overflow-y-auto p-3 scrollbar-thin">
-          {isLoading ? (
-            // Skeleton loading: tampilkan placeholder saat data belum datang
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {Array.from({ length: 12 }, (_, i) => (
-                <div key={i} className="skeleton rounded-xl aspect-[4/5]" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {products.map((p) => <ProductCard key={p.id} product={p} onAdd={addItem} />)}
-              {products.length === 0 && (
-                <div className="col-span-full text-center py-16 text-brand-black/40 font-semibold">
-                  {!online && !catalogReady
-                    ? <p>Daftar produk belum tersimpan di perangkat ini.<br />Sambungkan ke internet sekali untuk mengunduhnya.</p>
-                    : <p>Produk tidak ditemukan</p>}
+          {/* Kartu shift, ikut bergulir */}
+          <section aria-label="Shift" className="mt-3 lg:mt-5 mb-1 rounded-[20px] bg-brand-black text-white p-4 lg:px-6">
+            {shiftLoading && !currentShift ? (
+              <div className="h-12 animate-pulse rounded-xl bg-white/10" />
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-2 lg:gap-x-6 gap-y-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-serif text-2xl leading-tight truncate" suppressHydrationWarning>{user?.tenant_name ?? "Kasir"}</p>
+                  <p className="text-[13px] lg:text-sm text-white/75">
+                    {currentShift
+                      ? <>Shift {currentShift.shift_name}{currentShift.start_time && currentShift.end_time ? `, ${currentShift.start_time}–${currentShift.end_time}` : ""}<span className="hidden xl:inline">, dibuka {currentShift.opened_at}</span></>
+                      : "Belum ada shift aktif"}
+                  </p>
                 </div>
-              )}
-            </div>
+                {currentShift && (
+                  <>
+                    {/* Shift dari cache offline tidak punya rekap order (butuh server) */}
+                    {currentShift.order_count !== undefined && (
+                      <dl className="order-3 lg:order-none w-full lg:w-auto flex justify-between lg:gap-8">
+                        <div><dt className="text-[13px] text-white/75">Pesanan</dt><dd className="text-lg lg:text-xl font-bold text-[#e5b17f] font-mono">{currentShift.order_count}</dd></div>
+                        <div className="text-right lg:text-left"><dt className="text-[13px] text-white/75">Penjualan shift</dt><dd className="text-lg lg:text-xl font-bold text-[#e5b17f] font-mono">{formatCurrency(currentShift.total_sales ?? 0)}</dd></div>
+                      </dl>
+                    )}
+                    <div className="flex lg:gap-2">
+                      <button type="button" onClick={openShiftHistory} className="min-h-[44px] px-2.5 rounded-full text-sm font-semibold hover:bg-white/10">Riwayat</button>
+                      <button type="button" onClick={openCloseModal} disabled={closeReportLoading}
+                        className="min-h-[44px] px-4 rounded-full border border-white/35 text-sm font-semibold hover:bg-white/10 disabled:opacity-50">
+                        {closeReportLoading ? "Memuat..." : "Tutup shift"}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+
+          {currentShift && !shiftWithinWindow && (
+            <p role="alert" className="mt-3 rounded-2xl bg-orange-100 text-orange-900 px-4 py-3 text-sm font-medium">
+              Di luar jam shift {currentShift.shift_name} ({currentShift.start_time}–{currentShift.end_time}). Transaksi diblokir. Tutup shift ini untuk melanjutkan.
+            </p>
           )}
-        </div>
-      </div>
 
-      {/* ═══════════════════════════════════════
-          KOLOM KANAN, Panel Keranjang
-          Desktop (lg+): selalu terlihat di sebelah kanan
-          Mobile:        slide-over dari kanan (toggle dengan tombol )
-          ═══════════════════════════════════════ */}
-
-      {/* Backdrop untuk mobile saat keranjang terbuka */}
-      {cartVisible && (
-        <div className="fixed inset-0 bg-brand-black/40 z-30 lg:hidden"
-          onClick={() => setCartVisible(false)} />
-      )}
-
-      <div
-        className={`
-          fixed lg:static right-0 top-14 bottom-0 lg:h-auto
-          w-72 lg:w-72 xl:w-80 shrink-0
-          flex flex-col border-l-2 border-brand-black bg-white
-          z-40 transition-transform duration-200
-          ${cartVisible ? "translate-x-0" : "translate-x-full lg:translate-x-0"}
-        `}
-        style={{ boxShadow: "-3px 0 0 var(--shadow)" }}
-      >
-        {/* Header keranjang */}
-        <div className="px-4 py-3 bg-brand-black text-white border-b-2 border-brand-black flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <p className="font-black font-grotesk text-sm">Keranjang</p>
-            {totalItems > 0 && (
-              <span className="bg-brand-yellow text-brand-black text-[10px] font-black px-1.5 py-0.5 font-mono">
-                {totalItems} item
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Tombol kosongkan keranjang */}
-            {items.length > 0 && (
-              <button onClick={clearCart} className="text-[10px] text-white/40 hover:text-red-300 font-semibold border border-white/10 px-2 py-0.5">
-                Kosongkan
-              </button>
-            )}
-            {/* Tombol tutup, hanya di mobile */}
-            <button onClick={() => setCartVisible(false)} className="lg:hidden text-white/60 hover:text-white font-black"></button>
-          </div>
-        </div>
-
-        {/* List item keranjang, bisa scroll kalau banyak */}
-        <div className="flex-1 overflow-y-auto px-3 py-2 scrollbar-thin">
-          {items.length === 0 ? (
-            // State kosong: panduan untuk kasir
-            <div className="h-full flex flex-col items-center justify-center text-brand-black/25 text-center gap-3 py-12">
-              <p className="text-xs font-semibold">Klik produk untuk tambahkan<br />ke keranjang</p>
-            </div>
-          ) : (
-            // Render setiap item dengan CartItem komponen
-            // key={item.product_id}: React butuh key unik untuk tiap item list
-            items.map((item) => (
-              <CartItem
-                key={item.product_id}
-                item={item}
-                // onAdd: tambah 1 unit, perlu buat object product ulang (addItem butuh format product)
-                onAdd={() => addItem({ id: item.product_id, name: item.name, price: item.price, stock: item.stock })}
-                onRemove={() => removeItem(item.product_id)}
-                onDelete={() => deleteItem(item.product_id)}
+          {/* Pencarian + kategori: lengket di atas saat grid digulir */}
+          <div className="sticky top-0 z-10 -mx-4 px-4 lg:-mx-7 lg:px-7 pt-3 pb-3 bg-brand-cream">
+            <label className="relative block">
+              <Search size={20} className="absolute left-4 top-3.5 text-brand-muted" aria-hidden="true" />
+              <input
+                type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari produk atau SKU" aria-label="Cari produk"
+                className="w-full h-12 pl-12 pr-4 rounded-2xl !bg-brand-sand/70"
               />
-            ))
-          )}
-        </div>
-
-        {/* Panel checkout di bawah keranjang */}
-        <div className="px-4 py-4 border-t-2 border-brand-black bg-brand-cream shrink-0 space-y-3">
-          {/* Nomor HP customer untuk struk WhatsApp */}
-          <div className="flex items-center gap-2 border-2 border-brand-black bg-white"
-            style={{ boxShadow: "1px 1px 0 var(--shadow)" }}>
-            <input
-              type="tel"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="No. HP customer (struk WA)"
-              className="flex-1 text-xs py-2 px-2.5 outline-none bg-transparent"
-            />
-            {customerPhone && (
-              <button onClick={() => setCustomerPhone("")}
-                className="pr-2 text-brand-black/30 hover:text-red-400 font-bold text-xs"></button>
-            )}
-          </div>
-
-          {/* Catatan pesanan */}
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Catatan pesanan (opsional)..."
-            rows={2}
-            className="w-full text-xs border-2 border-brand-black px-2.5 py-2 outline-none focus:border-brand-yellow resize-none bg-white"
-            style={{ boxShadow: "1px 1px 0 var(--shadow)" }}
-          />
-
-          {/* Ringkasan harga */}
-          <div className="space-y-1 text-sm border-t-2 border-brand-black pt-2">
-            <div className="flex justify-between text-brand-black/60">
-              <span>Subtotal</span>
-              <span className="font-mono">{formatCurrency(getSubtotal())}</span>
-            </div>
-            <div className="flex justify-between text-brand-black/60">
-              <span>PPN 11%</span>
-              <span className="font-mono">{formatCurrency(getTax())}</span>
-            </div>
-            <div className="flex justify-between font-black text-base border-t border-brand-black/30 pt-1.5 mt-1">
-              <span>TOTAL</span>
-              <span className="font-mono">{formatCurrency(getTotal())}</span>
+            </label>
+            <div className="snap-row gap-2.5 mt-3 -mx-4 px-4 lg:-mx-7 lg:px-7 scroll-px-4 lg:scroll-px-7" role="group" aria-label="Kategori">
+              {[{ id: "", name: "Semua" }, ...categories].map((c) => {
+                const active = selCategory === String(c.id);
+                return (
+                  <button key={c.id || "all"} type="button" onClick={() => setSelCategory(String(c.id))} aria-pressed={active}
+                    className={`h-14 pl-2 pr-4 rounded-2xl flex items-center gap-2 text-sm font-semibold whitespace-nowrap ${
+                      active ? "bg-brand-yellow" : "bg-white hover:bg-brand-sand"
+                    }`}>
+                    <ProductArt name={c.id === "" ? "tas belanja" : c.name} className="w-10 h-10" />
+                    {c.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Dua tombol bayar: TUNAI dan DIGITAL (PRD: split button)
-              DIGITAL (QRIS) hanya untuk paket Pro/Enterprise, paket FREE
-              dilayani dengan pembayaran tunai. */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => { if (items.length > 0) setCashModal(true); }}
-              disabled={items.length === 0 || paying}
-              className="flex-1 py-3 bg-white border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-text/10 active:translate-y-0.5 transition-all"
-              style={{ boxShadow: items.length > 0 ? "2px 2px 0 var(--shadow)" : "none" }}
-            >
-              TUNAI
-            </button>
-            {/* QRIS milik toko, dikonfirmasi manual, semua paket */}
-            {user?.qris_image_url && (
-              <button
-                onClick={() => { if (items.length > 0) setQrisModal(true); }}
-                disabled={items.length === 0 || paying}
-                title="QRIS milik toko, dikonfirmasi manual"
-                className="flex-1 py-3 flex items-center justify-center gap-1 bg-white border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-text/10 active:translate-y-0.5 transition-all"
-                style={{ boxShadow: items.length > 0 ? "2px 2px 0 var(--shadow)" : "none" }}
-              >
-                <QrCode size={14} strokeWidth={2.5} /> QRIS
-              </button>
-            )}
-            <button
-              onClick={handleDigitalCheckout}
-              disabled={items.length === 0 || paying || !online}
-              title={!online ? "Butuh internet" : isFreePlan ? "Pembayaran digital via Midtrans untuk paket Pro & Enterprise" : undefined}
-              className="flex-1 py-3 bg-brand-yellow border-2 border-brand-black font-black text-sm disabled:opacity-40 hover:bg-brand-yellow/80 active:translate-y-0.5 transition-all"
-              style={{ boxShadow: items.length > 0 ? "3px 3px 0 var(--shadow)" : "none" }}
-            >
-              {paying ? "Memproses..." : !online ? "DIGITAL (online)" : isFreePlan && !user?.qris_image_url ? "DIGITAL (Pro)" : "DIGITAL"}
+          <div className="flex items-baseline gap-3 mt-3">
+            <h2 className="text-3xl">{selectedName ?? "Semua produk"}</h2>
+            {!isLoading && <span className="text-sm text-brand-muted">{products.length} produk</span>}
+            <button type="button" onClick={() => setProdPanel(true)} className="ml-auto min-h-[44px] text-sm font-semibold text-brand-rust hover:underline">
+              Kelola produk
             </button>
           </div>
-          {/* Admin yang belum memasang QRIS toko diberi tautan singkat */}
-          {user && !user.qris_image_url && (user.role === "admin" || user.role === "developer") && (
-            <p className="text-[10px] font-mono text-brand-black/50 text-center">
-              Punya QRIS sendiri? <Link href="/qris" className="underline font-bold">Pasang di sini</Link>
-            </p>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(172px,1fr))] gap-x-3 sm:gap-x-4 gap-y-[50px] sm:gap-y-[60px] pt-[46px] sm:pt-[54px]" aria-busy={isLoading || undefined}>
+            {isLoading
+              ? Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className="relative rounded-[20px] bg-white pt-[88px] px-4 pb-4 space-y-3">
+                    <div className="skeleton !rounded-full absolute left-1/2 -ml-[50px] -top-9 w-[100px] h-[100px]" />
+                    <div className="skeleton h-4 w-3/4 mx-auto" />
+                    <div className="skeleton h-3 w-1/3 mx-auto" />
+                    <div className="skeleton h-8 w-full" />
+                  </div>
+                ))
+              : products.map((p) => <ProductCard key={p.id} product={p} qty={qtyOf[p.id]} onAdd={addItem} />)}
+            {!isLoading && products.length === 0 && (
+              <p className="col-span-full text-center py-10 text-brand-muted">
+                {!online && !catalogReady
+                  ? <>Daftar produk belum tersimpan di perangkat ini.<br />Sambungkan ke internet sekali untuk mengunduhnya.</>
+                  : search ? "Produk tidak ditemukan. Coba kata lain." : "Belum ada produk di sini. Tekan Kelola produk untuk menambah."}
+              </p>
+            )}
+          </div>
+        </PullToRefresh>
+
+        {/* Tombol keranjang mengambang, HP & tablet */}
+        <AnimatePresence>
+          {totalItems > 0 && (
+            <motion.button
+              type="button" onClick={() => setCartVisible(true)}
+              initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 90, opacity: 0 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:hidden absolute z-20 inset-x-4 bottom-7 h-14 rounded-full bg-brand-black text-white pl-5 pr-6 flex items-center gap-3 font-semibold shadow-[0_16px_34px_-10px_rgba(34,20,13,0.65)]"
+            >
+              <span className="relative"><ShoppingBag size={22} aria-hidden="true" /></span>
+              {totalItems} item
+              <span className="ml-auto font-bold font-mono">{formatCurrency(getTotal())}</span>
+            </motion.button>
           )}
-          {isFreePlan && (
-            <p className="text-[10px] font-mono text-brand-black/40 text-center border border-dashed border-brand-black/30 px-2 py-1">
-               Pembayaran digital otomatis (Midtrans) untuk paket <b>Pro & Enterprise</b>, <button type="button" onClick={() => showUpgrade("qris")} className="underline font-bold">lihat paket Pro</button>
-            </p>
-          )}
-          <p className="text-[10px] font-mono text-brand-black/30 text-center">
-            Total: {formatCurrency(getTotal())}
-          </p>
-        </div>
+        </AnimatePresence>
       </div>
+
+      {/* ═══ Kanan: keranjang (desktop) ═══ */}
+      <aside aria-label="Keranjang" className="hidden lg:flex w-[350px] xl:w-[380px] shrink-0 flex-col bg-white border-l border-brand-black">
+        {cartPanel}
+      </aside>
     </div>
+
+    {/* Keranjang di HP & tablet: lembar dari bawah */}
+    <BottomSheet isOpen={cartVisible} onClose={() => setCartVisible(false)} label="Keranjang" bare full below={1024}>
+      {cartPanel}
+    </BottomSheet>
 
     {/* Overlay kunci: tampil selama belum ada shift aktif */}
     {!shiftLoading && !currentShift && (
       <div className="absolute inset-0 z-20 flex items-center justify-center bg-brand-black/10">
-        <div className="bg-white border-2 border-brand-black px-6 py-5 text-center max-w-xs" style={{ boxShadow: "4px 4px 0 var(--shadow)" }}>
-          <div className="w-12 h-12 mx-auto mb-3 bg-brand-yellow border-2 border-brand-black rounded-full flex items-center justify-center" style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="5" y="11" width="14" height="10" rx="1.5" stroke="#081E19" strokeWidth="2.2" strokeLinejoin="round" />
-              <path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="#081E19" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="12" cy="15.5" r="1.4" fill="#081E19" />
-              <path d="M12 16.9V18.6" stroke="#081E19" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-          </div>
-          <p className="font-black mb-1">Kasir terkunci</p>
-          <p className="text-xs text-brand-black/60 mb-4">Buka shift terlebih dahulu untuk mulai bertransaksi.</p>
+        <div className="bg-white rounded-neo-xl shadow-lift px-6 py-6 text-center max-w-xs">
+          <h2 className="text-2xl mb-1">Kasir terkunci</h2>
+          <p className="text-sm text-brand-muted mb-5">Buka shift terlebih dahulu untuk mulai bertransaksi.</p>
           <button onClick={() => setShiftOpenModal(true)}
-            className="w-full py-2.5 bg-brand-yellow border-2 border-brand-black font-black text-sm hover:bg-brand-yellow/80 transition-colors"
-            style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
+            className={BTN_MAIN + " w-full"}>
             Buka Shift
           </button>
         </div>
@@ -2048,23 +1841,19 @@ export default function KasirPage() {
     )}
     </div>
 
-    {/* Modal bayar tunai */}
-    <CashPaymentModal
-      isOpen={cashModal}
-      onClose={() => setCashModal(false)}
-      total={getTotal()}
-      onConfirm={(amount) => handleManualCheckout(amount, "cash")}
-    />
+    {/* Bayar tunai */}
+    <BottomSheet isOpen={cashModal} onClose={() => setCashModal(false)} label="Bayar tunai" size="sm" bare zIndex={60}>
+      <h2 className="text-2xl px-5 pb-3 sm:pt-5 shrink-0">Bayar tunai</h2>
+      <CashPaymentModal total={getTotal()} onClose={() => setCashModal(false)}
+        onConfirm={(amount) => handleManualCheckout(amount, "cash")} />
+    </BottomSheet>
 
-    {/* Modal bayar QRIS toko (manual) */}
-    {qrisModal && (
-      <QrisPaymentModal
-        imageUrl={user?.qris_image_url}
-        total={getTotal()}
-        onClose={() => setQrisModal(false)}
-        onConfirm={() => handleManualCheckout(getTotal(), "qris")}
-      />
-    )}
+    {/* Bayar QRIS toko (manual) */}
+    <BottomSheet isOpen={qrisModal} onClose={() => setQrisModal(false)} label="Bayar QRIS toko" size="sm" bare zIndex={60}>
+      <h2 className="text-2xl px-5 pb-3 sm:pt-5 shrink-0">Bayar QRIS toko</h2>
+      <QrisPaymentModal imageUrl={user?.qris_image_url} total={getTotal()} onClose={() => setQrisModal(false)}
+        onConfirm={() => handleManualCheckout(getTotal(), "qris")} />
+    </BottomSheet>
 
     {/* Modal struk setelah sukses */}
     <ReceiptModal
