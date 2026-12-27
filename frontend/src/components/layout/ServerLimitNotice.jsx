@@ -42,9 +42,9 @@ export default function ServerLimitNotice() {
         // internet pengunjung putus: biarkan tampilan terakhir
       }
     };
-    const onVisible = () => { if (document.visibilityState === "visible") check(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
 
-    check();
+    void check(); // error sudah ditangani di dalam check()
     const timer = setInterval(onVisible, RECHECK_MS);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
