@@ -267,6 +267,7 @@ export default function LoginPage() {
   const [form, setForm]         = useState({ email: "", password: "" });
   const [error, setError]       = useState("");
   const [serverWarm, setServerWarm] = useState(false);
+  const [serverOk, setServerOk] = useState(false); // server benar-benar menjawab, bukan gagal/timeout
   const [showOverlay, setShowOverlay] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   // Tetap masuk di perangkat ini: sesi disimpan permanen (lib/session.js),
@@ -287,6 +288,7 @@ export default function LoginPage() {
       if (cancelled) return;
       clearTimeout(timer);
       setServerWarm(true);
+      setServerOk(ok);
       // Form tetap bisa dipakai walau server tidak terjangkau
       if (!ok) {
         setError("Server sedang tidak bisa dihubungi. Coba muat ulang halaman dalam beberapa saat.");
@@ -438,7 +440,7 @@ export default function LoginPage() {
               )}
 
               {/* Server ready indicator */}
-              {serverWarm && (
+              {serverOk && (
                 <motion.p
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
