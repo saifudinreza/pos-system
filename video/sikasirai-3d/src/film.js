@@ -70,9 +70,10 @@ const XRED = ['R...R', '.R.R.', '..R..', '.R.R.', 'R...R'];
 const TICK = ['......G', '.....GG', 'G...GG.', 'GG.GG..', '.GGG...', '..G....'];
 
 // ── logo SiKasirAI (dari frontend/src/app/icon.svg) ──
-const LOGO_BODY = new Path2D('M8 31 Q8 8 31 8 L69 8 Q92 8 92 31 L92 73 L73 73 L73 92 L31 92 Q8 92 8 69 Z');
-const LOGO_K = new Path2D('M28 28 L40 28 L40 44 L53 28 L67 28 L51 50 L69 72 L55 72 L40 56 L40 72 L28 72 Z');
-function logo(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.fillStyle = '#D8C28A'; c.fill(LOGO_BODY); c.strokeStyle = '#081E19'; c.lineWidth = 8; c.lineJoin = 'round'; c.stroke(LOGO_BODY); c.fillStyle = '#081E19'; c.fill(LOGO_K); c.restore(); }
+const LOGO_STRUK = new Path2D('M19 19H40V83L33 75L26 83L19 75Z');
+const LOGO_LENGAN = new Path2D('M44.5 50C56 45 63 35 65 19H81C79 34 73 43 64 49.5C73 56 80 65 82 79H64C61 65 55 55 44.5 50Z');
+const SERIF = 'NR, serif', ESPRESSO = '#22140D';   // Newsreader: huruf wordmark
+function logo(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.fillStyle = ESPRESSO; K.rr(c, 0, 0, 100, 100, 25); c.fill(); c.fillStyle = '#FFF6EC'; c.fill(LOGO_STRUK); c.fillStyle = '#C98A55'; c.fill(LOGO_LENGAN); c.restore(); }
 const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
 // ── kartu-kartu (logical px; 1000 px = 1 unit; atas kanvas menghadap −z) ──
@@ -129,7 +130,7 @@ function phone(c, st) {
   }
   if (st.mode === 'splash') {
     logo(c, 75, 130, 150);
-    K.txt(c, 'SiKasirAI', 150, 330, { size: 46, wt: 700, align: 'center', font: K.SANS });
+    K.txt(c, 'SiKasirAI', 150, 330, { size: 52, wt: 500, align: 'center', font: SERIF, col: ESPRESSO, ls: -1 });
     K.txt(c, 'Kasir pintar UMKM', 150, 372, { size: 20, wt: 500, col: C.mute, align: 'center', font: K.SANS });
     c.fillStyle = C.accent; K.rr(c, 95, 420, 110, 8, 4); c.fill();
     return;
@@ -333,7 +334,7 @@ export function build(ctx) {
   { const [c, x] = K.canvas(820, 320, 3); x.fillStyle = C.card; K.rr(x, 0, 0, 820, 320, 22); x.fill(); K.grain(x, 820, 320, 13, 6000);
     x.fillStyle = C.accent; x.fillRect(0, 0, 20, 320);
     logo(x, 54, 50, 150);
-    K.txt(x, 'SiKasirAI', 236, 108, { size: 104, wt: 700, font: K.SANS });
+    K.txt(x, 'SiKasirAI', 236, 108, { size: 102, wt: 500, font: SERIF, col: ESPRESSO, ls: -2 });
     K.txt(x, 'Coba gratis di sikasirai.com', 240, 196, { size: 42, wt: 700, font: K.SANS, col: '#a97c1f' });
     K.txt(x, 'GRATIS  ·  PRO Rp129rb/bln', 242, 262, { size: 26, wt: 600, col: C.mute, ls: 3 });
     const g = card(world, c, BIG.w, BIG.h, .007); bigTitle.add(g); bigTitle.position.copy(BIG.c); bigTitle.rotation.y = BIG.yaw; }
