@@ -129,5 +129,5 @@ export async function middleware(request) {
 // di-exclude, bot di-redirect ke /login dan SEO/preview rusak (sudah
 // pernah terjadi 3×, lihat CLAUDE.md bagian "Gotcha Next.js / Vercel").
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|apple-touch-icon|og-image|images/|landing/|sitemap.xml|robots.txt|web-app-manifest|sw.js|offline.html).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|opengraph-image|apple-touch-icon|og-image|images/|landing/|sitemap.xml|robots.txt|web-app-manifest|sw.js|offline.html|api/status-server).*)"],
 };

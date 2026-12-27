@@ -18,6 +18,7 @@ import "./globals.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
+import ServerLimitNotice from "@/components/layout/ServerLimitNotice";
 
 // ID properti GA4 dari env, di-bake saat build, perlu redeploy kalau diubah
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
@@ -123,6 +124,8 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased bg-brand-cream text-brand-black">
         {children}
+        {/* Peringatan otomatis saat kuota gratis Render habis */}
+        <ServerLimitNotice />
         <SpeedInsights />
         {/* Service worker: halaman /kasir bisa dibuka saat offline (public/sw.js) */}
         <ServiceWorkerRegister />

@@ -633,3 +633,12 @@
 
 - PR #66 (logo baru di video demo) sudah di-merge dan tayang.
 - Dihapus karena tidak dirujuk kode mana pun: 4 gambar referensi lama di `public/landing/`, `public/logo/opengraph image.png` (versi kuning), dan font Geist di `src/app/fonts/`. Total sekitar 11 MB. Bisa diambil lagi dari riwayat git.
+
+## 27 Desember 2026, Peringatan otomatis saat server Render kena limit (branch `feat/peringatan-limit-server`)
+
+- **Backend ditangguhkan Render sejak 27 Des 2026 15:57 WIB** ("Free Tier Usage Exceeded"). Jatah gratis dihitung per workspace dan dipakai bersama service lain, jadi perkiraan aktif lagi awal Januari 2027.
+- `GET /api/status-server` (Next.js) memanggil `/up` backend dan membaca header `x-render-routing: suspend`. Harus lewat server karena balasan Render saat limit tanpa CORS. Dikecualikan dari matcher `middleware.js`; cache CDN 1 menit.
+- `components/layout/ServerLimitNotice.jsx` tampil di landing, login, daftar, lupa password. Dicek ulang tiap 2 menit dan saat tab dibuka lagi; hilang sendiri begitu server menjawab. Cold start/timeout (`unknown`) tidak memunculkan peringatan.
+- Login: tulisan "Server cloud siap" kini hanya muncul kalau server benar-benar menjawab (sebelumnya juga muncul saat gagal).
+- Diuji di browser headless dengan backend tiruan (limit, error, pulih; 390 px & 1440 px).
+- **Setelah server aktif lagi**: PR #65 di-merge sesudah backend ditangguhkan, jadi pastikan deploy backend terbaru dan migration kolom `art` benar-benar jalan.
