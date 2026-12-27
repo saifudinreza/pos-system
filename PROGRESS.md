@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 13 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: video demo landing baru, PR #60)
+- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: desain ulang krem & espresso, branch `feat/redesign-krem-espresso`)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -589,3 +589,16 @@
 - Render ulang butuh library Lemo-Opuscar (`439b98a`) dan internet; **belum dicoba** dari salinan cadangan.
 - Nama "SiKasirAI" di video ini disetujui owner, tidak perlu diganti.
 - Narasi memakai edge-tts (suara Microsoft). Periksa syarat penggunaan Microsoft sebelum video dipakai untuk iklan berbayar.
+
+## 27 Desember 2026, Desain ulang krem & espresso + tampilan HP ala aplikasi native (branch `feat/redesign-krem-espresso`)
+
+- **Tema**: token `:root` di `globals.css` diganti (krem, espresso, karamel), nama token lama dipertahankan. Tema gelap, `.theme-kasir`, dan pembalikan palet Tailwind dihapus. Font Newsreader + Figtree. Aturan lengkap: `frontend/DESIGN_SYSTEM.md`.
+- **Landing**: ditulis ulang (`components/landing/*`, gaya di `landing.css` di bawah `.lp`). Tautan, event analytics, FAQ, tabel paket, video demo tetap. `landing/hero/*` dan `motion.jsx` dihapus.
+- **Kasir**: tata letak baru; logika checkout, shift, dan outbox offline tidak diubah. Metode bayar kini dipilih dulu, lalu satu tombol "Bayar". Produk tanpa foto memakai ilustrasi (`lib/productArt.js`, `public/images/pustaka/`), ikut di-cache `sw.js` (VERSION v2).
+- **Mobile**: `components/mobile/*` (BottomSheet, PullToRefresh, SwipeRow, Fab, Toaster), `layout/BottomNav`, `layout/navItems.js`. `alert()` diganti `toast()`.
+- **Ikon**: logo, favicon, apple-icon, ikon PWA (nama baru `web-app-manifest-krem-*`), opengraph-image.
+- **Sudah diuji** (build produksi + API tiruan, Edge 390 px & 1440 px): landing, login, daftar, alur kasir sampai struk, daftar produk/kategori/pesanan/transaksi, laporan, pelanggan, profil, upgrade, QRIS.
+- **Uji akhir** (build terakhir lolos 36/36, API tiruan): alur kasir sampai struk, dashboard (tarik segarkan, sheet menu, panel AI), landing 390 sampai 1920 px, form Tambah Produk/Kategori lewat FAB, daftar, laporan, profil, upgrade, QRIS, halaman masuk/daftar/lupa password/legal, ikon & manifest: lulus.
+- **Ikut diperbaiki saat uji**: form Tambah Produk di HP (kolom SKU & tombol Auto keluar layar), tanda wajib isi dobel, angka forecast "Rp 1", hero di tablet mendatar.
+- **Belum**: HP sungguhan & Safari/iOS; PHPUnit tidak dijalankan (backend tidak diubah). Di lebar sekitar 900 px judul hero sedikit menyentuh ilustrasi.
+- **Berikutnya**: pemilih gambar dari pustaka saat tambah produk, lalu tombol "Buat gambar dengan AI" (cek dulu syarat komersial FLUX).

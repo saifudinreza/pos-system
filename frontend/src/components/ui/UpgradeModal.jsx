@@ -12,7 +12,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { X, Lock } from "lucide-react";
+import BottomSheet from "@/components/mobile/BottomSheet";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import useAuthStore from "@/stores/authStore";
 import { PLANS } from "@/stores/subscriptionStore";
@@ -76,46 +76,14 @@ export default function UpgradeModal() {
   useEffect(() => {
     if (!open) return;
     trackEvent("upgrade_prompt_view", { fitur: feature, paket_saat_ini: plan });
-    const onKey = (e) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, feature, plan, close]);
+  }, [open, feature, plan]);
 
-  if (!open || !copy) return null;
+  if (!copy) return null;
 
   const target = PLANS[copy.target];
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60"
-      onClick={close}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upgrade-modal-title"
-    >
-      <div
-        className="w-full max-w-md bg-white border-3 border-brand-black p-6"
-        style={{ boxShadow: "8px 8px 0 var(--shadow)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="w-11 h-11 bg-brand-yellow border-2 border-brand-black flex items-center justify-center shrink-0">
-            <Lock size={20} strokeWidth={2.5} />
-          </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Tutup"
-            className="p-1 hover:bg-brand-yellow/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-black"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <h2 id="upgrade-modal-title" className="font-grotesk font-black text-2xl leading-tight mb-3">
-          {copy.title}
-        </h2>
-
+    <BottomSheet isOpen={open} onClose={close} title={copy.title} size="md" zIndex={70}>
         <ul className="space-y-2 mb-5 text-sm font-medium text-brand-black/80">
           {copy.points.map((p) => (
             <li key={p} className="flex gap-2">
@@ -145,7 +113,6 @@ export default function UpgradeModal() {
                 trackEvent("cta_click", { posisi: "modal_upgrade", fitur: feature, paket: copy.target });
                 close();
               }}
-              autoFocus
               className={neoButtonClass({ variant: "cta", size: "lg", className: "flex-1" })}
             >
               Lihat paket {target.name} →
@@ -159,7 +126,6 @@ export default function UpgradeModal() {
             </button>
           </div>
         )}
-      </div>
-    </div>
+    </BottomSheet>
   );
 }

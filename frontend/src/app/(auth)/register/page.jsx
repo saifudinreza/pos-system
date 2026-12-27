@@ -214,7 +214,7 @@ function RegisterForm() {
         {/* Logo */}
         <div className="flex items-center gap-3 justify-center mb-8">
           <LogoMark size={48} />
-          <span className="font-black text-3xl font-grotesk">SiKasirAI</span>
+          <span className="font-serif text-4xl">SiKasirAI</span>
         </div>
 
         <div className="bg-white border-3 border-brand-black p-8 rounded-md" style={{ boxShadow: "6px 6px 0 var(--shadow)" }}>
@@ -268,7 +268,7 @@ function RegisterForm() {
 
             <button
               type="submit" disabled={isLoading || tenantStatus === "checking"}
-              className="w-full py-3 bg-brand-yellow border-2 border-brand-black font-black text-base disabled:opacity-50 hover:bg-brand-yellow/80 transition-colors rounded-md"
+              className="w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base disabled:opacity-50 hover:bg-brand-black/85 transition-colors"
               style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
             >
               {isLoading ? "Mendaftar..." : tenantStatus === "join" ? "Bergabung ke Toko →" : "Buat Toko & Daftar →"}

@@ -12,6 +12,7 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import tenantService from "@/services/tenantService";
 import userService   from "@/services/userService";
 import NeoButton from "@/components/ui/NeoButton";
@@ -104,7 +105,7 @@ export default function TenantsPage() {
       await tenantService.delete(delModal.data.id);
       setDelModal({ open: false, data: null });
       fetchData();
-    } catch (e) { alert(getErrorMessage(e)); }
+    } catch (e) { toast(getErrorMessage(e), "error"); }
     finally { setDeleting(false); }
   };
 
@@ -122,7 +123,7 @@ export default function TenantsPage() {
           ? { ...t, users: t.users.map((u) => u.id === userId ? { ...u, role: newRole } : u) }
           : t
       ));
-    } catch (e) { alert(getErrorMessage(e)); }
+    } catch (e) { toast(getErrorMessage(e), "error"); }
     finally { setRoleChanging(null); }
   };
 
@@ -281,7 +282,7 @@ export default function TenantsPage() {
       >
         <form onSubmit={handleSave} className="space-y-4">
           {err && <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300 rounded-md">{err}</p>}
-          <NeoInput label="Nama Tenant *" id="t-name" required
+          <NeoInput label="Nama Tenant" id="t-name" required
             value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
             placeholder="Nama toko" />
           <div className="flex flex-col gap-1.5">

@@ -15,6 +15,7 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import { ShieldOff, UserPlus, Trash2 } from "lucide-react";
 import userService    from "@/services/userService";
 import useAuthStore   from "@/stores/authStore";
@@ -140,7 +141,7 @@ export default function UsersPage() {
       await userService.delete(deleteModal.data.id);
       setDeleteModal({ open: false, data: null });
       fetchData();
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
     finally { setDeleting(false); }
   };
 
@@ -150,20 +151,20 @@ export default function UsersPage() {
     try {
       const res = await userService.patchRole(id, newRole);
       setUsers((prev) => prev.map((u) => u.id === id ? { ...u, role: res.data?.role ?? newRole } : u));
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   /** handleToggle, Aktif/nonaktifkan akun user (dilarang untuk akun sendiri). */
   const handleToggle = async (id, name, isActive) => {
     if (id === currentUser?.id) {
-      alert("Tidak bisa mengubah status akunmu sendiri.");
+      toast("Tidak bisa mengubah status akunmu sendiri.", "error");
       return;
     }
     if (!confirm(`${isActive ? "Nonaktifkan" : "Aktifkan"} akun "${name}"?`)) return;
     try {
       await userService.toggleActive(id);
       setUsers((prev) => prev.map((u) => u.id === id ? { ...u, is_active: !u.is_active } : u));
-    } catch (err) { alert(getErrorMessage(err)); }
+    } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   // Role stats dari halaman ini (dari page yang sedang dimuat)
@@ -288,10 +289,10 @@ export default function UsersPage() {
       {/* ── Role Summary Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Total Pengguna", value: meta?.total ?? users.length,  bg: "#173B32",  fg: "#F2EEE3" },
-          { label: "Admin",          value: roleStats.admin,               bg: "#081E19",  fg: "#F2EEE3" },
-          { label: "Kasir",          value: roleStats.kasir,               bg: "#D8C28A",  fg: "#081E19" },
-          { label: "Akun Aktif",     value: roleStats.aktif,               bg: "#1F4A3E",  fg: "#F2EEE3" },
+          { label: "Total Pengguna", value: meta?.total ?? users.length,  bg: "#FFFCF8",  fg: "#22140D" },
+          { label: "Admin",          value: roleStats.admin,               bg: "#22140D",  fg: "#FFF6EC" },
+          { label: "Kasir",          value: roleStats.kasir,               bg: "#B87845",  fg: "#22140D" },
+          { label: "Akun Aktif",     value: roleStats.aktif,               bg: "#EADCCB",  fg: "#22140D" },
         ].map((s) => (
           <NeoCard key={s.label} className="flex items-center gap-3 py-3" style={{ backgroundColor: s.bg, color: s.fg }}>
             <div>
@@ -303,7 +304,7 @@ export default function UsersPage() {
       </div>
 
       {/* ── Filters ── */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="filter-bar flex gap-2 sm:gap-3 flex-wrap max-sm:[&>*]:flex-1 max-sm:[&>*]:min-w-[44%]">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -343,7 +344,7 @@ export default function UsersPage() {
             <button
               key={p}
               onClick={() => setFilters((prev) => ({ ...prev, page: p }))}
-              className={`w-9 h-9 text-sm font-bold border-2 border-brand-black
+              className={`w-11 h-11 text-sm font-bold border-2 border-brand-black
                 ${p === meta.current_page ? "bg-brand-yellow" : "bg-white hover:bg-brand-yellow/30"}`}
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
             >
@@ -418,7 +419,7 @@ export default function UsersPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <NeoInput
-              label="Nama Lengkap *" id="u-name" required
+              label="Nama Lengkap" id="u-name" required
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               placeholder="John Doe"
@@ -432,7 +433,7 @@ export default function UsersPage() {
           </div>
 
           <NeoInput
-            label="Email *" id="u-email" type="email" required
+            label="Email" id="u-email" type="email" required
             value={form.email}
             onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
             placeholder="user@email.com"
@@ -448,7 +449,7 @@ export default function UsersPage() {
 
           {form.password && (
             <NeoInput
-              label="Konfirmasi Password *"
+              label="Konfirmasi Password"
               id="u-password-confirm" type="password" required
               value={form.password_confirmation}
               onChange={(e) => setForm((p) => ({ ...p, password_confirmation: e.target.value }))}

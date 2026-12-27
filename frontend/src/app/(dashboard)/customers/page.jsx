@@ -14,6 +14,7 @@
 // Role: admin & developer.
 // ============================================================
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import { Search, RefreshCw, UsersRound } from "lucide-react";
 import customerService from "@/services/customerService";
 import NeoButton from "@/components/ui/NeoButton";
@@ -66,7 +67,7 @@ export default function CustomersPage() {
       const res = await customerService.getById(customer.id);
       setDetail(res);
     } catch {
-      alert("Gagal memuat detail pelanggan.");
+      toast("Gagal memuat detail pelanggan.", "error");
     } finally {
       setDetailLoading(false);
     }

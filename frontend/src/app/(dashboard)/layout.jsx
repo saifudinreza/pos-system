@@ -22,15 +22,21 @@
 //   - {children}      → konten halaman aktif (berganti saat navigasi)
 //
 // Responsif:
-//   - Mobile/tablet: sidebar tersembunyi (slide-over), AI panel toggle
+//   - HP/tablet: header lengket + navigasi bawah (BottomNav), AI dibuka sebagai
+//     lembar dari bawah, konten bisa ditarik untuk memuat ulang
 //   - Desktop (lg+): sidebar tetap terlihat, AI panel selalu visible
 // ============================================================
 
-import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { Fragment, useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar    from "@/components/layout/Sidebar";
 import Navbar     from "@/components/layout/Navbar";
 import AISidebar  from "@/components/layout/AISidebar";
+import BottomNav  from "@/components/layout/BottomNav";
+import BottomSheet   from "@/components/mobile/BottomSheet";
+import PullToRefresh from "@/components/mobile/PullToRefresh";
+import Toaster       from "@/components/mobile/Toaster";
+import { waitForIdle } from "@/lib/axios";
 import UpgradeModal from "@/components/ui/UpgradeModal";
 import useAuthStore from "@/stores/authStore";
 
@@ -43,7 +49,20 @@ export default function DashboardLayout({ children }) {
   // (e.g. after fetchCurrentUser() updates role/subscription_plan post-payment)
   const user = useAuthStore((s) => s.user);
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const logout = useAuthStore((s) => s.logout);
+  const router = useRouter();
+
+  // Tarik untuk segarkan: ganti key → halaman dipasang ulang dan mengambil data baru
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = async () => {
+    setRefreshKey((k) => k + 1);
+    await waitForIdle();
+  };
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
+
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -78,17 +97,16 @@ export default function DashboardLayout({ children }) {
   const isDev = mounted && role === "developer";
 
   return (
-    // flex h-screen: layout penuh tinggi layar, tidak scroll secara keseluruhan
+    // app-shell: layout penuh tinggi layar, tidak scroll secara keseluruhan
     // overflow-hidden: scroll hanya terjadi di area konten tengah, bukan keseluruhan page
-    <div className="flex h-screen bg-brand-gray overflow-hidden">
+    <div className="app-shell flex bg-brand-cream overflow-hidden">
       {/* Modal tawaran upgrade kontekstual (QRIS, export, kuota AI) */}
       <UpgradeModal />
 
-      {/* ── Sidebar kiri ──
-          Di mobile: tersembunyi, muncul sebagai overlay saat sidebarOpen=true
-          Di desktop (lg+): selalu terlihat di sisi kiri
-      ── */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Toaster />
+
+      {/* ── Sidebar kiri, hanya desktop (lg+). Di HP/tablet diganti BottomNav ── */}
+      <Sidebar />
 
       {/* ── Kolom tengah: Navbar + konten halaman ──
           flex-1: ambil sisa ruang setelah sidebar dan AI panel
@@ -97,15 +115,15 @@ export default function DashboardLayout({ children }) {
       ── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
-        {/* Navbar selalu di atas, tombol menu untuk toggle sidebar di mobile */}
-        <Navbar onMenuToggle={() => setSidebarOpen(true)} />
+        {/* Header selalu di atas; hanya konten di bawahnya yang bergulir */}
+        <Navbar onLogout={handleLogout} onOpenAI={showAI ? () => setAiPanelOpen(true) : undefined} />
 
-        {/* Area konten halaman, bisa di-scroll jika konten panjang
-            {children} = konten dari page.jsx yang sedang aktif
-            Ganti navigasi → children berganti, layout tetap */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 scrollbar-thin">
-          {children}
-        </main>
+        {/* pb-28: ruang untuk tombol mengambang di HP */}
+        <PullToRefresh as="main" onRefresh={refresh} className="px-3 sm:px-4 lg:px-6" innerClassName="pt-3 pb-28 sm:pt-4 lg:py-6">
+          <Fragment key={refreshKey}>{children}</Fragment>
+        </PullToRefresh>
+
+        <BottomNav onLogout={handleLogout} />
       </div>
 
       {/* ── AI Sidebar kanan ──
@@ -115,45 +133,10 @@ export default function DashboardLayout({ children }) {
           - Subscription plan pro/enterprise
 
           Di lg+ (desktop): panel tetap di sebelah kanan (width 72 = 18rem)
-          Di bawah lg      : floating button + slide-over dari kanan
+          Di bawah lg      : tombol di header → lembar dari bawah
       ── */}
       {showAI && (
         <>
-          {/* Tombol floating di pojok kanan bawah, hanya muncul di mobile/tablet
-              lg:hidden = sembunyikan di layar besar (desktop sudah ada panel tetap) */}
-          <button
-            onClick={() => setAiPanelOpen((v) => !v)}
-            className="
-              fixed bottom-5 right-5 z-30 w-12 h-12
-              bg-brand-black text-brand-yellow border-2 border-brand-black
-              font-black text-lg flex items-center justify-center
-              transition-all duration-150 hover:bg-brand-surface active:scale-95
-              lg:hidden
-            "
-            style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
-            aria-label="Buka AI Assistant"
-          >
-            {aiPanelOpen ? (
-              <span className="text-base leading-none"></span>
-            ) : (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-6 h-6 text-brand-yellow"
-              >
-                <path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.37 5.07L2 22l4.93-1.37A9.953 9.953 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2z" />
-                <circle cx="8.5"  cy="12" r="1" fill="currentColor" stroke="none" />
-                <circle cx="12"   cy="12" r="1" fill="currentColor" stroke="none" />
-                <circle cx="15.5" cy="12" r="1" fill="currentColor" stroke="none" />
-              </svg>
-            )}
-          </button>
-
           {/* Desktop: panel AI selalu visible, ada di samping konten
               hidden lg:flex = sembunyikan di mobile, tampilkan di desktop */}
           {aiDesktopOpen ? (
@@ -173,7 +156,7 @@ export default function DashboardLayout({ children }) {
               type="button"
               onClick={() => chooseAiPanel("open")}
               aria-label="Buka AI Assistant"
-              className="hidden lg:flex shrink-0 w-10 flex-col items-center justify-center gap-3 bg-brand-black text-brand-yellow border-l-2 border-brand-black hover:bg-brand-surface transition-colors"
+              className="hidden lg:flex shrink-0 w-10 flex-col items-center justify-center gap-3 bg-brand-black text-brand-yellow border-l-2 border-brand-black hover:bg-brand-black/85 transition-colors"
             >
               <span className="font-black font-mono text-xs [writing-mode:vertical-rl] rotate-180 tracking-widest">
                 AI ASSISTANT
@@ -182,11 +165,12 @@ export default function DashboardLayout({ children }) {
             </button>
           )}
 
-          {/* Mobile/tablet: slide-over dari kanan (ada backdrop gelap di belakangnya)
-              lg:hidden = sembunyikan di desktop (sudah ada yang atas) */}
-          <div className="lg:hidden">
-            <AISidebar isOpen={aiPanelOpen} onClose={() => setAiPanelOpen(false)} isDev={isDev} />
-          </div>
+          {/* HP/tablet: lembar dari bawah, tarik ke bawah untuk menutup */}
+          <BottomSheet isOpen={aiPanelOpen} onClose={() => setAiPanelOpen(false)} label="AI Assistant" bare full below={1024}>
+            <div className="flex-1 min-h-0">
+              <AISidebar isOpen onClose={() => setAiPanelOpen(false)} inSheet isDev={isDev} />
+            </div>
+          </BottomSheet>
         </>
       )}
     </div>

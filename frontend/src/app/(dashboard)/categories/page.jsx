@@ -16,6 +16,9 @@
 // Slug di-generate otomatis dari nama di backend (CategorySeeder/Model boot)
 // ============================================================
 import { useState, useEffect } from "react";
+import Fab from "@/components/mobile/Fab";
+import ProductArt from "@/components/ui/ProductArt";
+import { toast } from "@/stores/toastStore";
 import Link from "next/link";
 import categoryService from "@/services/categoryService";
 import tenantService    from "@/services/tenantService";
@@ -110,12 +113,20 @@ export default function CategoriesPage() {
   const handleDelete = async (id, name) => {
     if (!confirm(`Hapus kategori "${name}"?`)) return;
     try { await categoryService.delete(id); fetchData(); }
-    catch (err) { alert(getErrorMessage(err)); }
+    catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
   // ── Definisi kolom tabel ──
   const columns = [
-    { key: "name",      label: "Nama Kategori" },
+    {
+      key: "name", label: "Nama Kategori",
+      render: (v) => (
+        <div className="flex items-center gap-3">
+          <ProductArt name={v} className="w-11 h-11" />
+          <span className="font-semibold">{v}</span>
+        </div>
+      ),
+    },
     { key: "slug",      label: "Slug", render: (v) => <span className="font-mono text-xs text-brand-black/50">{v}</span> },
     ...(isDeveloper ? [{
       key: "tenant", label: "Tenant",
@@ -148,7 +159,8 @@ export default function CategoriesPage() {
             </p>
           )}
         </div>
-        <NeoButton className="ml-4 rounded-md" onClick={() => openModal()}>+ Tambah Kategori</NeoButton>
+        <NeoButton className="max-lg:hidden" onClick={() => openModal()}>+ Tambah Kategori</NeoButton>
+        <Fab label="Tambah" onClick={() => openModal()} />
       </div>
 
       {/* Developer: pilih tenant untuk memfilter kategori */}

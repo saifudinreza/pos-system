@@ -5,47 +5,34 @@
 //
 // Sengaja ramping (audit desain, issue #10): judul halaman, nama,
 // peran, dan paket TIDAK diulang di sini karena sudah ada di judul
-// halaman dan kartu akun di sidebar. Yang tersisa: tombol menu (mobile),
-// logo (mobile), ajakan upgrade untuk paket Free, dan tombol Keluar.
+// halaman dan kartu akun di sidebar. Yang tersisa: logo (HP),
+// ajakan upgrade untuk paket Free, tombol AI (HP), dan tombol Keluar (desktop;
+// di HP ada di menu "Lainnya" pada BottomNav).
 // ============================================================
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
 import LogoMark from "@/components/brand/LogoMark";
 import { trackEvent } from "@/lib/analytics";
 import { neoButtonClass } from "@/components/ui/NeoButton";
-import { LogOut, Menu, Sparkles } from "lucide-react";
+import { LogOut, MessageCircleQuestion, Sparkles } from "lucide-react";
 
-export default function Navbar({ onMenuToggle }) {
-  const router = useRouter();
-  const { user, logout } = useAuthStore();
+export default function Navbar({ onLogout, onOpenAI }) {
+  const user = useAuthStore((s) => s.user);
 
   const isDev  = user?.role === "developer";
   const plan   = user?.effective_plan ?? user?.subscription_plan ?? "free";
   // Ajakan upgrade hanya untuk pemilik/admin paket Free (kasir tidak bisa membayar langganan)
   const canUpgrade = !isDev && plan === "free" && user?.role !== "kasir";
 
-  const handleLogout = async () => {
-    await logout();
-    router.push("/login");
-  };
-
   return (
-    <header className="h-14 bg-white border-b-2 border-brand-black flex items-center justify-between px-4 shrink-0 z-10">
-      {/* Kiri: menu + logo hanya di mobile (di desktop sidebar sudah memuat logo) */}
+    <header className="pt-safe bg-brand-cream lg:bg-white border-b-2 border-brand-black shrink-0 z-10">
+      <div className="h-14 flex items-center justify-between px-4">
+      {/* Kiri: logo hanya di mobile (di desktop sidebar sudah memuat logo) */}
       <div className="flex items-center gap-3 min-w-0">
-        <button
-          onClick={onMenuToggle}
-          className="lg:hidden w-11 h-11 border-2 border-brand-black flex items-center justify-center bg-white hover:bg-brand-yellow transition-all duration-150 shrink-0 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-          style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
-          aria-label="Buka menu"
-        >
-          <Menu size={16} strokeWidth={2.5} className="text-brand-black" />
-        </button>
         <div className="lg:hidden flex items-center gap-2 min-w-0">
           <LogoMark size={26} />
-          <span className="font-black text-base font-grotesk">KasirAI</span>
+          <span className="font-serif text-xl">SiKasirAI</span>
         </div>
       </div>
 
@@ -62,15 +49,23 @@ export default function Navbar({ onMenuToggle }) {
           </Link>
         )}
 
+        {onOpenAI && (
+          <button type="button" onClick={onOpenAI} aria-label="Buka AI Assistant"
+            className="lg:hidden w-11 h-11 -mr-1 rounded-full bg-brand-black text-white flex items-center justify-center">
+            <MessageCircleQuestion size={20} />
+          </button>
+        )}
+
         <button
-          onClick={handleLogout}
+          onClick={onLogout}
           aria-label="Keluar"
-          className="flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] px-3 py-1.5 text-xs font-bold border-2 border-brand-black bg-white hover:bg-red-50 hover:border-red-500 hover:text-red-600 transition-all duration-150 whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+          className="hidden lg:flex items-center justify-center gap-1.5 min-h-[40px] min-w-[40px] px-3 py-1.5 text-xs font-bold border-2 border-brand-black bg-white hover:bg-red-50 hover:border-red-500 hover:text-red-600 transition-all duration-150 whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
           style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
         >
           <LogOut size={13} strokeWidth={2.5} />
           <span className="hidden sm:inline">Keluar</span>
         </button>
+      </div>
       </div>
     </header>
   );

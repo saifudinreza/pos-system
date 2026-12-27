@@ -17,6 +17,7 @@
 // ============================================================
 
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "@/stores/toastStore";
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, Cell,
@@ -153,7 +154,7 @@ export default function ReportsPage() {
     } catch (err) {
       // 403 = paket Free diblokir backend → tawarkan upgrade, bukan alert error
       if (err.response?.status === 403) showUpgrade("export");
-      else alert("Gagal mengunduh laporan");
+      else toast("Gagal mengunduh laporan", "error");
     }
     finally { setDownloading(false); }
   };
@@ -398,11 +399,11 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={250}>
                   <LineChart data={chartData} margin={{ top: 5, right: 15, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} />
+                    <CartesianGrid strokeDasharray="0" stroke="#D8C4AE" strokeOpacity={0.6} />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#D8C4AE", strokeWidth: 2 }}
                       tickLine={false}
                     />
                     <YAxis
@@ -415,10 +416,10 @@ export default function ReportsPage() {
                     <Line
                       type="monotone"
                       dataKey="total_revenue"
-                      stroke="#D8C28A"
+                      stroke="#8C5429"
                       strokeWidth={3}
-                      dot={{ r: 4, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: "#D8C28A", stroke: "#081E19", strokeWidth: 2 }}
+                      dot={{ r: 4, fill: "#8C5429", stroke: "#FFFCF8", strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: "#8C5429", stroke: "#FFFCF8", strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -435,21 +436,21 @@ export default function ReportsPage() {
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={topBarData} margin={{ top: 5, right: 15, left: 0, bottom: 50 }}>
-                    <CartesianGrid strokeDasharray="0" stroke="#8FA39B" strokeOpacity={0.18} vertical={false} />
+                    <CartesianGrid strokeDasharray="0" stroke="#D8C4AE" strokeOpacity={0.6} vertical={false} />
                     <XAxis
                       dataKey="name"
                       tick={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }}
-                      axisLine={{ stroke: "#8FA39B", strokeWidth: 2 }}
+                      axisLine={{ stroke: "#D8C4AE", strokeWidth: 2 }}
                       tickLine={false}
                       angle={-35}
                       textAnchor="end"
                       interval={0}
                     />
                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#D8C28A", fillOpacity: 0.15 }} />
-                    <Bar dataKey="qty" stroke="#081E19" strokeWidth={2}>
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "#8C5429", fillOpacity: 0.15 }} />
+                    <Bar dataKey="qty" stroke="#FFFCF8" strokeWidth={2}>
                       {topBarData.map((_, i) => (
-                        <Cell key={i} fill={i % 2 === 0 ? "#D8C28A" : "#8FA39B"} />
+                        <Cell key={i} fill={i === 0 ? "#8C5429" : "#D3B08C"} />
                       ))}
                     </Bar>
                   </BarChart>

@@ -1,8 +1,8 @@
-// NeoCard, Kartu konten neobrutalist (SATU definisi untuk landing & dashboard)
-// Analogi: seperti kartu pos, berbatas tebal, bayangan tegas, bersih
+// NeoCard, kartu konten (SATU definisi untuk landing & dashboard)
+// Analogi: selembar kertas di atas meja: garis tipis, bayangan lembut
 // React.memo: kartu dipakai di banyak komponen, memo cegah re-render sia-sia
 //
-// Sudut membulat (soft brutalism): md = rounded-neo-lg (14px), lg = rounded-neo-xl (20px).
+// Sudut: md = rounded-neo-lg (20px), lg = rounded-neo-xl (28px).
 
 import { memo } from "react";
 
@@ -13,16 +13,11 @@ const VARIANTS = {
   dark:      "bg-brand-black text-white",
 };
 
-// Ukuran: md = kartu dashboard (border 2px, shadow 4px), lg = kartu landing (border 3px, shadow 6px)
-// Bayangan terpisah per warna; kartu gelap memakai bayangan kuning agar tidak hilang di latar gelap.
-const BORDER = { md: "border-2 rounded-neo-lg", lg: "border-3 rounded-neo-xl" };
-const SHADOW = {
-  ink:    { md: "shadow-[4px_4px_0_var(--shadow)]",    lg: "shadow-[6px_6px_0_var(--shadow)]" },
-  yellow: { md: "shadow-[4px_4px_0_var(--yellow)]", lg: "shadow-[6px_6px_0_var(--yellow)]" },
-};
+// Ukuran: md = kartu dashboard, lg = kartu landing
+const BORDER = { md: "border-2 rounded-neo-lg shadow-lift", lg: "border-3 rounded-neo-xl shadow-lift" };
 
 /**
- * NeoCard, kartu konten neobrutalist (border tebal + shadow offset).
+ * NeoCard, kartu konten.
  *
  * Props:
  *   children : isi kartu
@@ -40,7 +35,6 @@ const NeoCard = memo(function NeoCard({
   children, variant = "default", size = "md", className = "", style = {}, onClick, noPad = false,
 }) {
   const sz = BORDER[size] ? size : "md";
-  const shadow = SHADOW[variant === "dark" ? "yellow" : "ink"][sz];
   return (
     <div
       onClick={onClick}
@@ -48,7 +42,6 @@ const NeoCard = memo(function NeoCard({
         "border-brand-black",
         VARIANTS[variant] ?? VARIANTS.default,
         BORDER[sz],
-        shadow,
         noPad ? "" : (sz === "lg" ? "p-6" : "p-5"),
         onClick ? "cursor-pointer hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform" : "",
         className,

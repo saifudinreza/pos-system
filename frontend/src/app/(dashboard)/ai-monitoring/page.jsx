@@ -89,7 +89,7 @@ function StatCard({ label, value, sub, alert = false, Icon, accent }) {
         ? "border-red-400 bg-red-50"
         : "border-brand-black/10 bg-white hover:border-brand-black/30"
     }`}
-    style={{ boxShadow: alert ? "3px 3px 0 #FCA5A5" : "3px 3px 0 rgba(10,10,10,0.06)" }}
+    style={{ boxShadow: "var(--lift)" }}
     >
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-black uppercase tracking-widest text-brand-black/40 font-mono">{label}</p>

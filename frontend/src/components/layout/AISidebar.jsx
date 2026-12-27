@@ -178,7 +178,7 @@ const QUICK_PROMPTS = [
  *   isDev         : true → tampil badge "DEV" (mode developer)
  *   onCollapse    : (mode alwaysVisible) fungsi untuk menyembunyikan panel
  */
-export default function AISidebar({ isOpen, onClose, alwaysVisible = false, isDev = false, onCollapse }) {
+export default function AISidebar({ isOpen, onClose, alwaysVisible = false, inSheet = false, isDev = false, onCollapse }) {
   const showUpgrade = useUpgradeModalStore((st) => st.show);
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
@@ -241,7 +241,7 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, isDe
   // Konten panel dipisah jadi variabel supaya bisa dipakai di dua mode
   // (dibungkus overlay + translate-x di mode slide-in, atau polos di mode selalu-visible)
   const panelContent = (
-    <aside className="h-full w-80 lg:w-96 bg-white border-l-2 border-brand-black flex flex-col overflow-hidden">
+    <aside className={`h-full ${inSheet ? "w-full" : "w-96 border-l-2"} bg-white border-brand-black flex flex-col overflow-hidden`}>
       {/* Header */}
       <div className="px-4 py-3 bg-brand-black text-white border-b-2 border-brand-black flex items-center justify-between shrink-0">
         <div>
@@ -415,24 +415,5 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, isDe
     </aside>
   );
 
-  if (alwaysVisible) {
-    return panelContent;
-  }
-
-  return (
-    <>
-      {isOpen && (
-        <div className="fixed inset-0 bg-brand-black/30 z-30" onClick={onClose} />
-      )}
-      <div
-        className={`
-          fixed right-0 top-0 h-full z-40
-          transition-transform duration-200 ease-in-out
-          ${isOpen ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        {panelContent}
-      </div>
-    </>
-  );
+  return panelContent;
 }

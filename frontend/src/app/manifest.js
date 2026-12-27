@@ -3,11 +3,11 @@
 //
 // Next.js file convention: menghasilkan /manifest.webmanifest
 // yang dipakai browser saat user "Add to Home Screen".
-// Warna mengikuti brand: latar hijau tua (#0F2A24) + aksen emas (#D8C28A).
+// Warna mengikuti brand: latar krem (#F5ECE2) + logo karamel (#B87845).
 //
 // Dua jenis ikon:
-//  - "any"      : ubin membulat bergaris emas, latar transparan
-//  - "maskable" : latar hijau penuh, isi di zona aman tengah, supaya
+//  - "any"      : logo karamel, latar transparan
+//  - "maskable" : latar krem penuh, isi di zona aman tengah, supaya
 //                 Android bebas memotongnya jadi lingkaran/squircle
 // Nama file sengaja diganti (bukan ditimpa) agar Chrome/Android
 // mendeteksi ikon baru dan memperbarui ikon PWA yang sudah terpasang.
@@ -25,13 +25,13 @@ export default function manifest() {
       "Kasir POS + AI Assistant untuk kelola penjualan, stok, dan laporan bisnis.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0F2A24",
-    theme_color: "#0F2A24",
+    background_color: "#F5ECE2",
+    theme_color: "#F5ECE2",
     icons: [
-      { src: "/web-app-manifest-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/web-app-manifest-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/web-app-manifest-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/web-app-manifest-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/web-app-manifest-krem-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-krem-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-krem-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/web-app-manifest-krem-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

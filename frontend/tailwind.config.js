@@ -1,17 +1,4 @@
 /** @type {import('tailwindcss').Config} */
-const twColors = require("tailwindcss/colors");
-
-// TEMA GELAP: skala palet berwarna dibalik (50<->950, 100<->900, ..., 700<->300).
-// Kotak info lama "bg-red-50 + text-red-700" (terang) otomatis jadi tint gelap + teks terang,
-// tanpa mengubah puluhan file. Abu-abu (gray/neutral) TIDAK dibalik.
-const INVERT_HUES = ["red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal",
-  "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose"];
-const invert = (scale) => {
-  const keys = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
-  return Object.fromEntries(keys.map((k, i) => [k, scale[keys[keys.length - 1 - i]]]));
-};
-const darkPalette = Object.fromEntries(INVERT_HUES.map((h) => [h, invert(twColors[h])]));
-
 module.exports = {
   content: [
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -20,26 +7,26 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ...darkPalette,
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Palet KasirAI. Nilainya ada di src/app/globals.css (:root) sebagai triplet RGB,
+        // Palet SiKasirAI. Nilainya ada di src/app/globals.css (:root) sebagai triplet RGB,
         // supaya modifier opacity (bg-brand-black/50) tetap bekerja.
-        // Tema gelap: lihat komentar di :root globals.css untuk peta nama lama -> peran baru.
+        // Peta nama lama -> peran baru: lihat komentar di :root globals.css.
         brand: {
-          yellow:  "rgb(var(--yellow-rgb) / <alpha-value>)",  // aksen emas (10%): CTA utama & penanda aktif
+          yellow:  "rgb(var(--yellow-rgb) / <alpha-value>)",  // aksen karamel: pilihan aktif & sorotan
           primary: "rgb(var(--yellow-rgb) / <alpha-value>)",  // alias brand-yellow untuk kode baru
-          black:   "rgb(var(--text-rgb) / <alpha-value>)",    // TEKS (krem); bg & border di-override di bawah
-          cream:   "rgb(var(--bg-rgb) / <alpha-value>)",      // latar halaman (60%)
-          gray:    "rgb(var(--surface-rgb) / <alpha-value>)", // permukaan (30%)
+          black:   "rgb(var(--text-rgb) / <alpha-value>)",    // espresso: teks; bg & border di-override di bawah
+          cream:   "rgb(var(--bg-rgb) / <alpha-value>)",      // latar halaman
+          gray:    "rgb(var(--surface-rgb) / <alpha-value>)", // permukaan
           bg:      "rgb(var(--bg-rgb) / <alpha-value>)",
           surface: "rgb(var(--surface-rgb) / <alpha-value>)",
           text:    "rgb(var(--text-rgb) / <alpha-value>)",
           muted:   "rgb(var(--muted-rgb) / <alpha-value>)",
           deep:    "rgb(var(--ink-rgb) / <alpha-value>)",
+          sand:    "rgb(var(--sand-rgb) / <alpha-value>)",
+          rust:    "rgb(var(--rust-rgb) / <alpha-value>)",
         },
-        // "white" dipakai sebagai teks di atas latar gelap -> krem (token --on-dark, tetap krem
-        // juga di tema terang .theme-kasir, karena header/tombol gelap tetap gelap di sana)
+        // "white" dipakai sebagai teks di atas latar gelap -> krem (token --on-dark)
         white: "rgb(var(--on-dark-rgb) / <alpha-value>)",
         // Warna SEMANTIK: pakai ini untuk makna, bukan hex / palet bawaan Tailwind
         success: "rgb(var(--success-rgb) / <alpha-value>)", // berhasil, lunas, aman
@@ -50,35 +37,36 @@ module.exports = {
         // Teks redup. Contoh: text-ink-muted
         ink: { muted: "rgb(var(--muted-rgb) / <alpha-value>)" },
       },
-      // Satu nama, peran berbeda per properti (supaya class lama tetap benar di tema gelap):
+      // Satu nama, peran berbeda per properti (supaya class lama tetap benar):
       backgroundColor: {
         white: "rgb(var(--surface-rgb) / <alpha-value>)", // bg-white = permukaan kartu/input
         brand: { black: "rgb(var(--ink-rgb) / <alpha-value>)" }, // bg-brand-black = latar terdalam
       },
       borderColor: {
-        brand: { black: "rgb(var(--muted-rgb) / <alpha-value>)" }, // border-brand-black = garis sage
+        brand: { black: "rgb(var(--line-rgb) / <alpha-value>)" }, // border-brand-black = garis halus
       },
       divideColor: {
-        brand: { black: "rgb(var(--muted-rgb) / <alpha-value>)" },
+        brand: { black: "rgb(var(--line-rgb) / <alpha-value>)" },
       },
       // SKALA TIPOGRAFI: pakai ini, jangan text-4xl/text-5xl ad hoc untuk judul.
       //   display: judul hero/CTA besar · h1: judul halaman aplikasi · h2: judul section landing
       //   h3: judul kartu besar · h4: judul kartu kecil · body/small/caption: teks isi
       fontSize: {
-        display: ["clamp(2.25rem, 1.2rem + 3.4vw, 3.375rem)", { lineHeight: "1.08", letterSpacing: "-0.02em", fontWeight: "900" }],
-        h1:      ["clamp(1.5rem, 1.1rem + 1.4vw, 2rem)",       { lineHeight: "1.15", letterSpacing: "-0.01em", fontWeight: "900" }],
-        h2:      ["clamp(2rem, 1.2rem + 2.6vw, 3rem)",         { lineHeight: "1.1",  letterSpacing: "-0.015em", fontWeight: "900" }],
-        h3:      ["1.5rem",   { lineHeight: "1.2", fontWeight: "900" }],
-        h4:      ["1.125rem", { lineHeight: "1.3", fontWeight: "800" }],
+        display: ["clamp(2.25rem, 1.2rem + 3.4vw, 3.375rem)", { lineHeight: "1.08", letterSpacing: "-0.02em", fontWeight: "500" }],
+        h1:      ["clamp(1.5rem, 1.1rem + 1.4vw, 2rem)",       { lineHeight: "1.15", letterSpacing: "-0.01em", fontWeight: "500" }],
+        h2:      ["clamp(2rem, 1.2rem + 2.6vw, 3rem)",         { lineHeight: "1.1",  letterSpacing: "-0.015em", fontWeight: "500" }],
+        h3:      ["1.5rem",   { lineHeight: "1.2", fontWeight: "500" }],
+        h4:      ["1.125rem", { lineHeight: "1.3", fontWeight: "600" }],
         body:    ["1rem",     { lineHeight: "1.6" }],
         small:   ["0.875rem", { lineHeight: "1.5" }],
         caption: ["0.75rem",  { lineHeight: "1.4" }],
       },
       fontFamily: {
-        // Space Grotesk: font tebal & modern untuk heading
-        grotesk: ['"Space Grotesk"', "sans-serif"],
-        // JetBrains Mono: font monospace untuk angka/kode
-        mono: ['"JetBrains Mono"', "monospace"],
+        // Nama lama dipertahankan. Judul h1-h3 otomatis serif (globals.css).
+        serif: ["Newsreader", "Georgia", "serif"],
+        sans: ["Figtree", "system-ui", "sans-serif"],
+        grotesk: ["Figtree", "system-ui", "sans-serif"],
+        mono: ["Figtree", "system-ui", "sans-serif"], // angka: lihat .font-mono di globals.css
       },
       // Radius dari token CSS (--radius-*), lihat globals.css. rounded-neo = 10px, dst.
       borderRadius: {
@@ -92,16 +80,19 @@ module.exports = {
         "neo-xl": "var(--radius-xl)",
       },
       boxShadow: {
-        // Shadow khas neobrutalist, seperti stiker yang ditempel miring di kertas
-        // Tidak ada blur (0px), hanya offset → kesan 3D yang tegas dan grafis
+        // Bayangan offset lama sudah transparan (token --shadow); kode baru pakai shadow-lift
+        lift:         "var(--lift)",
         neo:          "4px 4px 0px var(--shadow)",
         "neo-lg":     "8px 8px 0px var(--shadow)",
         "neo-sm":     "2px 2px 0px var(--shadow)",
-        "neo-yellow": "4px 4px 0px var(--yellow)",
+        "neo-yellow": "none",
       },
+      // Semua border "tebal" lama jadi garis tipis
       borderWidth: {
-        3: "3px",
+        2: "1px",
+        3: "1px",
       },
+      fontWeight: { black: "700", extrabold: "700" },
       keyframes: {
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
@@ -136,24 +127,5 @@ module.exports = {
       },
     },
   },
-  plugins: [
-    // Tema terang .theme-kasir: kembalikan palet ASLI (tidak dibalik) untuk hue yang dipakai di
-    // kasir, supaya kotak info/badge (bg-red-50 + text-red-700) tetap terang di latar sage.
-    function kasirLightPalette({ addComponents }) {
-      const hues = ["red", "orange", "amber", "yellow", "green", "blue", "purple"];
-      const props = { bg: "background-color", text: "color", border: "border-color" };
-      const variants = [["", ""], ["hover\\:", ":hover"], ["focus\\:", ":focus"]];
-      const rules = {};
-      for (const hue of hues) {
-        for (const [shade, value] of Object.entries(twColors[hue])) {
-          for (const [prefix, prop] of Object.entries(props)) {
-            for (const [esc, pseudo] of variants) {
-              rules[`.theme-kasir .${esc}${prefix}-${hue}-${shade}${pseudo}`] = { [prop]: value };
-            }
-          }
-        }
-      }
-      addComponents(rules);
-    },
-  ],
+  plugins: [],
 };

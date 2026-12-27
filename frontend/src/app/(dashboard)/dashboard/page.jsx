@@ -15,6 +15,7 @@
 // ============================================================
 
 import { useState, useEffect } from "react";
+import { toast } from "@/stores/toastStore";
 import Link from "next/link";
 import {
   Banknote, Receipt, Package, Users,
@@ -147,7 +148,7 @@ export default function DashboardPage() {
       setInsights(res?.data ?? []);
       setInsightsGeneratedAt(res?.generated_at ?? null);
     } catch (err) {
-      alert("Gagal membuat wawasan AI. Coba lagi sebentar.");
+      toast("Gagal membuat wawasan AI. Coba lagi sebentar.", "error");
     } finally {
       setGeneratingInsights(false);
     }
@@ -164,7 +165,7 @@ export default function DashboardPage() {
     { key: "shift", title: "Buka kasir (shift)", desc: "Isi modal awal supaya kas harian terhitung rapi.", href: "/kasir", cta: "Buka Kasir", done: hasShift },
     { key: "transaksi", title: "Catat transaksi pertama", desc: "Pilih produk di kasir lalu bayar. Struk bisa dikirim ke WhatsApp pelanggan.", href: "/kasir", cta: "Ke Kasir", done: hasPaidOrder },
     ...(hasAI
-      ? [{ key: "ai", title: "Coba tanya AI Assistant", desc: "Ketik pertanyaan di panel AI sebelah kanan, mis. \"produk apa yang paling laku minggu ini?\"", done: aiUsed }]
+      ? [{ key: "ai", title: "Coba tanya AI Assistant", desc: "Ketik pertanyaan di AI Assistant, mis. \"produk apa yang paling laku minggu ini?\"", done: aiUsed }]
       : []),
   ];
   // Tanpa transaksi lunas, AI belum punya bahan untuk dianalisis
@@ -187,7 +188,7 @@ export default function DashboardPage() {
           <h2 className="text-h1 text-brand-black font-grotesk">Dashboard</h2>
           <p className="text-sm text-brand-black/50 font-medium mt-0.5 capitalize">{today}</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="hidden lg:flex gap-2 flex-wrap">
           <Link href="/products">
             <NeoButton size="sm" variant="primary">
               <Plus size={14} className="inline mr-1" />Produk
@@ -230,7 +231,7 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-          <Link href="/products?low_stock=true">
+          <Link href="/products?low_stock=true" className="shrink-0 whitespace-nowrap">
             <NeoButton size="sm" variant="dark">Lihat Stok →</NeoButton>
           </Link>
         </div>
@@ -245,7 +246,7 @@ export default function DashboardPage() {
               <h3 className="font-black text-sm font-grotesk">Wawasan KasirAI</h3>
               <p className="text-xs text-brand-black/40">
                 Insight otomatis dari data bisnismu
-                {insightsGeneratedAt && ` · diperbarui ${insightsGeneratedAt}`}
+                {insightsGeneratedAt && `, diperbarui ${insightsGeneratedAt}`}
               </p>
             </div>
           </div>
@@ -302,11 +303,11 @@ export default function DashboardPage() {
             <h3 className="font-black text-sm font-grotesk">Forecast 7 Hari</h3>
             <p className="text-xs text-brand-black/40">
               Prediksi dari pola penjualanmu
-              {forecast && ` · keyakinan ${forecast.confidence} · dari ${forecast.based_on_days} hari data`}
+              {forecast && `, keyakinan ${forecast.confidence}, dari ${forecast.based_on_days} hari data`}
             </p>
           </div>
           <span className="font-black text-sm font-mono">
-            {forecastLoading ? ", " : formatCurrency(forecast?.total ?? 0)}
+            {forecastLoading ? "-" : formatCurrency(forecast?.total ?? 0)}
           </span>
         </div>
         <div className="p-4">
@@ -319,7 +320,7 @@ export default function DashboardPage() {
                 return (
                   <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full justify-end">
                     <span className="text-[9px] font-mono font-bold text-brand-black/60 truncate w-full text-center">
-                      {formatCurrency(d.predicted).replace(/\.\d+.*$/, "")}
+                      {new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(d.predicted)}
                     </span>
                     <div
                       className="w-full bg-brand-yellow border-2 border-brand-black transition-all"
@@ -339,12 +340,12 @@ export default function DashboardPage() {
       </NeoCard>
 
       {/* ── 4 Stat Cards (sesuai PRD: Revenue/Orders/Stok/Customer) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+      <div className="snap-row sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 max-sm:[&>*]:w-[70%]">
         {/* Card 1: Revenue Bulan Ini, kuning */}
         <div className="slide-up stagger-1 h-full">
           <StatCard
             label="Pendapatan Bulan Ini"
-            value={loading ? ", " : formatCurrency(summary?.total_revenue ?? 0)}
+            value={loading ? "..." : formatCurrency(summary?.total_revenue ?? 0)}
             icon={<Banknote size={22} strokeWidth={2.5} />}
             color="yellow"
             trend={summary?.revenue_trend ?? undefined}
@@ -355,7 +356,7 @@ export default function DashboardPage() {
         <div className="slide-up stagger-2 h-full">
           <StatCard
             label="Pesanan Bulan Ini"
-            value={loading ? ", " : (summary?.total_orders ?? 0)}
+            value={loading ? "..." : (summary?.total_orders ?? 0)}
             icon={<Receipt size={22} strokeWidth={2.5} />}
             color="black"
             sub="order dibayar"
@@ -366,7 +367,7 @@ export default function DashboardPage() {
         <div className="slide-up stagger-3 h-full">
           <StatCard
             label="Stok Hampir Habis"
-            value={loading ? ", " : stock.length}
+            value={loading ? "..." : stock.length}
             icon={<Package size={22} strokeWidth={2.5} />}
             color={stock.length > 0 ? "orange" : "white"}
             sub={stock.length > 0 ? "perlu restock" : "semua aman"}
@@ -377,7 +378,7 @@ export default function DashboardPage() {
         <div className="slide-up stagger-4 h-full">
           <StatCard
             label="Total Customer"
-            value={loading ? ", " : (summary?.total_customers ?? 0)}
+            value={loading ? "..." : (summary?.total_customers ?? 0)}
             icon={<Users size={22} strokeWidth={2.5} />}
             color="green"
             sub="pembeli bulan ini"

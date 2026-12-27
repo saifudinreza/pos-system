@@ -1,144 +1,113 @@
 "use client";
 
 // ============================================================
-// FeaturesSection, "Solusi": fitur yang menjawab ProblemSection
+// FeaturesSection, fitur utama (#fitur)
 //
-// Hierarki (audit desain, issue #10): tiga fitur UTAMA tampil besar
-// (Kasir + struk WhatsApp, Laporan laba, AI Assistant), tiga fitur
-// PENDUKUNG tampil ringkas di bawahnya. AI sengaja dibuat hitam sebagai
-// pembeda. Semua klaim sesuai fitur yang benar-benar ada di aplikasi.
+// Kartu stok bisa dicoba: tombol "Jual 1 paket" mengurangi stok
+// contoh supaya pengunjung melihat sendiri cara kerjanya.
+// Semua angka di sini contoh, bukan data toko sungguhan.
 // ============================================================
 
-import {
-  MonitorCheck,
-  BrainCircuit,
-  BarChart3,
-  Package,
-  Wallet,
-  Clock4,
-} from "lucide-react";
-import { Reveal, Stagger, StaggerItem, Parallax } from "./motion";
-import NeoCard from "@/components/ui/NeoCard";
+import { useState } from "react";
+import { artUrl } from "@/lib/productArt";
 
-// Fitur utama, tampil besar
-const MAIN_FEATURES = [
-  {
-    Icon: MonitorCheck,
-    title: "Kasir cepat, struk langsung ke WhatsApp",
-    description:
-      "Pilih produk, keranjang menghitung total dan PPN otomatis. Begitu lunas, struk digital terkirim ke WhatsApp pelanggan.",
-  },
-  {
-    Icon: BarChart3,
-    title: "Laporan laba tanpa rekap manual",
-    description:
-      "Penjualan, laba kotor, margin, dan stok dihitung otomatis dari transaksi. Unduh PDF atau Excel dengan paket Pro.",
-  },
-  {
-    Icon: BrainCircuit,
-    title: "AI Assistant yang paham tokomu",
-    description:
-      "Tanya \"produk apa yang paling laku?\" atau \"stok mana yang perlu di-restock?\" dan dapat jawaban dari data tokomu sendiri.",
-    dark: true,
-  },
+const WEEK = [["Sen", 1.3], ["Sel", 1.45], ["Rab", 1.5], ["Kam", 1.6], ["Jum", 2.05], ["Sab", 2.6], ["Min", 2.2]];
+
+const START = [
+  { art: "kopisusu",   name: "Kopi Susu",  stock: 38, max: 40 },
+  { art: "croissant",  name: "Croissant",  stock: 14, max: 20 },
+  { art: "cappuccino", name: "Cappuccino", stock: 6,  max: 30 },
 ];
 
-// Fitur pendukung, tampil ringkas
-const SUPPORT_FEATURES = [
-  {
-    Icon: Package,
-    title: "Stok real-time",
-    description: "Stok berkurang tiap transaksi. Produk menipis dan habis langsung terlihat, lengkap dengan riwayat pergerakan stok.",
-  },
-  {
-    Icon: Wallet,
-    title: "Banyak cara bayar",
-    description: "Tunai, atau QRIS, e-wallet, transfer bank (Virtual Account), dan kartu kredit lewat Midtrans dengan paket Pro.",
-  },
-  {
-    Icon: Clock4,
-    title: "Shift & kas harian",
-    description: "Buka dan tutup shift, hitung uang fisik per pecahan, dan selisih kas terhitung otomatis.",
-  },
+const MORE = [
+  ["Banyak cara bayar", "Tunai dan QRIS toko di semua paket. E-wallet, Virtual Account, dan kartu kredit lewat Midtrans di paket Pro."],
+  ["Shift dan kas harian", "Buka dan tutup shift, hitung uang fisik per pecahan, selisih kas terhitung otomatis."],
+  ["Tetap jalan saat offline", "Transaksi tunai tersimpan di perangkat, lalu terkirim sendiri begitu internet kembali."],
 ];
 
-/** Kartu fitur utama (besar). `dark` = versi hitam untuk AI. */
-const MainCard = ({ Icon, title, description, dark }) => (
-  <NeoCard
-    size="lg"
-    variant={dark ? "dark" : "default"}
-    noPad
-    className="h-full p-7 flex flex-col gap-4 transition-all duration-150 hover:-translate-x-1 hover:-translate-y-1"
-  >
-    <div className="w-14 h-14 bg-brand-yellow border-2 border-brand-black shadow-[2px_2px_0_var(--shadow)] flex items-center justify-center">
-      <Icon size={26} className="text-brand-black" strokeWidth={2.5} />
-    </div>
-    <h3 className="font-black text-h3 font-grotesk">{title}</h3>
-    <p className={`font-medium leading-relaxed ${dark ? "text-white/75" : "text-brand-black/65"}`}>{description}</p>
-  </NeoCard>
-);
+function StockDemo() {
+  const [sold, setSold] = useState(0);
+  const rows = START.map((s) => ({ ...s, stock: s.stock - sold }));
+  const empty = rows.some((r) => r.stock === 0);
 
-/** Kartu fitur pendukung (ringkas, ikon di kiri). */
-const SupportCard = ({ Icon, title, description }) => (
-  <NeoCard noPad className="h-full p-5 flex gap-4 shadow-[3px_3px_0_var(--shadow)]">
-    <div className="shrink-0 w-10 h-10 bg-brand-gray border-2 border-brand-black flex items-center justify-center">
-      <Icon size={20} className="text-brand-black" strokeWidth={2.5} />
+  return (
+    <div className="pic stk">
+      <div>
+        <header>
+          <b>Stok hari ini</b>
+          <button type="button" onClick={() => setSold(empty ? 0 : sold + 1)}>{empty ? "Isi ulang stok" : "Jual 1 paket"}</button>
+        </header>
+        <ul>
+          {rows.map((r) => (
+            <li key={r.name} className={r.stock < 6 ? "lo" : undefined}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={artUrl(r.art)} alt="" loading="lazy" />
+              <div><b>{r.name}</b><div className="t"><i style={{ width: `${(r.stock / r.max) * 100}%` }} /></div></div>
+              <div><strong>{r.stock}</strong>{r.stock === 0 ? "Habis" : r.stock < 6 ? "Menipis" : "Aman"}</div>
+            </li>
+          ))}
+        </ul>
+        <p aria-live="polite">
+          {sold
+            ? `${sold} paket terjual. Kopi Susu, Croissant, dan Cappuccino masing-masing berkurang ${sold}.`
+            : "Coba tekan “Jual 1 paket” dan lihat stoknya berkurang."}
+        </p>
+      </div>
     </div>
-    <div>
-      <h3 className="font-black text-h4 font-grotesk mb-1">{title}</h3>
-      <p className="text-sm text-brand-black/65 font-medium leading-relaxed">{description}</p>
-    </div>
-  </NeoCard>
-);
+  );
+}
 
-/**
- * FeaturesSection, tiga fitur utama + tiga fitur pendukung (stagger saat scroll).
- * Tanpa props; konten dari konstanta di atas.
- */
 export default function FeaturesSection() {
   return (
-    <section id="fitur" className="relative z-[1] py-20 px-4 sm:px-6 overflow-hidden scroll-mt-28">
-      <Parallax speed={-0.45} aria-hidden="true" className="pointer-events-none absolute right-4 top-20 -z-0">
-        <div className="w-24 h-24 bg-brand-yellow/30 border-3 border-brand-black/20 rotate-6" />
-      </Parallax>
-      <Parallax speed={0.4} aria-hidden="true" className="pointer-events-none absolute -left-8 bottom-24 -z-0">
-        <div className="w-16 h-16 rounded-full bg-info/15 border-3 border-info/30" />
-      </Parallax>
+    <section id="fitur">
+      <div className="w">
+        <div className="fh">
+          <h2>Dari rak sampai struk, satu alur.</h2>
+          <p>Kasir, stok, dan laporan saling terhubung, jadi kamu cukup mencatat sekali.</p>
+        </div>
 
-      <div className="relative max-w-6xl mx-auto">
-        <Reveal className="mb-12">
-          <div
-            className="inline-block bg-brand-black text-white px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-4"
-            style={{ boxShadow: "2px 2px 0 var(--yellow)" }}
-          >
-            SOLUSINYA
+        <article className="f">
+          <div className="pic">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/landing/struk.webp" loading="lazy" alt="Printer struk dan HP yang menampilkan struk digital" />
           </div>
-          <h2 className="text-h2 text-brand-black font-grotesk max-w-xl">
-            Semua yang kamu
-            <br />
-            butuhkan,{" "}
-            <span className="bg-brand-yellow px-1">satu platform.</span>
-          </h2>
-          <p className="mt-4 text-brand-black/65 font-medium max-w-lg">
-            Dari kasir hingga laporan, dari stok hingga AI, semuanya terhubung dan bekerja otomatis untuk tokomu.
-          </p>
-        </Reveal>
+          <div>
+            <h3>Kasir cepat, struk langsung ke WhatsApp</h3>
+            <p>Pilih produk, keranjang menghitung total dan PPN otomatis. Begitu lunas, struk digital terkirim ke WhatsApp pelanggan.</p>
+          </div>
+        </article>
 
-        <Stagger className="grid md:grid-cols-3 gap-6" gap={0.08}>
-          {MAIN_FEATURES.map((f) => (
-            <StaggerItem key={f.title} className="h-full">
-              <MainCard {...f} />
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <article className="f">
+          <StockDemo />
+          <div>
+            <h3>Stok berkurang sendiri tiap transaksi</h3>
+            <p>Produk yang menipis dan habis langsung terlihat, lengkap dengan riwayat pergerakan stoknya.</p>
+          </div>
+        </article>
 
-        <Stagger className="grid md:grid-cols-3 gap-5 mt-8" gap={0.06}>
-          {SUPPORT_FEATURES.map((f) => (
-            <StaggerItem key={f.title} className="h-full">
-              <SupportCard {...f} />
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <article className="f">
+          <div className="pic rep">
+            <div>
+              <dl>
+                <div><dt>Contoh penjualan minggu ini</dt><dd>Rp 12.700.000</dd></div>
+                <div><dt>Laba kotor</dt><dd>Rp 5.080.000</dd></div>
+              </dl>
+              <div className="bars" role="img" aria-label="Contoh grafik penjualan harian, tertinggi hari Sabtu">
+                {WEEK.map(([d, v]) => (
+                  <span key={d} className={d === "Sab" ? "hi" : undefined}><i style={{ height: `${(v / 2.6) * 82}%` }} />{d}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>Laporan laba tanpa rekap manual</h3>
+            <p>Penjualan, laba kotor, margin, dan stok dihitung otomatis dari transaksi. Unduh PDF atau Excel dengan paket Pro.</p>
+          </div>
+        </article>
+
+        <ul className="more">
+          {MORE.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}
+        </ul>
       </div>
     </section>
   );
