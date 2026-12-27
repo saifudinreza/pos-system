@@ -3,11 +3,11 @@
 //
 // Next.js file convention: menghasilkan /manifest.webmanifest
 // yang dipakai browser saat user "Add to Home Screen".
-// Warna mengikuti brand: latar krem (#F5ECE2) + logo karamel (#B87845).
+// Warna mengikuti brand: latar krem (#F5ECE2) + logo espresso (#22140D).
 //
 // Dua jenis ikon:
-//  - "any"      : logo karamel, latar transparan
-//  - "maskable" : latar krem penuh, isi di zona aman tengah, supaya
+//  - "any"      : ubin logo, sudut transparan
+//  - "maskable" : latar espresso penuh, isi di zona aman tengah, supaya
 //                 Android bebas memotongnya jadi lingkaran/squircle
 // Nama file sengaja diganti (bukan ditimpa) agar Chrome/Android
 // mendeteksi ikon baru dan memperbarui ikon PWA yang sudah terpasang.
@@ -28,10 +28,10 @@ export default function manifest() {
     background_color: "#F5ECE2",
     theme_color: "#F5ECE2",
     icons: [
-      { src: "/web-app-manifest-krem-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/web-app-manifest-krem-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/web-app-manifest-krem-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/web-app-manifest-krem-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/web-app-manifest-struk-any-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-struk-any-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/web-app-manifest-struk-maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/web-app-manifest-struk-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

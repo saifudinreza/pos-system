@@ -603,6 +603,13 @@
 - **Belum**: HP sungguhan & Safari/iOS; PHPUnit tidak dijalankan (backend tidak diubah). Di lebar sekitar 900 px judul hero sedikit menyentuh ilustrasi.
 - **Berikutnya**: pemilih gambar dari pustaka saat tambah produk, lalu tombol "Buat gambar dengan AI" (cek dulu syarat komersial FLUX).
 
+## 27 Desember 2026, logo baru "K struk" (branch `feat/logo-baru`)
+
+- Logo dibuat ulang: huruf K, batangnya struk krem berujung sobek dan lengannya lengkung karamel, di ubin espresso.
+- Diterapkan di `LogoMark.jsx` (semua halaman ikut), `icon.svg`, `favicon.ico`, `apple-icon.png`, `opengraph-image.png`, dan ikon PWA (nama baru `web-app-manifest-struk-*` agar Android memperbarui ikon terpasang).
+- `public/logo/` kini berisi SVG + PNG siap pakai; menggantikan versi kuning "KasirAI" lama. Aturan pakai ada di `DESIGN_SYSTEM.md` bagian Logo.
+- Belum: logo di video demo (`video/`) dan aplikasi Android (PR #52) masih versi lama.
+
 ## 27 Desember 2026, Pemilih gambar pustaka (branch `feat/pustaka-gambar`)
 
 - PR #63 (desain krem & espresso) sudah di-merge dan tayang.

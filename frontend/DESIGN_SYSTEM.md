@@ -75,3 +75,14 @@ yang datanya benar-benar dikirim backend.
 1. Ubah nilai di `:root` `src/app/globals.css`.
 2. Token baru didaftarkan di `tailwind.config.js` memakai `rgb(var(--x-rgb) / <alpha-value>)`.
 3. Perbarui tabel di atas dan `/dev/design-system`.
+
+## Logo
+
+Huruf K dari struk: batang krem berujung sobek, lengan lengkung karamel, di ubin espresso.
+
+- Di kode selalu pakai `components/brand/LogoMark.jsx`, wordmark `SiKasirAI` dengan `font-serif`.
+- File siap pakai di `public/logo/`: `logo-icon` (ubin), `logo-primary` (latar terang),
+  `logo-primary-dark` (latar gelap, tanpa ubin), `logo-mono.svg` (satu warna: cetak, stempel, struk).
+- Warna: ubin `#22140D`, struk `#FFF6EC`, lengan `#C98A55` (karamel logo, lebih terang dari `--yellow`
+  supaya terbaca di 16 px). `#C98A55` khusus logo, jangan dipakai di UI.
+- Beri ruang kosong minimal seperempat tinggi ubin; jangan diputar, digradasi, atau diberi bayangan.
