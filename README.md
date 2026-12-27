@@ -50,7 +50,7 @@ Kebanyakan project bootcamp berhenti di CRUD. KasirAI melangkah lebih jauh ke ar
 | Per-tenant Midtrans keys (split payment model) |  |
 | Cloudflare R2 cloud storage + backend proxy (bypass SSL) |  |
 | Shift management per-tenant, custom time range + realtime enforcement |  |
-| Landing page marketing dengan Framer Motion (parallax, reveal, stagger) |  |
+| Landing page dengan simulasi kasir yang bisa dicoba langsung |  |
 | Server-side WhatsApp proxy (token tidak expose ke browser) |  |
 | Job queue async untuk AI, struk WhatsApp & email OTP |  |
 | Rate limiting global + throttle per-route (login, AI, OTP) |  |
@@ -67,7 +67,7 @@ Kebanyakan project bootcamp berhenti di CRUD. KasirAI melangkah lebih jauh ke ar
 | **Next.js 14** (App Router) | Framework utama, SSR, routing, API routes |
 | **React 18** | UI component-based |
 | **Tailwind CSS 3.4** | Styling, custom neobrutalism design system |
-| **Framer Motion** | Animasi halaman, landing page (parallax/reveal/stagger), 3D card flip |
+| **Framer Motion** | Animasi halaman, 3D card flip |
 | **Zustand 5** | Global state management (cart, auth, AI, subscription) |
 | **Axios** | HTTP client dengan Bearer token interceptor |
 | **Recharts** | Chart interaktif untuk dashboard analytics |
@@ -243,7 +243,7 @@ $notification = new Notification(); // baru verifikasi, SDK panggil API pakai ke
 
 ### Landing Page & Onboarding
 - Halaman marketing publik: Hero, Problem, Features, AI Spotlight, Pricing, CTA
-- Animasi scroll (parallax, reveal, stagger) dengan Framer Motion
+- Simulasi kasir di hero (ketuk produk, struk terhitung, bayar) tanpa memanggil API
 - Alur daftar → pilih paket → dashboard, siap dipakai calon pelanggan asli
 
 ### Akun & Lupa Password

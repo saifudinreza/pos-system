@@ -60,15 +60,6 @@
   --radius-lg: 14px;
   --radius-xl: 20px;
 
-  /* Material perangkat ilustrasi hero (bingkai HP/tablet/mesin POS).
-     Bukan warna brand, jangan dipakai untuk UI aplikasi. */
-  --device-dark:        #1B1C1F;
-  --device-dark-shade:  #2B2D33;
-  --device-light:       #F3F3F5;
-  --device-light-shade: #D9D9DE;
-  --device-metal:       #A3A7AE;
-  --device-metal-shade: #7F838B;
-
   /* Alias lama (jangan dihapus, masih dipakai) */
   --background:   var(--cream);
   --foreground:   var(--text);
@@ -82,14 +73,6 @@
    ============================================================ */
 html {
   scroll-behavior: smooth;
-}
-
-/* Setelah pengguna lompat lewat link anchor (#fitur, #harga, ...), animasi
-   reveal (Reveal/StaggerItem di landing/motion.jsx) dilewati: konten langsung
-   tampil penuh, tidak kosong/buram menunggu fade-in. Flag dipasang di LandingNavbar. */
-html[data-jumped] [data-reveal] {
-  opacity: 1 !important;
-  transform: none !important;
 }
 
 body {
@@ -233,81 +216,6 @@ h1, h2, h3, h4, h5, h6,
   .stagger-4 { animation-delay: 0.2s; }
 }
 
-/* ============================================================
-   Hero Section
-   ============================================================ */
-.hero-section-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 64px;
-  padding: 128px 56px 80px;
-  max-width: 1480px;
-  margin: 0 auto;
-  align-items: center;
-}
-
-.hero-stage {
-  position: relative;
-  /* Tinggi diatur sendiri oleh komponen HeroStage (auto-scale).
-     Tidak lagi pakai tinggi tetap supaya responsif di semua device. */
-}
-
-.hero-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--success);
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  display: inline-block;
-  animation: neo-pulse 1.6s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.hero-dot-red {
-  width: 8px;
-  height: 8px;
-  background: var(--danger);
-  border-radius: 50%;
-  display: inline-block;
-  animation: neo-pulse 1s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.hero-strike {
-  position: relative;
-  display: inline-block;
-}
-.hero-strike::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  top: 55%;
-  height: 8px;
-  background: var(--danger);
-  border: 2px solid var(--ink);
-  transform: rotate(-2deg);
-  display: block;
-}
-
-.hero-ping {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background: var(--yellow);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-}
-.hero-ping::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  animation: ringout 1.6s ease-out infinite;
-  opacity: 0;
-}
-
 .bg-grid {
   position: fixed;
   inset: 0;
@@ -347,11 +255,6 @@ h1, h2, h3, h4, h5, h6,
 @keyframes shineSweep {
   from { left: -130%; }
   to   { left: 130%; }
-}
-
-@keyframes ringout {
-  0%   { transform: scale(.6); opacity: 1; }
-  100% { transform: scale(1.8); opacity: 0; }
 }
 
 @keyframes rayspin {
@@ -395,36 +298,6 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ============================================================
-   Responsive Hero
-   ============================================================ */
-@media (max-width: 1200px) {
-  .hero-section-grid {
-    padding: 128px 32px 60px;
-    gap: 40px;
-  }
-}
-
-@media (max-width: 900px) {
-  .hero-section-grid {
-    grid-template-columns: 1fr;
-    padding: 96px 24px 56px;
-    gap: 8px;
-  }
-  /* Stage TIDAK lagi disembunyikan, komponen meng-scale dirinya
-     sendiri agar muat & tetap bercerita di tablet maupun HP. */
-  .hero-stage {
-    margin-top: 16px;
-    max-width: 540px;
-  }
-}
-
-@media (max-width: 480px) {
-  .hero-section-grid {
-    padding: 88px 18px 48px;
-  }
-}
-
-/* ============================================================
    Aksesibilitas, hormati prefers-reduced-motion
    Kalau user mematikan animasi di OS-nya, semua animasi
    dekoratif (float, pulse, spin, shimmer) dihentikan.
@@ -439,22 +312,6 @@ h1, h2, h3, h4, h5, h6,
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
-  }
-
-  /* Hero showcase: aksen kecil tetap "hidup" walau OS reduce-motion
-     (selector class menang atas universal *). Animasi utama hero
-     ditangani Framer Motion sehingga juga tidak terpengaruh blok ini. */
-  .hero-dot {
-    animation: neo-pulse 1.6s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-  .hero-dot-red {
-    animation: neo-pulse 1s ease-in-out infinite !important;
-    animation-iteration-count: infinite !important;
-  }
-  .hero-ping::after {
-    animation: ringout 1.6s ease-out infinite !important;
-    animation-iteration-count: infinite !important;
   }
 }
 
@@ -765,97 +622,6 @@ input[type="checkbox"]:checked::after {
 }
 
 /* ============================================================
-   Hero: animasi masuk, idle, dan reduced motion (design.md bagian 8)
-   Dijalankan lewat CSS supaya headline tidak menunggu JS (LCP),
-   dan perangkat tampil walau Framer belum hydrate.
-   Lapisan entrance berakhir di transform none; kemiringan
-   perangkat datang dari lapisan scroll di DeviceStage.jsx.
-   ============================================================ */
-@keyframes hero-up-12 { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes hero-up-16 { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes hero-up-24 { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-/* Panggung perangkat (issue #22). Hanya transform & opacity yang
-   dianimasikan; tidak ada filter pada elemen bergerak (mahal di Safari iOS). */
-@keyframes hero-rise  { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-@keyframes hero-sway  {
-  0%, 100% { transform: rotateY(-3deg) rotateX(1deg); }
-  50%      { transform: rotateY(3deg) rotateX(-1deg); }
-}
-@keyframes hero-pop   { from { transform: scale(1.25); } to { transform: none; } }
-@keyframes hero-slide { from { opacity: 0; transform: translateX(-0.6em); } to { opacity: 1; transform: none; } }
-@keyframes hero-stamp {
-  from { opacity: 0; transform: scale(1.8) rotate(-14deg); }
-  to   { opacity: 1; transform: scale(1) rotate(-8deg); }
-}
-@keyframes hero-dash  { to { stroke-dashoffset: -22; } }
-
-.hero-badge-in { animation: hero-up-12 400ms ease-out both; }
-.hero-line-in  { animation: hero-up-24 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.hero-sub-in   { animation: hero-up-16 500ms ease-out 320ms both; }
-.hero-cta-in   { animation: hero-up-16 500ms ease-out 420ms both; }
-.hero-rise     { animation: hero-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.hero-sway     { animation: hero-sway 12s ease-in-out 1200ms infinite; }
-.hero-pop      { display: inline-block; animation: hero-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hero-slide-in { animation: hero-slide 320ms ease-out both; }
-.hero-stamp    { transform: rotate(-8deg); animation: hero-stamp 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.hero-dash     { animation: hero-dash 700ms linear infinite; }
-.hero-live-dot { animation: hero-live 1.4s ease-in-out infinite; }
-@keyframes hero-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-/* Garis kotak tipis di meja kuning */
-.hero-counter-grid {
-  background-image:
-    linear-gradient(rgb(var(--ink-rgb) / 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--ink-rgb) / 0.12) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-/* Bayangan perangkat di meja: gradien statis, bukan filter */
-.hero-floor-shadow {
-  background: radial-gradient(ellipse at center, rgb(var(--ink-rgb) / 0.28), transparent 70%);
-}
-
-/* Pola titik tipis di belakang hero. Tema gelap: titik sage transparan dan HANYA
-   di sisi kanan (area perangkat), memudar sebelum mencapai teks di kiri supaya
-   judul & paragraf tidak "bergetar". Di layar < lg teks berada di tengah,
-   jadi pola disembunyikan. */
-.hero-dots {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .hero-dots {
-    display: block;
-    background-image: radial-gradient(rgb(var(--muted-rgb) / 0.22) 1.2px, transparent 1.2px);
-    background-size: 24px 24px;
-    -webkit-mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
-    mask-image: radial-gradient(ellipse 45% 65% at 78% 50%, #000 35%, transparent 75%);
-  }
-}
-
-/* HP: goyang panggung dikurangi setengah supaya tidak pusing */
-@media (max-width: 639px) {
-  @keyframes hero-sway {
-    0%, 100% { transform: rotateY(-1.5deg); }
-    50%      { transform: rotateY(1.5deg); }
-  }
-}
-
-/* Reduced motion: semua langsung di posisi akhir, tanpa loop */
-@media (prefers-reduced-motion: reduce) {
-  .hero-badge-in,
-  .hero-line-in,
-  .hero-sub-in,
-  .hero-cta-in,
-  .hero-rise,
-  .hero-sway,
-  .hero-pop,
-  .hero-slide-in,
-  .hero-live-dot,
-  .hero-dash { animation: none !important; }
-  .hero-stamp { animation: none !important; transform: rotate(-8deg); }
-}
-
-/* ============================================================
    Fokus keyboard (issue #10, P3)
    Satu aturan dasar untuk semua elemen interaktif. Kelas Tailwind
    focus-visible:outline-* tetap menang karena spesifisitasnya lebih
@@ -876,6 +642,50 @@ select:focus-visible {
 .bg-brand-black :focus-visible {
   outline-color: var(--yellow);
 }
+
+/* ============================================================
+   Landing page (frontend/DESIGN_SYSTEM.md bagian 8)
+   Warna lp-* ada di tailwind.config.js. Dipasang lewat landingRoot di
+   components/landing/theme.js; halaman aplikasi tidak memakainya.
+   ============================================================ */
+.landing {
+  color-scheme: light;
+  color: #0F2A24;
+  background: #FFFFFF;
+  font-family: var(--font-lp-body), "Inter", sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+.landing p { text-wrap: pretty; }
+.landing h3 { text-wrap: balance; }
+.landing ::selection { background: #0F2A24; color: #F4C542; }
+/* Dua warna supaya fokus terlihat di latar terang, gelap, maupun kuning */
+.landing :focus-visible {
+  outline: 3px solid #0F2A24;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #F4C542;
+}
+
+/* Struk di hero: tercetak turun dari mulut printer, ujung bawahnya bergerigi */
+.lp-receipt {
+  filter: drop-shadow(0 10px 12px rgb(8 30 25 / 0.28));
+  animation: lp-receipt 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes lp-receipt { from { clip-path: inset(0 -30px 75%); } to { clip-path: inset(0 -30px -30px); } }
+.lp-receipt-edge {
+  height: 9px;
+  background:
+    linear-gradient(135deg, #FFFFFF 50%, transparent 50%) 0 0 / 14px 14px,
+    linear-gradient(225deg, #FFFFFF 50%, transparent 50%) 0 0 / 14px 14px;
+}
+.lp-print { animation: lp-print 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes lp-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+.lp-stamp {
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: lp-stamp 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes lp-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-4deg) scale(1.7); } }
 
 /* ============================================================
    TEMA GELAP: teks di atas latar AKSEN TERANG (emas, oranye, hijau sukses, biru info).

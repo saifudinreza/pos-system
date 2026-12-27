@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// DemoVideoModal, modal pemutar video demo kasir (dipakai Hero & CTA)
+// DemoVideoModal, modal pemutar video demo kasir (dipakai Hero)
 //
 // Video hanya dimuat saat modal dibuka, jadi tidak membebani load awal.
 // Bisa ditutup dengan tombol X, klik area gelap, atau tombol Escape.
@@ -28,33 +28,29 @@ export default function DemoVideoModal({ open, onClose }) {
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-lp-night/90"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
           aria-label="Video demo kasir"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
+            exit={{ opacity: 0, scale: 0.97 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-4xl bg-brand-black border-3 border-brand-yellow shadow-[8px_8px_0_var(--shadow)] p-2 rounded-md overflow-hidden"
+            className="relative w-full max-w-4xl overflow-hidden bg-lp-forest text-lp-cream"
           >
-            <div className="flex items-center justify-between p-3 border-b-2 border-brand-black/30 bg-brand-surface">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-success" />
-                <span className="font-grotesk font-extrabold text-sm text-white">
-                  Demo Operasional Kasir & AI Asisten
-                </span>
-              </div>
+            <div className="flex items-center justify-between py-1.5 pl-4 pr-1.5">
+              <span className="font-lp text-lg font-bold">Video demo kasir</span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup video"
-                className="p-1 text-white hover:text-brand-yellow transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                autoFocus
+                className="flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors hover:text-lp-sun"
               >
-                <X size={20} />
+                <X size={22} aria-hidden="true" />
               </button>
             </div>
 

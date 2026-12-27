@@ -1,5 +1,7 @@
 # Design System KasirAI
 
+Bagian 1 sampai 7 berlaku untuk aplikasi (dashboard, kasir, login). Landing page punya aturan sendiri di bagian 8.
+
 Gaya: **soft neobrutalism, tema gelap**. Border tebal, bayangan tanpa blur (hanya offset), sudut membulat (token radius),
 warna solid. Katalog visual semua komponen ada di `/dev/design-system` (khusus developer).
 
@@ -49,9 +51,9 @@ Aturan:
 
 | Class | Ukuran | Dipakai untuk |
 |---|---|---|
-| `text-display` | 36 sampai 54 px | Judul hero dan CTA besar |
+| `text-display` | 36 sampai 54 px | Judul besar |
 | `text-h1` | 24 sampai 32 px | Judul halaman aplikasi |
-| `text-h2` | 32 sampai 48 px | Judul section landing |
+| `text-h2` | 32 sampai 48 px | Judul section |
 | `text-h3` | 24 px | Judul kartu besar |
 | `text-h4` | 18 px | Judul kartu kecil |
 | `text-body` / `text-small` / `text-caption` | 16 / 14 / 12 px | Teks isi, pendukung, keterangan |
@@ -74,12 +76,10 @@ Aturan:
 
 ## 4. Spasi dan tata letak
 
-- Skala 4 px (kelipatan `1` Tailwind = 4 px). Jarak antar-section landing `py-20`; kartu dalam grid `gap-5` atau `gap-6`.
-- Bayangan: `2px` (elemen kecil), `4px` (kartu), `6px` (kartu landing), `8px` (modal / sorotan).
+- Skala 4 px (kelipatan `1` Tailwind = 4 px). Kartu dalam grid `gap-5` atau `gap-6`.
+- Bayangan: `2px` (elemen kecil), `4px` (kartu), `8px` (modal / sorotan).
   Warna bayangan selalu `var(--shadow)` (`#030C0A`), termasuk tombol; jangan pakai bayangan emas di tombol.
   Tombol utama (`cta`/`primary`/`inverse`) berlatar emas.
-- Section yang punya anchor (`#fitur`, `#harga`, ...) wajib `scroll-mt-28` agar tidak tertutup navbar.
-- Lebar konten landing `max-w-6xl`/`max-w-7xl` dengan gutter `px-4 sm:px-6`.
 
 ## 5. Radius sudut
 
@@ -108,3 +108,28 @@ Token di `:root` `globals.css`, terdaftar di Tailwind sebagai `rounded-neo-*`.
 1. Ubah nilai di `:root` `src/app/globals.css` (triplet `--x-rgb` dan versi penuhnya).
 2. Kalau token baru, daftarkan di `tailwind.config.js` (`colors`) memakai `rgb(var(--x-rgb) / <alpha-value>)`.
 3. Tambahkan ke tabel di atas dan ke `/dev/design-system`.
+
+## 8. Landing page
+
+Bentuknya meniru **buku kas dan struk**: garis tipis, sudut tegas, angka rata kanan. Kode di `src/components/landing/`,
+gaya bersama di `theme.js`, CSS di blok "Landing page" `globals.css`. Warna `lp-*` ada di `tailwind.config.js` dan
+**hanya** dipakai landing dan `LandingFooter`; jangan campur dengan `brand-*`.
+
+| Class | Hex | Dipakai untuk |
+|---|---|---|
+| `lp-forest` / `lp-night` | `#0F2A24` / `#081E19` | Latar gelap dan teks utama / footer |
+| `lp-paper` / `lp-sage` | `#FFFFFF` / `#E4ECE7` | Latar terang / latar terang kedua, kolom Pro |
+| `lp-sun` | `#F4C542` | Tombol utama, bagian Asisten AI, satu sorotan data |
+| `lp-cream` / `lp-mist` | `#F2EEE3` / `#C9D6CF` | Teks utama / pendukung di latar gelap |
+| `lp-body` | `#35524A` | Teks pendukung di latar terang |
+| `lp-line` / `lp-line-dark` | `#C5D3CB` / `#5E7A70` | Garis di latar terang / gelap |
+| `lp-leaf`, `lp-chat`, `lp-paid`, `lp-alert*` | | Grafik, gelembung WhatsApp, lunas, stok menipis dan garis merah buku kas |
+
+Aturan:
+- **Tanpa kartu.** Pisahkan isi dengan garis dan jarak. Tidak ada deretan kotak ikon + judul + teks.
+- Sudut membulat (10 px) hanya untuk benda yang bisa ditekan. Bayangan hanya untuk struk di hero.
+- Tidak ada label kecil di atas judul. Judul menyebut hal yang benar-benar dilakukan aplikasi.
+- Fitur dibuktikan dengan contoh tampilannya. Angka contoh harus saling cocok dan ditandai sebagai contoh.
+- Judul memakai Gabarito (`font-lp`, `headingClass`), isi Schibsted Grotesk, mono hanya di struk.
+- Animasi hanya di struk (tercetak dan cap LUNAS). Section lain langsung tampil.
+- Section yang punya anchor memakai `scroll-mt-20`.

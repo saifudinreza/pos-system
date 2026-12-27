@@ -1,110 +1,55 @@
-// ============================================================
-// CTASection, Panggilan Aksi Terakhir (Call To Action)
-//
-// Analogi: Ini seperti kasir yang berkata "Mau dibungkus sekarang?"
-// setelah pelanggan sudah keliling toko. Satu kesempatan terakhir
-// sebelum mereka pergi, harus kuat dan meyakinkan.
-//
-// Desain: background hitam + shadow kuning, kontras maksimal.
-// Satu tombol = satu niat: "Mulai Gratis" (utama), "Lihat Demo"
-// (membuka video), dan tautan kecil "Masuk" untuk yang sudah punya akun.
-//
-// Relasi: Diletakkan setelah FAQ, sebelum Footer.
-// ============================================================
-
 "use client";
 
-import { useState } from "react";
+// ============================================================
+// CTASection, ajakan terakhir sebelum footer: "nota" biaya untuk mulai,
+// satu tombol utama, dan tautan Masuk untuk yang sudah punya akun.
+// ============================================================
+
 import Link from "next/link";
-import { Play } from "lucide-react";
-import { Reveal } from "./motion";
-import DemoVideoModal from "./DemoVideoModal";
+import { container, headingClass, lpButton } from "./theme";
 import { trackEvent } from "@/lib/analytics";
-import { neoButtonClass } from "@/components/ui/NeoButton";
 
-/**
- * CTASection, panggilan aksi terakhir sebelum footer (lihat header file).
- * State: demoOpen (modal video).
- */
+const COSTS = [
+  ["Biaya daftar", "0"],
+  ["Paket Free, selamanya", "0"],
+  ["Mesin kasir baru", "tidak perlu"],
+  ["Kartu kredit", "tidak perlu"],
+];
+
 export default function CTASection() {
-  const [demoOpen, setDemoOpen] = useState(false);
-
   return (
-    <section className="relative z-[1] py-20 px-4 sm:px-6 bg-brand-gray ">
-      <div className="max-w-6xl mx-auto rounded-md">
-
-        {/* Kotak CTA utama, hitam pekat untuk kontras maksimal */}
-        <Reveal
-          y={32}
-          className="bg-brand-black text-white border-3 border-brand-black p-12 sm:p-16 text-center relative overflow-hidden rounded-md"
-          style={{ boxShadow: "8px 8px 0 var(--yellow)" }}
-        >
-          {/* Dekorasi latar, titik-titik kecil ala neobrutalist */}
-          <div className="absolute inset-0 opacity-5 rounded-md"
-            style={{
-              backgroundImage: "radial-gradient(circle, #D8C28A 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-            }}
-          />
-
-          <div className="relative z-10">
-            <div
-              className="inline-block bg-brand-yellow text-brand-black border-2 border-brand-yellow px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-6 rounded-md"
-            >
-              MULAI SEKARANG
+    <section className="bg-lp-forest text-lp-cream">
+      <div className={`${container} grid gap-x-16 gap-y-10 py-16 lg:grid-cols-2 lg:py-28`}>
+        <div>
+          <h2 className={headingClass}>Besok buka toko, kasirnya sudah siap</h2>
+          <p className="mt-5 max-w-[30em] text-lg text-lp-mist">Daftar, masukkan produk, buka shift, lalu mulai jualan.</p>
+        </div>
+        <div>
+          <dl className="text-lg">
+            {COSTS.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 border-b border-lp-line-dark py-2.5">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            <div className="flex items-baseline justify-between gap-4 pb-6 pt-4 font-lp leading-tight text-[30px] font-extrabold lg:text-[44px]">
+              <dt>Total</dt>
+              <dd>Rp 0</dd>
             </div>
-
-            <h2 className="text-display font-grotesk mb-4 rounded-md">
-              Tingkatkan bisnis kamu
-              <br />
-              <span className="text-brand-yellow">hari ini juga.</span>
-            </h2>
-
-            <p className="text-white/75 font-medium text-lg max-w-lg mx-auto mb-10 rounded-md">
-              Mulai dari paket Free, tidak perlu kartu kredit. Upgrade ke Pro
-              kapan saja saat tokomu butuh QRIS dan laporan lengkap.
-            </p>
-
-            {/* Satu tombol = satu niat */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center rounded-md">
-              <Link
-                href="/register"
-                onClick={() => trackEvent("cta_click", { posisi: "cta_akhir", tujuan: "daftar" })}
-                className={neoButtonClass({ variant: "inverse", size: "xl", className: "font-black" })}
-              >
-                Mulai Gratis →
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  trackEvent("cta_click", { posisi: "cta_akhir", tujuan: "demo" });
-                  setDemoOpen(true);
-                }}
-                className={neoButtonClass({ variant: "outlineLight", size: "xl" })}
-              >
-                <Play size={16} fill="currentColor" />
-                Lihat Demo
-              </button>
-            </div>
-
-            <p className="mt-6 text-sm text-white/70 font-medium">
-              Sudah punya akun?{" "}
-              <Link href="/login" className="font-bold text-white underline underline-offset-2">
-                Masuk
-              </Link>
-            </p>
-
-            {/* Jaminan terakhir, kontras dinaikkan agar terbaca di latar hitam */}
-            <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-white/70 rounded-md">
-              <span>✓ Tanpa kartu kredit</span>
-              <span>✓ Paket Free gratis selamanya</span>
-              <span>✓ Upgrade kapan saja</span>
-            </div>
-          </div>
-        </Reveal>
+          </dl>
+          <Link
+            href="/register"
+            onClick={() => trackEvent("cta_click", { posisi: "cta_akhir", tujuan: "daftar" })}
+            className={`${lpButton("sun", "min-h-[60px] px-8 text-xl")} w-full`}
+          >
+            Mulai gratis
+          </Link>
+          <p className="mt-4 text-lp-mist">
+            Sudah punya akun?{" "}
+            <Link href="/login" className="font-semibold text-lp-sun underline underline-offset-4">Masuk</Link>
+          </p>
+        </div>
       </div>
-
-      <DemoVideoModal open={demoOpen} onClose={() => setDemoOpen(false)} />
     </section>
   );
 }

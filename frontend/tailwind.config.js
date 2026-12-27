@@ -47,6 +47,17 @@ module.exports = {
         warning: "rgb(var(--warning-rgb) / <alpha-value>)", // peringatan, stok menipis
         info:    "rgb(var(--info-rgb) / <alpha-value>)",    // informasi netral
         accent:  "rgb(var(--accent-rgb) / <alpha-value>)",  // aksen sekunder (dekorasi, grafik)
+        // LANDING PAGE saja (components/landing). Aturan: DESIGN_SYSTEM.md bagian 8.
+        lp: {
+          forest: "#0F2A24", night: "#081E19", leaf: "#4F8573", // hijau: latar gelap & teks, footer, batang grafik
+          paper: "#FFFFFF", sage: "#E4ECE7",                    // latar terang
+          sun: "#F4C542",                                       // aksi utama & bagian AI
+          cream: "#F2EEE3", mist: "#C9D6CF",                    // teks di latar gelap
+          body: "#35524A",                                      // teks pendukung di latar terang
+          line: "#C5D3CB", "line-dark": "#5E7A70",              // garis di latar terang / gelap
+          chat: "#D9F5D0", paid: "#0B7A53",                     // gelembung WhatsApp, cap lunas
+          alert: "#C8452F", "alert-soft": "#F9D9D2", "alert-dark": "#8E2413", // garis buku kas, stok menipis
+        },
         // Teks redup. Contoh: text-ink-muted
         ink: { muted: "rgb(var(--muted-rgb) / <alpha-value>)" },
       },
@@ -77,6 +88,8 @@ module.exports = {
       fontFamily: {
         // Space Grotesk: font tebal & modern untuk heading
         grotesk: ['"Space Grotesk"', "sans-serif"],
+        // Gabarito: judul landing page (dimuat di components/landing/theme.js)
+        lp: ["var(--font-lp)", '"Space Grotesk"', "sans-serif"],
         // JetBrains Mono: font monospace untuk angka/kode
         mono: ['"JetBrains Mono"', "monospace"],
       },

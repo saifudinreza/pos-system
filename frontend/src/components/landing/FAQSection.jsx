@@ -7,8 +7,9 @@
 // jadi bisa dibuka-tutup tanpa JavaScript dan ramah keyboard.
 // ============================================================
 
-import { Reveal } from "./motion";
-import { CONTACT } from "@/lib/contact";
+import { Plus } from "lucide-react";
+import { container, headingClass } from "./theme";
+import { waLink } from "@/lib/contact";
 
 const FAQS = [
   {
@@ -46,54 +47,33 @@ const FAQS = [
 ];
 
 /**
- * FAQSection, daftar pertanyaan yang sering muncul sebelum orang mendaftar.
+ * FAQSection, pertanyaan yang sering muncul sebelum orang mendaftar.
  * Tanpa props & state. Kontak diambil dari src/lib/contact.js.
  */
 export default function FAQSection() {
   return (
-    <section id="faq" className="relative z-[1] py-20 px-4 sm:px-6 scroll-mt-28">
-      <div className="max-w-3xl mx-auto">
-        <Reveal className="text-center mb-10">
-          <div className="inline-block bg-brand-black text-brand-yellow px-3 py-1 text-xs font-grotesk font-black tracking-wider mb-4">
-            FAQ
-          </div>
-          <h2 className="text-h2 text-brand-black font-grotesk">
-            Pertanyaan yang sering ditanyakan
-          </h2>
-        </Reveal>
-
-        <div className="flex flex-col gap-4">
+    <section id="faq" className="scroll-mt-20 bg-lp-sage">
+      <div className={`${container} py-16 lg:py-28 grid gap-9 lg:grid-cols-[1fr_2fr] lg:gap-[72px]`}>
+        <div>
+          <h2 className={headingClass}>Sebelum kamu daftar</h2>
+          <p className="mt-[18px] max-w-[24em] text-lp-body">
+            Belum ketemu jawabannya?{" "}
+            <a href={waLink()} target="_blank" rel="noopener noreferrer" className="font-bold text-lp-forest underline underline-offset-2">
+              Tanya lewat WhatsApp
+            </a>
+          </p>
+        </div>
+        <div>
           {FAQS.map((item) => (
-            <details
-              key={item.q}
-              className="group bg-white border-3 border-brand-black"
-              style={{ boxShadow: "4px 4px 0 var(--shadow)" }}
-            >
-              <summary className="cursor-pointer list-none flex items-center justify-between gap-4 px-5 py-4 font-black font-grotesk text-lg text-brand-black focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand-yellow">
+            <details key={item.q} className="group border-t border-lp-forest/40 last:border-b">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[18px] font-lp text-xl font-bold leading-snug [&::-webkit-details-marker]:hidden">
                 {item.q}
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 w-8 h-8 border-2 border-brand-black bg-brand-yellow flex items-center justify-center font-black"
-                >
-                  <span className="block transition-transform group-open:rotate-45">+</span>
-                </span>
+                <Plus size={22} strokeWidth={2.5} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-45" />
               </summary>
-              <p className="px-5 pb-5 text-brand-black/70 font-medium leading-relaxed">{item.a}</p>
+              <p className="max-w-[40em] pb-6 text-lp-body">{item.a}</p>
             </details>
           ))}
         </div>
-
-        <p className="text-center mt-8 text-brand-black/60 font-medium">
-          Belum menemukan jawabannya?{" "}
-          <a
-            href={`https://wa.me/${CONTACT.whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-black text-brand-black underline underline-offset-2"
-          >
-            Tanya lewat WhatsApp
-          </a>
-        </p>
       </div>
     </section>
   );

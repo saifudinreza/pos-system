@@ -589,3 +589,13 @@
 - Render ulang butuh library Lemo-Opuscar (`439b98a`) dan internet; **belum dicoba** dari salinan cadangan.
 - Nama "SiKasirAI" di video ini disetujui owner, tidak perlu diganti.
 - Narasi memakai edge-tts (suara Microsoft). Periksa syarat penggunaan Microsoft sebelum video dipakai untuk iklan berbayar.
+
+## 27 Desember 2026, Redesign landing page
+
+- **Tampilan baru** bergaya buku kas dan struk, terpisah dari tema aplikasi: warna `lp-*` (`tailwind.config.js`), font Gabarito dan Schibsted Grotesk, gaya bersama di `components/landing/theme.js`. Dashboard, kasir, dan login tidak berubah. Aturannya di `frontend/DESIGN_SYSTEM.md` bagian 8.
+- **Hero**: `KasirDemo.jsx`, kasir yang bisa dicoba (ketuk produk, PPN dan total dihitung, bayar, cap LUNAS). Semua di browser, tidak memanggil API. Menggantikan ilustrasi perangkat di `landing/hero/`.
+- **Fitur**: `DaySection.jsx`, satu hari di toko contoh dari buka shift sampai laporan, menggantikan `ProblemSection` dan `FeaturesSection`. Kasir offline sekarang ikut diceritakan.
+- **Harga** jadi satu tabel tiga kolom tanpa geser ke samping di HP. Paket Free tidak lagi menampilkan QRIS sebagai fitur yang tidak ada, karena QRIS toko (cek manual) memang tersedia di Free.
+- Isi FAQ tidak berubah. Event analytics `landing_view` dan `cta_click` tetap; tambahan `hero_demo_pay`.
+- Dihapus karena tidak dipakai lagi: `landing/motion.jsx`, CSS `.hero-*`, token `--device-*`, dan flag `data-jumped`.
+- Dicek: `next build` lolos, tampilan di lebar 360 sampai 1440 px tanpa geser ke samping, simulasi kasir, toggle harga, menu HP, dan video demo. Frontend belum punya test otomatis.

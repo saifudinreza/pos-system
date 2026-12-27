@@ -102,12 +102,6 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <meta name="theme-color" content="#0F2A24" />
-        {/* Buka URL ber-#hash: tandai data-jumped sebelum hydration supaya section tujuan tidak kosong */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "if(location.hash)document.documentElement.setAttribute('data-jumped','')",
-          }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
