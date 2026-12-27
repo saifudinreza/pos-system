@@ -26,8 +26,12 @@ services:
         value: "false"
       - key: APP_URL
         sync: false # https://kasirai-backend.onrender.com (hasil deploy)
+      # Rahasia diisi di dashboard Render, bukan di file ini.
+      # Cara mengganti APP_KEY: backend/docs/ROTASI_APP_KEY.md
       - key: APP_KEY
-        value: base64:CbFlgLGz0M/UKA3uknSMn9Njm/qQMdaZeG6FEl5k4qs=
+        sync: false
+      - key: APP_PREVIOUS_KEYS
+        sync: false # hanya diisi selama masa penggantian APP_KEY
       - key: DB_CONNECTION
         value: mysql
       - key: DB_HOST
