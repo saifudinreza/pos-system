@@ -642,3 +642,10 @@
 - Login: tulisan "Server cloud siap" kini hanya muncul kalau server benar-benar menjawab (sebelumnya juga muncul saat gagal).
 - Diuji di browser headless dengan backend tiruan (limit, error, pulih; 390 px & 1440 px).
 - **Setelah server aktif lagi**: PR #65 di-merge sesudah backend ditangguhkan, jadi pastikan deploy backend terbaru dan migration kolom `art` benar-benar jalan.
+
+## 27 Desember 2026, Persiapan penggantian APP_KEY (branch `fix/rotasi-app-key`)
+
+- `render.yaml`: `APP_KEY` kini `sync: false` (diisi di dashboard), ditambah `APP_PREVIOUS_KEYS` untuk masa peralihan.
+- Command `tenants:reencrypt-keys` (`--dry-run` tersedia) mengenkripsi ulang `tenants.midtrans_server_key`; dijalankan otomatis oleh `entrypoint.sh` selama `APP_PREVIOUS_KEYS` terisi. Diuji di `ReencryptTenantKeysTest`.
+- **Belum**: penggantian kunci di production, menunggu backend aktif. Langkah: `backend/docs/ROTASI_APP_KEY.md`.
+- Backend yang ter-deploy terakhir masih versi PR #51 (13 Des). Setelah service aktif, deploy `main` terbaru lalu cek migration `art`.

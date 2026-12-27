@@ -23,6 +23,7 @@ cat > /var/www/html/.env << EOF
 APP_NAME="${APP_NAME:-KasirAI}"
 APP_ENV="${APP_ENV:-production}"
 APP_KEY="${APP_KEY}"
+APP_PREVIOUS_KEYS="${APP_PREVIOUS_KEYS:-}"
 APP_DEBUG="${APP_DEBUG:-false}"
 APP_URL="${APP_URL:-https://localhost}"
 
@@ -137,6 +138,12 @@ echo " Config & routes cached"
 # Jalankan migration & seeder
 php artisan migrate --force 2>&1 || echo " Migration warning (non-fatal)"
 php artisan db:seed --force 2>&1 || echo " Seeder warning (non-fatal)"
+
+# Masa penggantian APP_KEY: enkripsi ulang key Midtrans tenant dengan kunci baru.
+# Aman diulang tiap start; berhenti jalan setelah APP_PREVIOUS_KEYS dikosongkan.
+if [ -n "${APP_PREVIOUS_KEYS}" ]; then
+    php artisan tenants:reencrypt-keys 2>&1 || echo " Re-encrypt warning: JANGAN kosongkan APP_PREVIOUS_KEYS dulu"
+fi
 echo " Laravel ready"
 
 # Jalankan queue worker di background, proyek ini memakai job queue untuk
