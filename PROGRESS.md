@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: pemilih gambar pustaka, branch `feat/pustaka-gambar`)
+- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: logo baru di video demo, branch `feat/video-logo-baru`)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -620,3 +620,11 @@
 - **UI**: `components/ui/ArtPicker.jsx` dipakai di form Produk, Kategori, dan "Kelola produk" di kasir.
 - **Uji**: suite backend penuh 418 tes (417 lulus, 1 dilewati), termasuk `ProductArtTest`; uji layar dengan API tiruan lulus.
 - **Berikutnya**: tombol "Buat gambar dengan AI" (Free 3 / Pro 30 / Enterprise 100 per bulan), cek dulu syarat komersial FLUX.
+
+## 27 Desember 2026, Logo baru di video demo landing (branch `feat/video-logo-baru`)
+
+- PR #64 (logo "K struk") dan #65 (pemilih gambar pustaka) sudah di-merge.
+- `public/landing/sikasirai-3d.mp4` dan posternya memakai logo baru serta wordmark Newsreader, di tiga tempat: notifikasi HP, layar pembuka HP, dan kartu penutup. Narasi, musik, durasi (80,5 detik), dan adegan lain tidak berubah. Ukuran 25 MB (sebelumnya 21 MB).
+- Hanya frame 475-714 dan 2145-2414 yang dirender ulang, lalu disambung ke master lama. Frame di tepi sambungan dibandingkan dengan video lama: PSNR 45-50 dB.
+- Sumber yang diubah (`film.js`, `main.js`, `index.html`, font Newsreader) baru ada di laptop owner, `video/sikasirai-3d/`; branch `chore/video-source-backup` masih versi logo lama. `out/video.mp4` di sana juga masih gambar logo lama, jangan di-mux ulang tanpa render.
+- Belum: warna adegan video masih sage & emas, belum krem & espresso; cek putar di HP sungguhan.
