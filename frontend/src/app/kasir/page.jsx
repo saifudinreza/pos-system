@@ -1589,7 +1589,7 @@ export default function KasirPage() {
     if (items.length === 0) return;
     if (activeMethod === "cash") setCashModal(true);
     else if (activeMethod === "qris") setQrisModal(true);
-    else handleDigitalCheckout();
+    else handleDigitalCheckout().catch(() => toast("Pembayaran digital gagal dibuka. Cek daftar pesanan sebelum mencoba lagi.", "error"));
   };
 
   /** Tarik untuk segarkan: unduh katalog terbaru + status shift. */

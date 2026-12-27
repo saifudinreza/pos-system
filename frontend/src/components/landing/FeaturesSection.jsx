@@ -94,7 +94,7 @@ export default function FeaturesSection() {
               </dl>
               <div className="bars" role="img" aria-label="Contoh grafik penjualan harian, tertinggi hari Sabtu">
                 {WEEK.map(([d, v]) => (
-                  <span key={d} className={v === 2.6 ? "hi" : undefined}><i style={{ height: `${(v / 2.6) * 82}%` }} />{d}</span>
+                  <span key={d} className={d === "Sab" ? "hi" : undefined}><i style={{ height: `${(v / 2.6) * 82}%` }} />{d}</span>
                 ))}
               </div>
             </div>
