@@ -209,6 +209,7 @@ class ProductController extends Controller
             'stock'        => ['required', 'integer', 'min:0'],
             'stock_alert'  => ['nullable', 'integer', 'min:0'],
             'image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'art'          => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             // ↑ max:2048 = maksimal 2MB
             'is_active'    => ['nullable', 'boolean'],
         ]);
@@ -217,6 +218,7 @@ class ProductController extends Controller
         if ($request->hasFile('image')) {
             $path = $request->file('image')->store('products', PRODUCT_DISK);
             $validated['image'] = $path;
+            $validated['art']   = null; // foto sendiri mengalahkan gambar pustaka
         }
 
         $product = Product::create(array_merge($validated, [
@@ -274,6 +276,7 @@ class ProductController extends Controller
             'stock'        => ['sometimes', 'integer', 'min:0'],
             'stock_alert'  => ['nullable', 'integer', 'min:0'],
             'image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'art'          => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             'is_active'    => ['nullable', 'boolean'],
         ]);
 
@@ -285,9 +288,21 @@ class ProductController extends Controller
                 // ↑ Hapus file lama dari storage supaya tidak numpuk
             }
             $validated['image'] = $request->file('image')->store('products', PRODUCT_DISK);
+            $validated['art']   = null;
+        }
+
+        // Field `art` dikirim (termasuk null = otomatis) → foto lama dilepas
+        $oldPhoto = null;
+        if (! $request->hasFile('image') && array_key_exists('art', $validated) && $product->image) {
+            $oldPhoto = $product->image;
+            $validated['image'] = null;
         }
 
         $product->update($validated);
+
+        if ($oldPhoto) {
+            Storage::disk(PRODUCT_DISK)->delete($oldPhoto);
+        }
 
         \App\Services\AuditLogService::log('updated', 'product', $product->id, [
             'name' => $product->getOriginal('name'), 'price' => $product->getOriginal('price'),
@@ -486,9 +501,11 @@ class ProductController extends Controller
             'image_url'   => $product->image
                 ? url('/api/media/' . $product->image)
                 : null,
+            'art'         => $product->art,
             'category'    => $product->relationLoaded('category') ? [
                 'id'   => $product->category->id,
                 'name' => $product->category->name,
+                'art'  => $product->category->art,
             ] : null,
             // ↑ relationLoaded() = cek apakah relasi sudah di-load
             // Mencegah error kalau category tidak di-eager load

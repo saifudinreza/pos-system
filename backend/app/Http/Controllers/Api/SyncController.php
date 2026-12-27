@@ -83,7 +83,8 @@ class SyncController extends Controller
                 'stock_alert' => (int) $p->stock_alert,
                 'is_active'   => (bool) $p->is_active,
                 'image_url'   => $p->image ? url('/api/media/' . $p->image) : null,
-                'category'    => $p->category ? ['id' => $p->category->id, 'name' => $p->category->name] : null,
+                'art'         => $p->art,
+                'category'    => $p->category ? ['id' => $p->category->id, 'name' => $p->category->name, 'art' => $p->category->art] : null,
                 'created_at'  => $p->created_at?->toIso8601String(),
                 'updated_at'  => $p->updated_at?->toIso8601String(),
             ])
@@ -99,7 +100,8 @@ class SyncController extends Controller
         $categories = Category::whereIn('id', $categoryIds)
             ->when($since, fn ($q) => $q->where('updated_at', '>=', $since))
             ->orderBy('name')
-            ->get(['id', 'name', 'slug'])
+            ->get()
+            ->map(fn (Category $c) => ['id' => $c->id, 'name' => $c->name, 'slug' => $c->slug, 'art' => $c->art])
             ->values();
 
         // ----- SHIFT AKTIF (per-tenant) -----

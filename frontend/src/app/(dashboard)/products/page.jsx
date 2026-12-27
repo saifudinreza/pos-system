@@ -19,6 +19,7 @@
 import { useState, useEffect } from "react";
 import Fab from "@/components/mobile/Fab";
 import ProductArt from "@/components/ui/ProductArt";
+import ArtPicker from "@/components/ui/ArtPicker";
 import { toast } from "@/stores/toastStore";
 import Link from "next/link";
 import { useProducts }    from "@/hooks/useProducts";
@@ -40,6 +41,7 @@ const EMPTY_FORM = {
   name: "", sku: "", description: "",
   price: "", cost: "", stock: "", stock_alert: "5",
   category_id: "", is_active: true, image: null,
+  art: undefined, // undefined = tidak diubah, null = otomatis, teks = gambar pustaka
 };
 
 /**
@@ -118,7 +120,7 @@ export default function ProductsPage() {
           name: data.name, sku: data.sku, description: data.description ?? "",
           price: data.price, cost: data.cost ?? "", stock: data.stock, stock_alert: data.stock_alert ?? "5",
           category_id: data.category_id ?? data.category?.id ?? "",
-          is_active: data.is_active, image: null,
+          is_active: data.is_active, image: null, art: undefined,
         }
       : EMPTY_FORM
     );
@@ -137,11 +139,15 @@ export default function ProductsPage() {
    * handleImageChange, Simpan File gambar ke form + buat URL preview
    * lokal via URL.createObjectURL (hanya preview, upload terjadi saat save).
    */
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setForm((p) => ({ ...p, image: file }));
+  const handleImageChange = (file) => {
+    setForm((p) => ({ ...p, image: file, art: undefined }));
     setPreview(URL.createObjectURL(file));
+  };
+
+  /** handleArtChange, Pakai gambar pustaka (atau null = otomatis); foto dilepas. */
+  const handleArtChange = (art) => {
+    setForm((p) => ({ ...p, image: null, art }));
+    setPreview(null);
   };
 
   /** handleFieldChange, Curried handler untuk input generik per nama field. */
@@ -242,7 +248,7 @@ export default function ProductsPage() {
       key: "name", label: "Produk",
       render: (val, row) => (
         <div className="flex items-center gap-3">
-          <ProductArt src={row.image_url} name={val} category={row.category?.name} className="w-11 h-11" />
+          <ProductArt src={row.image_url} art={row.art} name={val} category={row.category} className="w-11 h-11" />
           <div>
             <p className="font-bold text-sm">{val}</p>
             <p className="text-xs text-brand-black/40 font-mono">{row.sku}</p>
@@ -511,21 +517,14 @@ export default function ProductsPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-brand-black">Foto Produk</label>
-            <div className="flex items-center gap-4">
-              {preview && (
-                <img loading="lazy" decoding="async" src={preview} alt="preview"
-                  className="w-16 h-16 object-cover border-2 border-brand-black shrink-0" />
-              )}
-              <label className="cursor-pointer flex-1">
-                <div className="border-2 border-dashed border-brand-black px-4 py-3 text-center text-sm text-brand-black/50 hover:border-brand-yellow hover:text-brand-black transition-colors">
-                  {form.image ? form.image.name : (modal.data?.image_url ? "Ganti foto..." : "Klik untuk pilih foto...")}
-                </div>
-                <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
-              </label>
-            </div>
-          </div>
+          <ArtPicker
+            name={form.name}
+            category={categories.find((c) => String(c.id) === String(form.category_id)) ?? modal.data?.category}
+            art={form.art === undefined ? modal.data?.art : form.art}
+            photo={preview}
+            onArt={handleArtChange}
+            onFile={handleImageChange}
+          />
 
           <label className="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" checked={form.is_active}

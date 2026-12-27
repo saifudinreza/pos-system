@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: desain ulang krem & espresso, branch `feat/redesign-krem-espresso`)
+- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: pemilih gambar pustaka, branch `feat/pustaka-gambar`)
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -602,3 +602,14 @@
 - **Ikut diperbaiki saat uji**: form Tambah Produk di HP (kolom SKU & tombol Auto keluar layar), tanda wajib isi dobel, angka forecast "Rp 1", hero di tablet mendatar.
 - **Belum**: HP sungguhan & Safari/iOS; PHPUnit tidak dijalankan (backend tidak diubah). Di lebar sekitar 900 px judul hero sedikit menyentuh ilustrasi.
 - **Berikutnya**: pemilih gambar dari pustaka saat tambah produk, lalu tombol "Buat gambar dengan AI" (cek dulu syarat komersial FLUX).
+
+## 27 Desember 2026, Pemilih gambar pustaka (branch `feat/pustaka-gambar`)
+
+- PR #63 (desain krem & espresso) sudah di-merge dan tayang.
+- **Kolom baru `art`** (string 40, nullable) di `products` dan `categories`: nama gambar pustaka, `null` = otomatis dari nama. Migration `2026_12_27_000001_*` berjalan otomatis saat backend deploy.
+- **Urutan gambar**: foto unggahan → `art` produk → cocok nama produk → `art` kategori → cocok nama kategori → kardus (`lib/productArt.js`).
+- **API**: `art` ada di products, categories, dan `sync/catalog`. Mengirim `art` (termasuk `null`) pada update produk menghapus foto lama; mengunggah foto mengosongkan `art`; tanpa field `art` tidak ada yang berubah.
+- Ganti nama/gambar kategori menandai produknya berubah, supaya kasir offline ikut memperbarui.
+- **UI**: `components/ui/ArtPicker.jsx` dipakai di form Produk, Kategori, dan "Kelola produk" di kasir.
+- **Uji**: suite backend penuh 418 tes (417 lulus, 1 dilewati), termasuk `ProductArtTest`; uji layar dengan API tiruan lulus.
+- **Berikutnya**: tombol "Buat gambar dengan AI" (Free 3 / Pro 30 / Enterprise 100 per bulan), cek dulu syarat komersial FLUX.

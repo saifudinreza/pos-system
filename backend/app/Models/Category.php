@@ -22,6 +22,7 @@ class Category extends Model
         'tenant_id',
         'name',
         'slug',
+        'art',
         'is_active',
     ];
 

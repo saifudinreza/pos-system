@@ -3,8 +3,8 @@
 //
 // Berkas ada di public/images/pustaka/*.webp (path images/ sudah
 // dikecualikan dari middleware.js, jadi bisa dimuat tanpa login).
-// Urutan pilihan gambar: foto unggahan → cocok nama produk → cocok nama
-// kategori → kardus. Menambah gambar: taruh .webp lalu tambah satu baris.
+// Urutan pilihan gambar: foto unggahan → pilihan pengguna (kolom `art`) →
+// cocok nama produk → pilihan di kategori → cocok nama kategori → kardus. Menambah gambar: taruh .webp lalu tambah satu baris.
 // ============================================================
 
 // [berkas, label, kata kunci dipisah |]. Spasi di akhir = kata utuh ("mi " bukan "minyak").
@@ -82,6 +82,24 @@ export function matchArt(name) {
 
 export const artUrl = (file) => `/images/pustaka/${file}.webp`;
 
-/** URL ilustrasi untuk produk/kategori, selalu menghasilkan gambar. */
-export const artFor = (name, categoryName) =>
-  artUrl(matchArt(name) ?? matchArt(categoryName) ?? "kardus");
+const FILES = new Set(ART.map(([file]) => file));
+
+/** Nama gambar dari server; undefined kalau berkasnya tidak (lagi) ada di pustaka. */
+const known = (art) => (FILES.has(art) ? art : undefined);
+
+/**
+ * URL ilustrasi untuk produk/kategori, selalu menghasilkan gambar.
+ * category: objek kategori ({ name, art }), boleh kosong. art: pilihan pengguna.
+ */
+export const artFor = (name, category, art) =>
+  artUrl(known(art) ?? matchArt(name) ?? known(category?.art) ?? matchArt(category?.name) ?? "kardus");
+
+/** Cari di pustaka lewat label & kata kunci; tanpa kata = semua gambar. */
+export function searchArt(query) {
+  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return ART;
+  return ART.filter(([, label, keywords]) => {
+    const text = `${label.toLowerCase()} ${keywords}`;
+    return words.every((w) => text.includes(w));
+  });
+}
