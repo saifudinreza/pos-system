@@ -626,5 +626,10 @@
 - PR #64 (logo "K struk") dan #65 (pemilih gambar pustaka) sudah di-merge.
 - `public/landing/sikasirai-3d.mp4` dan posternya memakai logo baru serta wordmark Newsreader, di tiga tempat: notifikasi HP, layar pembuka HP, dan kartu penutup. Narasi, musik, durasi (80,5 detik), dan adegan lain tidak berubah. Ukuran 25 MB (sebelumnya 21 MB).
 - Hanya frame 475-714 dan 2145-2414 yang dirender ulang, lalu disambung ke master lama. Frame di tepi sambungan dibandingkan dengan video lama: PSNR 45-50 dB.
-- Sumber yang diubah (`film.js`, `main.js`, `index.html`, font Newsreader) baru ada di laptop owner, `video/sikasirai-3d/`; branch `chore/video-source-backup` masih versi logo lama. `out/video.mp4` di sana juga masih gambar logo lama, jangan di-mux ulang tanpa render.
+- Sumber video versi logo baru sudah dicadangkan di branch `chore/video-source-backup` (commit `1eee487`). `out/video.mp4` di laptop owner masih gambar logo lama, jangan di-mux ulang tanpa render.
 - Belum: warna adegan video masih sage & emas, belum krem & espresso; cek putar di HP sungguhan.
+
+## 27 Desember 2026, Bersih-bersih aset (branch `chore/bersih-aset`)
+
+- PR #66 (logo baru di video demo) sudah di-merge dan tayang.
+- Dihapus karena tidak dirujuk kode mana pun: 4 gambar referensi lama di `public/landing/`, `public/logo/opengraph image.png` (versi kuning), dan font Geist di `src/app/fonts/`. Total sekitar 11 MB. Bisa diambil lagi dari riwayat git.
