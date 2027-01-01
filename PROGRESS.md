@@ -678,3 +678,9 @@
 - `MidtransWebhookTest` dan `WhatsAppReceiptTest`: Midtrans dipalsukan lewat `tests/Support/StubsMidtrans.php`, Fonnte lewat `Http::fake`.
 - Fix: menangguhkan akun dari portal developer sekarang ikut mencabut sesinya.
 - Belum: langkah manual pemilik (cetak, kamera, pembayaran asli, WhatsApp, PWA, offline) di komentar issue #102.
+
+## 1 Januari 2027, Keranjang kasir: urungkan hapus dan tombol 44 px (#137, branch `feat/kasir-urungkan`)
+
+- Baris yang dihapus bisa diurungkan (posisi, jumlah, diskon). Batal sendiri setelah dibayar, disimpan, dikosongkan, atau ganti akun. Klik ganda hanya menghapus satu baris (`cartStore`, jeda 400 ms).
+- Tombol −, +, hapus 44 px; banner shift lupa ditutup jadi satu-satunya tombol "Tutup shift"; foto produk kotak bersudut bulat; ilustrasi baru rokok, kebutuhan rumah, paket bundling.
+- `npm run build` lulus, logika keranjang dicek dengan skrip Node sementara. **Belum dicek di browser**, termasuk lebar 320 px.

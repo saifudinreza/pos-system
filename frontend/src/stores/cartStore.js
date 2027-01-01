@@ -22,7 +22,7 @@
 
 import { create } from "zustand";
 import useAuthStore from "@/stores/authStore";
-import { EMPTY_CART, cartKey, loadCart, saveCart } from "@/lib/cartStorage";
+import { EMPTY_CART, cartKey, loadCart, reconcileCart, saveCart } from "@/lib/cartStorage";
 import { orderTotals } from "@/lib/discount";
 
 // Tarif PPN toko dari /me. 0 itu sah (toko bukan PKP), jadi pakai ??, bukan ||.
@@ -37,6 +37,19 @@ export function confirmDropKasbon() {
   if (!window.confirm("Kasbon sebelumnya mungkin sudah tercatat. Cek menu Pesanan dulu. Tetap lanjutkan?")) return false;
   useCartStore.setState({ kasbonPending: null });
   return true;
+}
+
+// Klik kedua dari klik ganda jatuh di baris yang naik menggantikan: diabaikan
+const DOUBLE_CLICK_MS = 400;
+const justRemoved = (undo) => !!undo && Date.now() - undo.at < DOUBLE_CLICK_MS;
+
+// Buang satu baris dan catat supaya bisa diurungkan. Diskon hanya dicatat kalau
+// keranjang jadi kosong, karena saat itulah diskon ikut hilang.
+function takeOut(state, productId) {
+  const index = state.items.findIndex((i) => i.product_id === productId);
+  if (index < 0) return state;
+  const items = state.items.filter((i) => i.product_id !== productId);
+  return { items, undo: { item: state.items[index], index, discount: items.length ? null : state.discount, at: Date.now() } };
 }
 
 const useCartStore = create((set, get) => ({
@@ -61,6 +74,9 @@ const useCartStore = create((set, get) => ({
   // Diskon transaksi: { type: "amount"|"percent", value } atau null
   discount: null,
   setDiscount: (discount) => { if (confirmDropKasbon()) set({ discount }); },
+
+  // Baris yang terakhir dihapus: { item, index, discount, at }. Tidak disimpan.
+  undo: null,
 
   // Kunci penyimpanan milik user yang sedang login, null = belum login
   owner: null,
@@ -106,6 +122,9 @@ const useCartStore = create((set, get) => ({
   // @param {{ id, name, price, stock, image, ... }} product
   addItem: (product) => {
     if (!confirmDropKasbon()) return false;
+    // Produk yang sama ditambahkan lagi, atau mulai dari keranjang kosong: tidak ada yang diurungkan
+    const { undo, items } = get();
+    if (undo && (!items.length || undo.item.product_id === product.id)) set({ undo: null });
     set((state) => {
       const existing = state.items.find((i) => i.product_id === product.id);
 
@@ -146,14 +165,14 @@ const useCartStore = create((set, get) => ({
   // Jika quantity jadi 0 setelah dikurangi, item dihapus dari keranjang
   // Analogi: kasir kembalikan satu porsi dari nampan ke dapur
   removeItem: (productId) => {
-    if (!confirmDropKasbon()) return;
+    if (justRemoved(get().undo) || !confirmDropKasbon()) return;
     set((state) => {
       const item = state.items.find((i) => i.product_id === productId);
       if (!item) return state;
 
       if (item.quantity <= 1) {
         // Quantity sudah 1, dikurangi lagi → hapus item
-        return { items: state.items.filter((i) => i.product_id !== productId) };
+        return takeOut(state, productId);
       }
 
       return {
@@ -168,10 +187,25 @@ const useCartStore = create((set, get) => ({
 
   // --- HAPUS ITEM DARI KERANJANG (langsung, apapun quantity-nya) ---
   deleteItem: (productId) => {
-    if (!confirmDropKasbon()) return;
+    if (justRemoved(get().undo) || !confirmDropKasbon()) return;
+    set((state) => takeOut(state, productId));
+  },
+
+  // --- URUNGKAN HAPUS ---
+  // Baris kembali ke posisi semula; jumlah & harga dicocokkan dengan katalog
+  // di perangkat. @returns {string} pesan untuk kasir, kosong = tidak ada perubahan
+  undoRemove: (catalog) => {
+    const { undo } = get();
+    if (!undo || !confirmDropKasbon()) return "";
+    const { items: [item], notice } = catalog ? reconcileCart([undo.item], catalog) : { items: [undo.item], notice: "" };
     set((state) => ({
-      items: state.items.filter((i) => i.product_id !== productId),
+      undo: null,
+      ...(item && {
+        items: [...state.items.slice(0, undo.index), item, ...state.items.slice(undo.index)],
+        discount: state.discount ?? undo.discount,
+      }),
     }));
+    return notice;
   },
 
   // --- UPDATE QUANTITY MANUAL ---
@@ -196,7 +230,7 @@ const useCartStore = create((set, get) => ({
 
   // --- KOSONGKAN KERANJANG ---
   // Dipanggil setelah checkout berhasil, bersihkan nampan untuk pelanggan berikutnya
-  clearCart: () => { if (confirmDropKasbon()) set({ items: [], discount: null }); },
+  clearCart: () => { if (confirmDropKasbon()) set({ items: [], discount: null, undo: null }); },
 
   // --- FORMAT ITEMS UNTUK DIKIRIM KE API ---
   // Backend butuh format: [{ product_id, quantity }]

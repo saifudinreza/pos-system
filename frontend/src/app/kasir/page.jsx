@@ -717,10 +717,13 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
     <div className="flex items-center gap-3 py-3">
       <ProductArt src={product?.image_url} art={product?.art} name={item.name} category={product?.category} className="w-[52px] h-[52px]" />
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
+        <div className="flex items-start gap-2">
+          <p className="flex-1 min-w-0 font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
+          <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
+        </div>
         <div className="flex items-center gap-1 mt-1">
           <button type="button" onClick={onRemove} aria-label={`Kurangi ${item.name}`}
-            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
+            className="w-11 h-11 shrink-0 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
           <input type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done"
             aria-label={`Jumlah ${item.name}`}
             value={draft ?? item.quantity}
@@ -730,12 +733,11 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
             className="w-12 h-11 text-center font-semibold font-mono bg-white border border-brand-black rounded-lg" />
           <button type="button" onClick={onAdd} disabled={item.quantity >= item.stock} aria-label={`Tambah ${item.name}`}
-            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
+            className="w-11 h-11 shrink-0 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
           <button type="button" onClick={onDelete} aria-label={`Hapus ${item.name}`}
-            className="w-9 h-9 ml-1 rounded-full text-brand-muted hover:text-danger hover:bg-red-50 flex items-center justify-center"><Trash2 size={16} /></button>
+            className="w-11 h-11 shrink-0 ml-auto rounded-full text-brand-muted hover:text-danger hover:bg-red-50 flex items-center justify-center"><Trash2 size={16} /></button>
         </div>
       </div>
-      <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
     </div>
   </SwipeRow>
   );
@@ -1275,6 +1277,8 @@ export default function KasirPage() {
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
   const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getTotals, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone, kasbonPending } = useCartStore();
+  const undo = useCartStore((s) => s.undo);
+  const undoRemove = useCartStore((s) => s.undoRemove);
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1913,7 +1917,7 @@ export default function KasirPage() {
       }
       const active = useCartStore.getState();
       if (active.items.length) await parkCart(user.tenant_id, active);
-      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null });
+      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null, undo: null });
       setParkedOpen(false);
       if (gone) toast(`TIDAK ikut dilanjutkan karena habis atau tidak dijual: ${gone}.`, "error");
       // Perubahan jumlah & harga (tanpa baris produk yang dibuang, sudah disebut di atas)
@@ -2034,6 +2038,17 @@ export default function KasirPage() {
           </ul>
         )}
       </div>
+
+      {/* Di bawah daftar, supaya baris tidak bergeser saat pesan ini muncul */}
+      {undo && (
+        <div role="status" className="px-5 py-1 flex items-center gap-3 shrink-0 text-sm bg-brand-sand">
+          <span className="flex-1 min-w-0 truncate">{undo.item.name} dihapus</span>
+          <button type="button" onClick={() => { const notice = undoRemove(allProducts); if (notice) toast(notice, "error"); }}
+            className="min-h-[44px] px-3 rounded-xl font-semibold text-brand-rust hover:underline">
+            Urungkan
+          </button>
+        </div>
+      )}
 
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
         <input
@@ -2160,10 +2175,12 @@ export default function KasirPage() {
                     )}
                     <div className="flex lg:gap-2">
                       <button type="button" onClick={openShiftHistory} className="min-h-[44px] px-2.5 rounded-full text-sm font-semibold hover:bg-white/10">Riwayat</button>
-                      <button type="button" onClick={openCloseModal} disabled={closeReportLoading}
-                        className="min-h-[44px] px-4 rounded-full border border-white/35 text-sm font-semibold hover:bg-white/10 disabled:opacity-50">
-                        {closeReportLoading ? "Memuat..." : "Tutup shift"}
-                      </button>
+                      {!currentShift.is_stale && (
+                        <button type="button" onClick={openCloseModal} disabled={closeReportLoading}
+                          className="min-h-[44px] px-4 rounded-full border border-white/35 text-sm font-semibold hover:bg-white/10 disabled:opacity-50">
+                          {closeReportLoading ? "Memuat..." : "Tutup shift"}
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
