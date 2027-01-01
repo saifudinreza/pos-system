@@ -34,6 +34,7 @@ import NeoBadge   from "@/components/ui/NeoBadge";
 import NeoModal   from "@/components/ui/NeoModal";
 import NeoInput   from "@/components/ui/NeoInput";
 import StockModal from "@/components/products/StockModal";
+import ImportModal from "@/components/products/ImportModal";
 import { formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { trackOnce } from "@/lib/analytics";
 
@@ -88,6 +89,7 @@ export default function ProductsPage() {
   const errors = submitted ? productErrors(form) : {};
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "low", filter stok rendah
   const [stockProduct, setStockProduct] = useState(null);  // produk yang dibuka di modal Stok
+  const [importOpen, setImportOpen]     = useState(false);
 
   // ── Data pendukung: ambil daftar tenant (developer) + kategori ──
   useEffect(() => {
@@ -354,7 +356,11 @@ export default function ProductsPage() {
             }
           </p>
         </div>
-        <NeoButton className="max-lg:hidden" onClick={() => openModal()}>+ Tambah Produk</NeoButton>
+        <div className="flex gap-2">
+          {/* Impor hanya untuk akun yang punya toko */}
+          {!isDeveloper && <NeoButton variant="secondary" onClick={() => setImportOpen(true)}>Impor</NeoButton>}
+          <NeoButton className="max-lg:hidden" onClick={() => openModal()}>+ Tambah Produk</NeoButton>
+        </div>
         <Fab label="Tambah" onClick={() => openModal()} />
       </div>
 
@@ -451,6 +457,12 @@ export default function ProductsPage() {
           ))}
         </div>
       )}
+
+      <ImportModal isOpen={importOpen} onClose={() => setImportOpen(false)}
+        onImported={() => {
+          refreshProducts();
+          categoryService.getAll({ is_active: true }).then((res) => setCategories(res.data ?? res)).catch(() => {});
+        }} />
 
       <StockModal product={stockProduct} onClose={() => setStockProduct(null)} onChanged={refreshProducts} />
 

@@ -2,7 +2,10 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\BindsTextNotFormulas;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -14,8 +17,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * status (Stok Menipis / Normal). Implements: FromCollection, WithHeadings,
  * WithStyles.
  */
-class StockReportExport implements FromCollection, WithHeadings, WithStyles
+class StockReportExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithStyles, WithCustomValueBinder
 {
+    use BindsTextNotFormulas;
+
     /**
      * @param \Illuminate\Support\Collection $products daftar produk yang akan diexport
      */
