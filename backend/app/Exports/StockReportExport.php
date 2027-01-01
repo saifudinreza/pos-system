@@ -50,7 +50,7 @@ class StockReportExport extends DefaultValueBinder implements FromCollection, Wi
      */
     public function headings(): array
     {
-        return ['No', 'SKU', 'Nama Produk', 'Kategori', 'Stok', 'Alert', 'Modal (Rp)', 'Nilai Stok (Rp)', 'Status'];
+        return ['No', 'SKU', 'Nama Produk', 'Kategori', 'Stok', 'Stok Minimum', 'Modal (Rp)', 'Nilai Stok (Rp)', 'Status'];
     }
 
     /**

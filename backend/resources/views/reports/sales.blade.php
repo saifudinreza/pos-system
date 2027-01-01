@@ -23,8 +23,8 @@
         <thead>
             <tr>
                 <th>No</th>
-                <th>Order Number</th>
-                <th>Customer</th>
+                <th>Nomor Pesanan</th>
+                <th>Pelanggan</th>
                 <th>Metode Bayar</th>
                 <th>Total</th>
                 <th>Diskon</th>

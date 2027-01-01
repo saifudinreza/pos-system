@@ -77,7 +77,7 @@ class SalesReportExport extends DefaultValueBinder implements FromCollection, Wi
      */
     public function headings(): array
     {
-        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'Modal (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal', 'Diskon (Rp)'];
+        return ['No', 'Nomor Pesanan', 'Pelanggan', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'Modal (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal', 'Diskon (Rp)'];
     }
 
     /**

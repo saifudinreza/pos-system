@@ -692,7 +692,7 @@
 
 ## 1 Januari 2027, Keranjang kasir: urungkan hapus dan tombol 44 px (#137, branch `feat/kasir-urungkan`)
 
-- Baris yang dihapus bisa diurungkan (posisi, jumlah, diskon). Batal sendiri setelah dibayar, disimpan, dikosongkan, atau ganti akun. Klik ganda hanya menghapus satu baris (`cartStore`, jeda 400 ms).
+- Baris yang dihapus bisa diurungkan (posisi, jumlah, diskon). Batal sendiri setelah dibayar, disimpan, dikosongkan, atau ganti akun. Klik ganda hanya menghapus satu baris (`cartStore`, jeda 400 ms untuk baris yang bergeser). Tawaran urungkan melayang dan hilang setelah 8 detik.
 - Tombol −, +, hapus 44 px; banner shift lupa ditutup jadi satu-satunya tombol "Tutup shift"; foto produk kotak bersudut bulat; ilustrasi baru rokok, kebutuhan rumah, paket bundling.
 - `npm run build` lulus, logika keranjang dicek dengan skrip Node sementara. **Belum dicek di browser**, termasuk lebar 320 px.
 

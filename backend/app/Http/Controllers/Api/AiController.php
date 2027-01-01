@@ -235,7 +235,7 @@ class AiController extends Controller
             ]);
 
         $salesData = [
-            'tanggal_sekarang'          => BusinessTime::now()->format('l, d F Y'),
+            'tanggal_sekarang'          => BusinessTime::now()->locale('id')->isoFormat('dddd, D MMMM YYYY'),
             'penjualan_per_periode'     => $penjualanPerPeriode,
             'produk_terlaris_bulan_ini' => $topProducts->toArray(),
             'katalog_dan_stok_produk'   => $catalog->toArray(),

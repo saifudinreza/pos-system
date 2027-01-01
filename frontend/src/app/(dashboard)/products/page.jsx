@@ -315,6 +315,9 @@ export default function ProductsPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            role="switch"
+            aria-checked={!!v}
+            aria-label={`Produk aktif: ${row.name}`}
             onClick={() => handleToggleStatus(row)}
             className={`relative w-10 h-6 rounded-full border-2 border-brand-black transition-colors shrink-0 ${v ? "bg-success" : "bg-brand-sand"}`}
             style={{ boxShadow: "1px 1px 0 var(--shadow)" }}
