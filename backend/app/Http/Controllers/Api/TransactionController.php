@@ -8,6 +8,7 @@ use App\Jobs\SendWhatsAppReceipt;
 use App\Models\Order;
 use App\Models\Tenant;
 use App\Models\Transaction;
+use App\Services\MidtransBillService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -423,15 +424,16 @@ class TransactionController extends Controller
     // Role: admin & kasir
     // =============================================================
     /**
-     * Bayar tunai (tanpa Midtrans): order → paid, Transaction dibuat langsung
-     * 'settlement' (atau transaksi yang sudah ada di-update ke settlement,
-     * termasuk transaksi Midtrans pending yang akan di-mark lunas tunai).
+     * Bayar tunai (tanpa Midtrans): order → paid, selalu dengan Transaction
+     * tunai baru berstatus 'settlement'. Transaksi Midtrans yang menunggu tidak
+     * ditimpa, tagihannya ditutup (supaya bayar ganda tetap kelihatan).
+     * Kalau ternyata sudah dibayar digital → 409 `already_paid_digital`.
      * Kembalian dihitung dari amount_tendered.
      *
      * @param Request $request Body: { order_id, amount_tendered? }
-     * @return JsonResponse 200 { message, kembalian, data }
+     * @return JsonResponse 200 { message, kembalian, data, warning } / 404 / 409 / 422
      */
-    public function payCash(Request $request): JsonResponse
+    public function payCash(Request $request, MidtransBillService $bills): JsonResponse
     {
         $validated = $request->validate([
             'order_id'        => ['required', 'exists:orders,id'],
@@ -451,51 +453,50 @@ class TransactionController extends Controller
             ], 422);
         }
 
-        $paid = DB::transaction(function () use ($order) {
+        // Cek tagihan digital dulu, di luar kunci database (panggilan jaringan).
+        if ($bills->settleIfPaid($order)) {
+            $digital = Transaction::where('order_id', $order->id)->where('status', 'settlement')
+                ->with(['order.user', 'order.customer'])->latest('id')->first();
+
+            return response()->json([
+                'message' => 'Pelanggan sudah membayar lewat pembayaran digital. Pesanan sudah dicatat lunas, jangan terima uang lagi.',
+                'already_paid_digital' => true,
+                'data'    => $this->formatTransaction($digital),
+            ], 409);
+        }
+
+        $cash = DB::transaction(function () use ($order) {
             // Dibaca ulang setelah dikunci: bisa baru saja dibatalkan/dibayar.
             if (Order::whereKey($order->id)->lockForUpdate()->value('status') !== 'pending') {
                 return false;
             }
 
-            // Cek apakah sudah ada transaksi pending untuk order ini, jika ada, selesaikan
-            $transaction = Transaction::where('order_id', $order->id)->lockForUpdate()->first();
-
-            $midtransOrderId = $order->order_number . '-' . time();
-
-            if ($transaction) {
-                // Update transaksi yang sudah ada
-                $transaction->update([
-                    'status'         => 'settlement',
-                    'payment_method' => 'cash',
-                    'paid_at'        => now(),
-                ]);
-            } else {
-                // Buat transaksi baru langsung settlement
-                Transaction::create([
-                    'order_id'          => $order->id,
-                    'midtrans_order_id' => $midtransOrderId,
-                    'status'            => 'settlement',
-                    'payment_method'    => 'cash',
-                    'amount'            => $order->total,
-                    'paid_at'           => now(),
-                ]);
-            }
+            $cash = Transaction::create([
+                'order_id'          => $order->id,
+                'midtrans_order_id' => $order->order_number . '-cash-' . time(),
+                'status'            => 'settlement',
+                'payment_method'    => 'cash',
+                'amount'            => $order->total,
+                'paid_at'           => now(),
+            ]);
 
             // Update status order menjadi paid
             $order->update(['status' => 'paid']);
 
-            return true;
+            return $cash;
         });
 
-        if (! $paid) {
+        if (! $cash) {
             return response()->json([
                 'message' => 'Order ini sudah diproses atau dibatalkan.',
                 'status'  => $order->fresh()->status,
             ], 422);
         }
 
-        $order->load('user');
-        $finalTransaction = Transaction::where('order_id', $order->id)->with(['order.user', 'order.customer'])->first();
+        // Baru ditutup setelah pesanan lunas tersimpan
+        $warning = $bills->closePending($order);
+
+        $cash->load(['order.user', 'order.customer']);
 
         $kembalian = isset($validated['amount_tendered'])
             ? max(0, (float) $validated['amount_tendered'] - (float) $order->total)
@@ -504,7 +505,8 @@ class TransactionController extends Controller
         return response()->json([
             'message'   => 'Pembayaran tunai berhasil.',
             'kembalian' => $kembalian,
-            'data'      => $this->formatTransaction($finalTransaction),
+            'data'      => $this->formatTransaction($cash),
+            'warning'   => $warning,
         ], 200);
     }
 

@@ -248,9 +248,18 @@ export default function OrdersPage() {
   const handleMarkPaid = async (id) => {
     if (!confirm("Tandai order ini sebagai LUNAS? (Bayar Tunai / Manual)")) return;
     try {
-      await updateStatus(id, "paid");
+      const res = await updateStatus(id, "paid");
       setDetailOrder(null);
-    } catch (err) { toast(getErrorMessage(err), "error"); }
+      // Tagihan digital lama: bayar ganda atau belum bisa ditutup
+      if (res.warning) toast(res.warning, "error");
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+      // Sudah dibayar digital: pesanan sudah lunas di server
+      if (err.response?.status === 409 && err.response.data?.already_paid_digital) {
+        setDetailOrder(null);
+        refetch();
+      }
+    }
   };
 
   /** handleCancel, Batalkan order yang belum dibayar. */
