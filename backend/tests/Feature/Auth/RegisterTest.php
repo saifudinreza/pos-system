@@ -94,26 +94,30 @@ class RegisterTest extends TestCase
         $this->requestWithToken('GET', '/api/me', $token)->assertOk();
     }
 
-    public function test_register_dengan_nama_toko_yang_sudah_ada_menjadi_kasir(): void
+    public function test_nama_toko_yang_sudah_dipakai_ditolak(): void
     {
         $store = 'Toko Gabung ' . \Illuminate\Support\Str::random(6);
-        $a = $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
-        $b = $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
+        $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
 
-        $b->assertJsonPath('data.is_new_store', false)->assertJsonPath('data.user.role', 'kasir');
-        $this->assertSame($a->json('data.user.tenant_id'), $b->json('data.user.tenant_id'));
+        $this->assertRegisterRejected($this->validPayload(['store_name' => $store]), ['store_name']);
+        $this->assertRegisterRejected($this->validPayload(['store_name' => "  {$store}  "]), ['store_name']);
     }
 
-    public function test_batas_jumlah_kasir_per_toko(): void
+    public function test_nama_toko_bawaan_yang_sudah_dipakai_ditolak(): void
     {
-        $store = 'Toko Penuh ' . \Illuminate\Support\Str::random(6);
-        $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
-        $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
-        $this->registerFreshUserViaApi(['store_name' => $store])->assertStatus(201);
+        $this->registerFreshUserViaApi(['store_name' => 'Toko Budi Test'])->assertStatus(201);
 
-        $this->postJson('/api/register', $this->validPayload(['store_name' => $store]))
-            ->assertStatus(422)
-            ->assertJsonPath('message', fn ($m) => str_contains($m, 'batas maksimal kasir (2)'));
+        $payload = $this->validPayload(['name' => 'Budi Test']);
+        unset($payload['store_name']);
+        $this->assertRegisterRejected($payload, ['store_name']);
+    }
+
+    public function test_cek_nama_toko_tidak_membocorkan_jumlah_anggota(): void
+    {
+        $store = $this->registerFreshUserViaApi()->json('data.user.tenant_name');
+
+        $this->getJson('/api/check-tenant?name=' . urlencode($store))
+            ->assertOk()->assertExactJson(['exists' => true, 'tenant' => ['name' => $store]]);
     }
 
     public function test_user_baru_mendapat_plan_free(): void

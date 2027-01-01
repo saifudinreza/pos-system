@@ -18,6 +18,18 @@ class Transaction extends Model
 {
     use HasFactory;
 
+    /** payment_type Midtrans yang punya nilai sendiri di enum payment_method. */
+    private const MIDTRANS_METHODS = [
+        'qris', 'bank_transfer', 'credit_card', 'gopay', 'ovo',
+        'shopeepay', 'echannel', 'cstore', 'dana', 'akulaku', 'kredivo',
+    ];
+
+    /** Metode yang belum dikenal menjadi 'other', supaya notifikasi lunas tidak gagal disimpan. */
+    public static function methodFromMidtrans(?string $type): ?string
+    {
+        return $type === null || in_array($type, self::MIDTRANS_METHODS, true) ? $type : 'other';
+    }
+
     protected $fillable = [
         'order_id',
         'midtrans_order_id',

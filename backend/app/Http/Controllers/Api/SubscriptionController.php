@@ -185,7 +185,7 @@ class SubscriptionController extends Controller
      * Alur: verifikasi signature via `new Notification()` (SDK, pakai server
      * key platform dari constructor) → abaikan non-SUB → cari subscription →
      * dalam DB::transaction: map status Midtrans → update subscription +
-     * expires_at; kalau aktif, upgrade plan user DAN role jadi admin.
+     * expires_at; kalau aktif, upgrade plan seluruh toko. Role tidak diubah.
      *
      * @param Request $request Body notifikasi Midtrans (sudah diverifikasi SDK)
      * @return JsonResponse 200 OK / 500 error
@@ -236,18 +236,15 @@ class SubscriptionController extends Controller
                 ]);
 
                 if ($status === 'active') {
-                    // Upgrade subscription plan DAN role jadi admin
-                    $subscription->user->update([
-                        'subscription_plan' => $subscription->plan,
-                        'role'              => 'admin',
-                    ]);
+                    // Hanya plan: pembayaran tidak boleh menaikkan peran
+                    $subscription->user->update(['subscription_plan' => $subscription->plan]);
 
                     // Sinkronkan plan ke semua user lain di tenant yang sama
                     User::where('tenant_id', $subscription->user->tenant_id)
                         ->where('id', '!=', $subscription->user_id)
                         ->update(['subscription_plan' => $subscription->plan]);
 
-                    Log::info('Subscription activated: user_id=' . $subscription->user_id . ' plan=' . $subscription->plan . ' → role upgraded to admin + synced to tenant');
+                    Log::info('Subscription activated: user_id=' . $subscription->user_id . ' plan=' . $subscription->plan . ' → synced to tenant');
                 }
             });
 
