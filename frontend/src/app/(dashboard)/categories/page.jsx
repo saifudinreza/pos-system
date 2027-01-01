@@ -46,6 +46,7 @@ export default function CategoriesPage() {
 
   // ── Developer: pilih tenant untuk memfilter kategori (lihat 1 tenant saja) ──
   const isDeveloper     = useAuthStore((s) => s.isDeveloper());
+  const isAdmin         = useAuthStore((s) => s.user?.role === "admin");
   const [tenants,       setTenants]       = useState([]);
   const [selectedTenant, setSelectedTenant] = useState(""); // "" = semua tenant (default developer)
   const [sort,          setSort]           = useState({ sort_by: "name", sort_order: "asc" });
@@ -204,9 +205,11 @@ export default function CategoriesPage() {
               </p>
             </div>
           </div>
-          <Link href="/upgrade">
-            <NeoButton size="sm" variant="primary">Upgrade →</NeoButton>
-          </Link>
+          {isAdmin && (
+            <Link href="/upgrade">
+              <NeoButton size="sm" variant="primary">Upgrade →</NeoButton>
+            </Link>
+          )}
         </div>
       )}
 
