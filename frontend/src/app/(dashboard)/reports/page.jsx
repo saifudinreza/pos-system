@@ -189,7 +189,7 @@ export default function ReportsPage() {
       </div>
     )},
     { key: "total_quantity", label: "Qty Terjual", render: (v) => <span className="font-black font-mono">{v ?? 0}</span> },
-    { key: "total_revenue",  label: "Revenue",     render: (v) => <span className="font-mono font-bold">{formatCurrency(v ?? 0)}</span> },
+    { key: "total_revenue",  label: "Penjualan kotor", render: (v) => <span className="font-mono font-bold">{formatCurrency(v ?? 0)}</span> },
     { key: "pct",            label: "% Total",     render: (v) => (
       <div className="flex items-center gap-2">
         <div className="w-16 h-2 border border-brand-black/20 bg-brand-gray overflow-hidden">
@@ -362,6 +362,16 @@ export default function ReportsPage() {
             </div>
           )}
 
+          {Number(sales?.summary?.total_discount) > 0 && (
+            <StatCard
+              label="Diskon Diberikan"
+              value={formatCurrency(sales.summary.total_discount)}
+              icon={<Receipt size={20} />}
+              color="white"
+              sub="sudah dipotong dari pendapatan"
+            />
+          )}
+
           {/* PPN dipisah: titipan negara, bukan pendapatan toko */}
           {Number(sales?.summary?.total_tax) > 0 && (
             <div className="grid grid-cols-2 gap-3">
@@ -485,7 +495,7 @@ export default function ReportsPage() {
               <div className="px-5 py-4 border-b-2 border-brand-black flex items-center justify-between">
                 <div>
                   <h3 className="font-black text-sm font-grotesk">Top Produk Terlaris</h3>
-                  <p className="text-xs text-brand-black/40">Rank, qty, revenue, dan % kontribusi</p>
+                  <p className="text-xs text-brand-black/40">Rank, qty, penjualan kotor (sebelum diskon transaksi), dan % kontribusi</p>
                 </div>
               </div>
               <NeoTable

@@ -42,10 +42,10 @@ const useAuthStore = create((set, get) => ({
   // COMPUTED, nilai turunan dari state (bukan state sendiri)
   // ============================================================
 
-  // Apakah user sudah login? (ada token di localStorage)
+  // Apakah user sudah login? (ada data user tersimpan)
   // Analogi: cek apakah ada KTP di dompet
   get isAuthenticated() {
-    return authService.hasToken() && get().user !== null;
+    return authService.hasSession() && get().user !== null;
   },
 
   // ============================================================
@@ -54,7 +54,7 @@ const useAuthStore = create((set, get) => ({
   // ============================================================
 
   // --- LOGIN ---
-  // Kirim credentials ke server, simpan token + user ke state
+  // Kirim credentials ke server, simpan sesi + user ke state
   login: async (credentials) => {
     set({ isLoading: true, error: null });
     try {
@@ -95,16 +95,16 @@ const useAuthStore = create((set, get) => ({
   },
 
   // --- FETCH USER DARI SERVER ---
-  // Dipanggil saat aplikasi pertama dibuka, verifikasi apakah token masih valid
+  // Dipanggil saat aplikasi pertama dibuka, verifikasi apakah sesi masih valid.
+  // Tanpa data user tersimpan, lib/axios.js mengarahkan ke /login.
   // Analogi: saat masuk kantor, satpam scan kartu akses untuk memastikan masih aktif
   fetchCurrentUser: async () => {
-    if (!authService.hasToken()) return;   // Tidak ada token = tidak perlu cek
     set({ isLoading: true });
     try {
       const user = await authService.me();
       set({ user, isLoading: false });
     } catch {
-      // Token tidak valid, bersihkan state (axios interceptor sudah redirect ke /login)
+      // Sesi tidak valid, bersihkan state (axios interceptor sudah redirect ke /login)
       set({ user: null, isLoading: false });
     }
   },

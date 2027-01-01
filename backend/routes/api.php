@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProductImportController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\TransactionController;
@@ -138,11 +139,16 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
     // ============ CRUD PRODUK & KATEGORI (admin, kasir & developer) ============
     // Write operation, dengan limit baca per plan (free 50/15, pro/enterprise unlimited)
     Route::middleware('role:admin,kasir,developer')->group(function () {
+        // ----- IMPOR PRODUK (Excel/CSV) -----
+        Route::get('/products/import/template', [ProductImportController::class, 'template']);
+        Route::post('/products/import',         [ProductImportController::class, 'store']);
+
         // ----- PRODUCTS CRUD -----
         Route::post('/products',           [ProductController::class, 'store']);
         Route::put('/products/{id}',       [ProductController::class, 'update']);
         Route::delete('/products/{id}',    [ProductController::class, 'destroy']);
         Route::post('/products/{id}/restock',   [ProductController::class, 'restock']);
+        Route::post('/products/{id}/opname',    [ProductController::class, 'opname']);
         Route::get('/products/{id}/movements',  [ProductController::class, 'movements']);
         // ↑ movements = riwayat ledger pergerakan stok produk
 

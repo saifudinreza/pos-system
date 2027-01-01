@@ -201,6 +201,8 @@ class OrderController extends Controller
             'notes'                => ['nullable', 'string', 'max:500'],
             'customer_phone'       => ['nullable', 'string', 'max:20'],
             // ↑ Nomor HP customer untuk kirim struk WA, boleh kosong
+            'discount'             => ['nullable', 'integer', 'min:0'],
+            // ↑ Diskon transaksi dalam rupiah penuh, maksimal sebesar subtotal
         ]);
 
         // ----- WAJIB ADA SHIFT AKTIF -----
@@ -282,9 +284,13 @@ class OrderController extends Controller
             }
 
             // ----- HITUNG TAX & TOTAL -----
-            $tax   = Tax::amount($subtotal, Tax::rateFor($request->user()->tenant));
-            // ↑ PPN 11%, atau 0 kalau toko mematikan PPN
-            $total = $subtotal + $tax;
+            $discount = (int) ($validated['discount'] ?? 0);
+            if ($discount > $subtotal) {
+                throw ValidationException::withMessages(['discount' => 'Diskon tidak boleh melebihi subtotal.']);
+            }
+            $tax   = Tax::amount($subtotal - $discount, Tax::rateFor($request->user()->tenant));
+            // ↑ PPN 11% dari harga setelah diskon, atau 0 kalau toko mematikan PPN
+            $total = $subtotal - $discount + $tax;
 
             // ----- CARI / BUAT PELANGGAN -----
             // Nomor HP yang diisi kasir otomatis jadi entitas customer
@@ -304,6 +310,7 @@ class OrderController extends Controller
                 'order_number'   => Order::generateOrderNumber(),
                 'status'         => 'pending',
                 'subtotal'       => $subtotal,
+                'discount'       => $discount,
                 'tax'            => $tax,
                 'total'          => $total,
                 'notes'          => $validated['notes'] ?? null,
@@ -557,8 +564,9 @@ class OrderController extends Controller
     private function cancelOrder(Order $order): void
     {
         foreach ($order->items as $item) {
-            $beforeStock = $item->product->stock;
-            $item->product->increment('stock', $item->quantity);
+            $product     = $item->product()->lockForUpdate()->first();
+            $beforeStock = $product->stock;
+            $product->increment('stock', $item->quantity);
             InventoryService::record(
                 $item->product_id,
                 $order->tenant_id,
@@ -594,6 +602,7 @@ class OrderController extends Controller
             'order_number' => $order->order_number,
             'status'       => $order->status,
             'subtotal'     => $order->subtotal,
+            'discount'     => $order->discount,
             'tax'          => $order->tax,
             'total'        => $order->total,
             'notes'          => $order->notes,

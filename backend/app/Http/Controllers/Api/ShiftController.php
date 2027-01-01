@@ -218,10 +218,10 @@ class ShiftController extends Controller
         $totalItems = $paidOrders->sum(fn($o) => $o->items->sum('quantity'));
 
         // ----- RINGKASAN PENJUALAN -----
-        // Catatan: proyek ini TIDAK punya fitur diskon, jadi "diskon" = 0.
-        //   Penjualan Kotor (subtotal) + PPN 11% = Penjualan Bersih (total diterima).
+        //   Penjualan Kotor (subtotal) - Diskon + PPN 11% = Penjualan Bersih (total diterima).
         //   Void/Retur diwakili oleh order berstatus 'cancelled' (informasi saja).
         $grossSales = $paidOrders->sum('subtotal');
+        $discounts  = $paidOrders->sum('discount');
         $taxTotal   = $paidOrders->sum('tax');
         $netSales   = $paidOrders->sum('total');
         $voidAmount = $cancelledOrders->sum('total');
@@ -264,8 +264,9 @@ class ShiftController extends Controller
                 ],
                 'sales_summary' => [
                     'gross_sales' => (float) $grossSales,   // subtotal sebelum PPN
+                    'discount'    => (float) $discounts,
                     'tax'         => (float) $taxTotal,      // PPN 11%
-                    'net_sales'   => (float) $netSales,      // total diterima (subtotal + PPN)
+                    'net_sales'   => (float) $netSales,      // total diterima (subtotal - diskon + PPN)
                     'void_count'  => $cancelledOrders->count(),
                     'void_amount' => (float) $voidAmount,    // nilai transaksi dibatalkan (info)
                 ],
@@ -287,6 +288,7 @@ class ShiftController extends Controller
                     'id'             => $o->id,
                     'order_number'   => $o->order_number,
                     'subtotal'       => $o->subtotal,
+                    'discount'       => $o->discount,
                     'tax'            => $o->tax,
                     'total'          => $o->total,
                     'payment_method' => $o->transaction?->payment_method,

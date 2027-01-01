@@ -40,16 +40,21 @@
 //   - KasirPage → window.snap (Midtrans Snap SDK untuk popup pembayaran)
 // ============================================================
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import { Minus, Plus, ScanBarcode, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import BottomSheet         from "@/components/mobile/BottomSheet";
 import PullToRefresh       from "@/components/mobile/PullToRefresh";
 import SwipeRow            from "@/components/mobile/SwipeRow";
 import ProductArt          from "@/components/ui/ProductArt";
 import ArtPicker           from "@/components/ui/ArtPicker";
+import CameraScanner       from "@/components/kasir/CameraScanner";
+import { ParkSheet, ParkedList } from "@/components/kasir/ParkedOrders";
+import { listParked, parkCart } from "@/lib/offline/parked";
+import { createKeyBuffer, findBySku, pickScan } from "@/lib/barcode";
+import { NOTES_MAX, PHONE_MAX, customerError } from "@/lib/customer";
 import { neoButtonClass }  from "@/components/ui/NeoButton";
 import { toast }           from "@/stores/toastStore";
 import productService     from "@/services/productService";
@@ -57,9 +62,10 @@ import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
-import { reconcileCart }  from "@/lib/cartStorage";
+import { EMPTY_CART, reconcileCart, saveCart } from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
+import { goToLogin }      from "@/lib/session";
 import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
@@ -70,6 +76,13 @@ import {
   enqueueOrder, pushOutbox, pullCatalog, getOutboxEntry,
   isNetworkError, isWithinShiftWindow,
 } from "@/lib/offline/sync";
+
+/** Kembalikan isi kolom sebelum diketik scanner, lewat event agar React ikut berubah. */
+function restoreValue(field, value) {
+  const proto = field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value").set.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
 
 // ============================================================
 // QuickProductPanel, Panel slide-over untuk kelola produk
@@ -223,6 +236,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
       ${data.items.map((i) => `<div class="b">${i.name}</div><div class="row"><span style="padding-left:8px">${i.quantity} x ${fmt(i.price)}</span><span>${fmt(i.price * i.quantity)}</span></div>`).join("")}
       <div class="sep"></div>
       <div class="row"><span>Subtotal</span><span>${fmt(data.subtotal)}</span></div>
+      ${data.discount > 0 ? `<div class="row"><span>Diskon</span><span>-${fmt(data.discount)}</span></div>` : ""}
       ${data.tax > 0 ? `<div class="row"><span>PPN 11%</span><span>${fmt(data.tax)}</span></div>` : ""}
       <div class="sep"></div>
       <div class="row b"><span>TOTAL</span><span>${fmt(data.total)}</span></div>
@@ -296,6 +310,9 @@ function ReceiptModal({ isOpen, data, onClose }) {
           ))}
           <div className="border-t border-dashed border-brand-black/30 my-2" />
           <div className="flex justify-between text-xs"><span>Subtotal</span><span>{formatCurrency(data.subtotal)}</span></div>
+          {data.discount > 0 && (
+            <div className="flex justify-between text-xs"><span>Diskon</span><span>-{formatCurrency(data.discount)}</span></div>
+          )}
           {data.tax > 0 && (
             <div className="flex justify-between text-xs text-brand-black/60"><span>PPN 11%</span><span>{formatCurrency(data.tax)}</span></div>
           )}
@@ -410,6 +427,8 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
       };
       // Jika tidak ada gambar baru → hapus key image agar tidak kirim null ke backend
       if (!form.image) delete payload.image;
+      // Stok yang tidak diubah tidak dikirim, supaya penjualan selagi form terbuka tidak tertimpa
+      if (editTarget?.id && payload.stock === Number(editTarget.stock)) delete payload.stock;
       // Pilih create atau update berdasarkan editTarget
       if (editTarget?.id) await productService.update(editTarget.id, payload);
       else                await productService.create(payload);
@@ -446,7 +465,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
         {editTarget === null && (
           <>
             <div className="px-5 pb-3 border-b-2 border-brand-black flex gap-2 shrink-0">
-              <input value={search} onChange={(e) => setSearch(e.target.value)}
+              <input value={search} onChange={(e) => setSearch(e.target.value)} data-scan="keep"
                 placeholder="Cari produk..." className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow" style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
               <button onClick={openNew}
                 className={neoButtonClass({ variant: "primary" })}>
@@ -505,7 +524,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
             <div className="flex flex-col gap-1">
               <label className="text-sm font-bold">Kode / SKU *</label>
-              <input required value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
+              <input required value={form.sku} data-scan="keep" onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
                 placeholder="ETM-001"
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
@@ -620,13 +639,15 @@ const ProductCard = ({ product, qty, onAdd }) => {
 // ============================================================
 const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
   const [draft, setDraft] = useState(null); // null = tidak sedang mengetik
+  // Jumlah berubah selagi kolom fokus (mis. scan): angka yang diketik ikut diperbarui
+  useEffect(() => { setDraft((d) => (d === null ? null : String(item.quantity))); }, [item.quantity]);
 
-  /** Selesai mengetik: kosong = kembali ke angka lama, 0 = hapus, dibatasi stok. */
+  /** Selesai mengetik: kosong = angka lama, 0 = hapus, melebihi stok = ditolak. */
   const commit = () => {
     setDraft(null);
     if (!draft) return;
     const qty = Number(draft);
-    if (qty > item.stock) toast(`Stok ${item.name} hanya ${item.stock}.`, "error");
+    if (qty > item.stock) return toast(`Stok ${item.name} hanya ${item.stock}. Jumlah tidak diubah.`, "error");
     onSetQty(qty);
   };
 
@@ -952,6 +973,9 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
               <div className="px-4 py-2 bg-brand-black text-white"><p className="font-bold text-xs uppercase">Ringkasan Penjualan</p></div>
               <div className="p-4 space-y-2 text-sm">
                 <div className="flex justify-between"><span>Penjualan Kotor (sebelum PPN)</span><span className="font-mono font-bold">{formatCurrency(sales.gross_sales)}</span></div>
+                {Number(sales.discount) > 0 && (
+                  <div className="flex justify-between"><span>Diskon</span><span className="font-mono font-bold">-{formatCurrency(sales.discount)}</span></div>
+                )}
                 {Number(sales.tax) > 0 && (
                   <div className="flex justify-between"><span>PPN 11%</span><span className="font-mono font-bold">{formatCurrency(sales.tax)}</span></div>
                 )}
@@ -1179,7 +1203,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getTotals, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1200,6 +1224,16 @@ export default function KasirPage() {
       .filter((p) => !q || p.name.toLowerCase().includes(q) || (p.sku ?? "").toLowerCase().includes(q))
       .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   }, [allProducts, selCategory, debouncedSearch]);
+
+  // Kolom diskon hanya muncul kalau server sudah mendukungnya (dari katalog)
+  const discountSupported = useLiveQuery(() => getMeta("discount_supported"), []);
+  useEffect(() => {
+    if (discountSupported === false && discount) {
+      setDiscount(null);
+      toast("Diskon belum bisa dipakai, diskon dihapus.", "error");
+    }
+  }, [discountSupported, discount]);
+  const discountError = getTotals().discountError;
 
   // Paket efektif, kasir mengikuti plan admin tenant-nya (dari backend /me)
   const isFreePlan = user
@@ -1273,6 +1307,8 @@ export default function KasirPage() {
     items:          [...items],
     // Order digital: angka dari server, karena itu yang ditagih Midtrans
     subtotal:       Number(orderRes.data?.subtotal ?? getSubtotal()),
+    // Order digital: diskon dari server. Server lama tidak mengirimnya = tidak dipotong
+    discount:       orderRes.data ? Number(orderRes.data.discount ?? 0) : getDiscount(),
     tax:            Number(orderRes.data?.tax ?? getTax()),
     total:          Number(orderRes.data?.total ?? getTotal()),
     cash:           cashAmount,
@@ -1310,6 +1346,10 @@ export default function KasirPage() {
       toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
       return;
     }
+    if (getTotals().discountError) {
+      toast(getTotals().discountError, "error");
+      return;
+    }
     setCashModal(false);
     setQrisModal(false);
     setPaying(true);
@@ -1324,10 +1364,13 @@ export default function KasirPage() {
         shift_id:        currentShift.id,
         total:           getTotal(),
         tax_rate:        getTaxRate(),
+        discount:        getDiscount(),
       });
     } catch (err) {
       setPaying(false);
       toast("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err), "error");
+      // Keranjang tetap tersimpan; kasir diarahkan masuk lagi
+      if (err?.code === "ERR_SESSION") goToLogin();
       return;
     }
 
@@ -1340,8 +1383,14 @@ export default function KasirPage() {
     await pushOutbox();
     const synced = await getOutboxEntry(entry.client_uuid);
     if (synced?.status === "done" && synced.order_number) {
+      // Struk memakai angka server; uang diterima & kembalian tetap yang sebenarnya
       setReceiptData((r) => (r && r.order_number === entry.local_number
-        ? { ...r, order_id: synced.order_id, order_number: synced.order_number, pending_sync: false } : r));
+        ? { ...r, ...synced.server, order_id: synced.order_id, order_number: synced.order_number, pending_sync: false } : r));
+      if (synced.server && Math.abs(synced.server.total - entry.total) >= 0.01) {
+        toast(`Total di sistem ${formatCurrency(synced.server.total)}, beda dengan yang ditagih ${formatCurrency(entry.total)}. Cek pesanan ${synced.order_number}.`, "error");
+      } else if (!synced.server && entry.payload.discount > 0) {
+        toast(`Server belum mencatat diskon. Cek pesanan ${synced.order_number}.`, "error");
+      }
       loadCurrentShift();
     }
   };
@@ -1388,6 +1437,10 @@ export default function KasirPage() {
       showUpgrade("qris");
       return;
     }
+    if (getTotal() <= 0) {
+      toast("Total Rp 0 tidak bisa dibayar digital. Gunakan TUNAI.", "error");
+      return;
+    }
     if (!user?.midtrans_client_key) {
       toast("Midtrans belum dikonfigurasi. Masuk ke Profil → atur Midtrans Client Key & Server Key terlebih dahulu.", "error");
       return;
@@ -1395,26 +1448,35 @@ export default function KasirPage() {
     setPaying(true);
     try {
       await loadMidtransSnap(user.midtrans_client_key);
+      const shown = getTotal(); // total yang dilihat kasir
 
       const orderRes  = await orderService.create({
         items: getOrderPayload(),
         notes,
         ...(customerPhone ? { customer_phone: customerPhone } : {}),
+        ...(getDiscount() > 0 ? { discount: getDiscount() } : {}),
       });
       const orderId   = orderRes.data?.id ?? orderRes.order?.id;
+      const serverTotal = Number(orderRes.data?.total ?? orderRes.order?.total);
+      if (Math.abs(serverTotal - shown) >= 0.01) {
+        await cancelMismatchedOrder(orderId, serverTotal, shown);
+        return;
+      }
       const txRes     = await transactionService.create({ order_id: orderId });
       const snapToken = txRes.snap_token ?? txRes.data?.snap_token;
 
       if (snapToken && window.snap) {
+        snapOpen.current = true;
         window.snap.pay(snapToken, {
           onSuccess: () => {
+            snapOpen.current = false;
             showReceipt(buildReceipt(orderRes, getTotal(), "QRIS"));
             trackOnce("order_paid_first", { metode: "qris" });
             loadCurrentShift();
           },
-          onPending: () => toast("Menunggu pembayaran..."),
-          onError:   () => toast("Pembayaran gagal. Coba lagi.", "error"),
-          onClose:   () => {},
+          onPending: () => { snapOpen.current = false; toast("Menunggu pembayaran..."); },
+          onError:   () => { snapOpen.current = false; toast("Pembayaran gagal. Coba lagi.", "error"); },
+          onClose:   () => { snapOpen.current = false; },
         });
       } else if (snapToken) {
         showReceipt(buildReceipt(orderRes, getTotal(), "Digital"));
@@ -1426,6 +1488,21 @@ export default function KasirPage() {
       if (err.response?.data?.plan_required) showUpgrade("qris");
       else toast(err.response?.data?.message ?? "Gagal checkout. Coba lagi.", "error");
     } finally { setPaying(false); }
+  };
+
+  /** Total server beda: pembayaran tidak dibuka, order dibatalkan, harga disegarkan. */
+  const cancelMismatchedOrder = async (orderId, serverTotal, shown) => {
+    const message = `Total di server ${formatCurrency(serverTotal)}, di kasir ${formatCurrency(shown)}. Pembayaran tidak dibuka.`;
+    try {
+      await orderService.updateStatus(orderId, "cancelled");
+    } catch {
+      toast(`${message} Batalkan pesanannya di menu Pesanan.`, "error");
+      return;
+    }
+    await pullCatalog().catch(() => {});
+    const products = await db.products.toArray();
+    useCartStore.setState({ items: reconcileCart(useCartStore.getState().items, products).items });
+    toast(`${message} Cek keranjang lalu bayar lagi.`, "error");
   };
 
   // ── Shift Functions ──
@@ -1572,6 +1649,155 @@ export default function KasirPage() {
     }
   };
 
+  // ── Scan barcode (SKU = kode barcode) ──
+  const [cameraOpen,      setCameraOpen]      = useState(false);
+  const [cameraSupported, setCameraSupported] = useState(false);
+  const snapOpen = useRef(false); // popup Midtrans sedang terbuka
+
+  useEffect(() => {
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    window.BarcodeDetector?.getSupportedFormats()
+      .then((formats) => setCameraSupported(formats.length > 0))
+      .catch(() => {});
+  }, []);
+
+  /** addByCode, Tambah produk yang SKU-nya persis sama dengan hasil scan. */
+  const addByCode = (code) => {
+    const product = findBySku(allProducts, code);
+    if (!product) return toast(`Produk dengan SKU "${code}" tidak ditemukan.`, "error");
+    if (product.stock <= 0) return toast(`Stok ${product.name} habis.`, "error");
+    const inCart = useCartStore.getState().items.find((i) => i.product_id === product.id)?.quantity ?? 0;
+    if (inCart >= product.stock) return toast(`Stok ${product.name} hanya ${product.stock}.`, "error");
+    addItem(product);
+    toast(`${product.name} ditambahkan.`, "success");
+  };
+
+  /** handleSearchKey, Enter di kolom cari: scanner yang mengetik di situ. */
+  const handleSearchKey = (e) => {
+    if (e.key !== "Enter" || paying || snapOpen.current) return;
+    const input = e.currentTarget;
+    const code = input.value.trim();
+    if (!code) return;
+    const q = code.toLowerCase();
+    if (!findBySku(allProducts, code)
+        && (allProducts ?? []).some((p) => p.name.toLowerCase().includes(q) || (p.sku ?? "").toLowerCase().includes(q))) {
+      input.select(); // pencarian biasa; ketikan atau scan berikutnya menimpa
+      return;
+    }
+    addByCode(code);
+    setSearch("");
+  };
+
+  // Scanner, di mana pun fokusnya. Selain di keranjang HP, dialog menolak scan.
+  const scanRef = useRef(null);
+  scanRef.current = {
+    inDialog: () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+      .some((d) => !d.querySelector("[data-cart-panel]")),
+    isKnown: (code) => !!findBySku(allProducts, code),
+    add: (code, inDialog) => {
+      if (paying || snapOpen.current) return;
+      if (inDialog) return toast("Tutup dialog dulu untuk scan.", "error");
+      if (!locked && !shiftLoading) addByCode(code);
+    },
+  };
+
+  useEffect(() => {
+    const buffer = createKeyBuffer();
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const field = e.target.closest?.('textarea,input:not([type="checkbox"]):not([type="radio"])') ?? null;
+      // Spasi di tengah kode jangan sampai menekan tombol yang sedang fokus
+      if (e.key === " " && !field && buffer.active()) e.preventDefault();
+      const hit = buffer.push(e.key, e.timeStamp, e.target, field?.value ?? "");
+      if (!hit) return;
+      const inDialog = scanRef.current.inDialog();
+      const scan = pickScan(hit, { inField: !!field, inDialog, isKnown: scanRef.current.isKnown });
+      if (!scan) return;
+      // Enter dari scanner jangan menekan tombol atau mengirim form
+      e.preventDefault();
+      e.stopPropagation();
+      // Kolom SKU dan cari produk di Kelola produk memang untuk diisi scanner
+      if (field?.dataset.scan === "keep") return;
+      if (field) restoreValue(field, scan.before);
+      scanRef.current.add(scan.code, inDialog);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  // ── Pesanan tersimpan (parkir) ──
+  const parkedOrders = useLiveQuery(() => listParked(user?.tenant_id), [user?.tenant_id], []);
+  const [parkOpen,   setParkOpen]   = useState(false);
+  const [parkedOpen, setParkedOpen] = useState(false);
+  const [parkBusy,   setParkBusy]   = useState(false);
+
+  /** parkOrder, Simpan keranjang aktif. Dikosongkan hanya kalau sudah tersimpan. */
+  const parkOrder = async (name) => {
+    const cart = useCartStore.getState();
+    if (parkBusy || !cart.items.length) return;
+    setParkBusy(true);
+    try {
+      await parkCart(user?.tenant_id, cart, name);
+      // Dialog sempat ditutup dan keranjang berubah: jangan dikosongkan
+      if (useCartStore.getState().items === cart.items) {
+        useCartStore.setState({ ...EMPTY_CART });
+        setMethod("cash");
+      }
+      setParkOpen(false);
+      toast("Pesanan disimpan.", "success");
+    } catch (err) {
+      toast("Gagal menyimpan pesanan, keranjang tidak diubah: " + (err?.message ?? err), "error");
+    } finally {
+      setParkBusy(false);
+    }
+  };
+
+  /**
+   * resumeOrder, Lanjutkan pesanan tersimpan. Harga & stok dicocokkan lagi;
+   * keranjang aktif disimpan dulu, tidak ditimpa.
+   */
+  const resumeOrder = async (id) => {
+    if (parkBusy) return;
+    if (useCartStore.getState().items.length
+        && !confirm("Keranjang masih berisi. Simpan dulu keranjang ini, lalu lanjutkan pesanan yang dipilih?")) return;
+    setParkBusy(true);
+    try {
+      await pullCatalog().catch(() => {});
+      const order = await db.parked.get(id);
+      if (!order || order.tenant_id !== user?.tenant_id) {
+        toast("Pesanan ini sudah tidak ada.", "error");
+        return;
+      }
+      let next = { items: order.items, removed: [], notice: "" };
+      if ((await getMeta("tenant_id")) === user.tenant_id) next = reconcileCart(order.items, await db.products.toArray());
+      const gone = next.removed.join(", ");
+      if (!next.items.length) {
+        toast(`Semua produk di pesanan ini habis atau tidak dijual: ${gone}. Pesanan tetap tersimpan.`, "error");
+        return;
+      }
+      const active = useCartStore.getState();
+      if (active.items.length) await parkCart(user.tenant_id, active);
+      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null });
+      setParkedOpen(false);
+      if (gone) toast(`TIDAK ikut dilanjutkan karena habis atau tidak dijual: ${gone}.`, "error");
+      // Perubahan jumlah & harga (tanpa baris produk yang dibuang, sudah disebut di atas)
+      const changes = next.notice.split("\n").filter((line) => line && !line.startsWith("Dibuang")).join("\n");
+      if (changes) toast(changes, "error");
+      // Hapus dari daftar hanya kalau keranjang sudah benar-benar tersimpan
+      const restored = useCartStore.getState();
+      if (saveCart(restored.owner, restored)) await db.parked.delete(id);
+    } catch (err) {
+      toast("Gagal melanjutkan pesanan: " + (err?.message ?? err), "error");
+    } finally {
+      setParkBusy(false);
+    }
+  };
+
+  const deleteParked = (order) => {
+    if (!confirm("Hapus pesanan tersimpan ini?")) return;
+    db.parked.delete(order.id).catch(() => toast("Gagal menghapus pesanan.", "error"));
+  };
+
   // Total item di keranjang (jumlah unit, bukan jenis produk)
   // Dipakai untuk badge di tombol  mobile
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
@@ -1593,6 +1819,11 @@ export default function KasirPage() {
   /** handlePay, Tombol "Bayar": buka alur sesuai metode yang dipilih. */
   const handlePay = () => {
     if (items.length === 0) return;
+    const invalid = customerError(customerPhone, notes);
+    if (invalid) return toast(invalid, "error");
+    if (discountError) return toast(discountError, "error");
+    if (activeMethod !== "digital" && getDiscount() > 0 && getTotal() === 0
+        && !confirm("Diskon membuat total menjadi Rp 0. Lanjutkan?")) return;
     if (activeMethod === "cash") setCashModal(true);
     else if (activeMethod === "qris") setQrisModal(true);
     else handleDigitalCheckout().catch(() => toast("Pembayaran digital gagal dibuka. Cek daftar pesanan sebelum mencoba lagi.", "error"));
@@ -1607,7 +1838,7 @@ export default function KasirPage() {
   // ── Isi keranjang, dipakai panel kanan (desktop) & lembar bawah (HP) ──
   const cartPanel = (
     <>
-      <div className="px-5 lg:pt-5 pb-2 flex items-center justify-between shrink-0">
+      <div data-cart-panel className="px-5 lg:pt-5 pb-2 flex items-center justify-between shrink-0">
         <h2 className="text-3xl">Keranjang</h2>
         <div className="flex items-center">
           {items.length > 0 && (
@@ -1621,6 +1852,23 @@ export default function KasirPage() {
           </button>
         </div>
       </div>
+
+      {(items.length > 0 || parkedOrders.length > 0) && (
+        <div className="px-5 pb-2 flex gap-2 shrink-0">
+          {items.length > 0 && (
+            <button type="button" onClick={() => setParkOpen(true)}
+              className="flex-1 min-h-[44px] rounded-xl text-sm font-semibold ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream">
+              Simpan pesanan
+            </button>
+          )}
+          {parkedOrders.length > 0 && (
+            <button type="button" onClick={() => setParkedOpen(true)}
+              className="flex-1 min-h-[44px] rounded-xl text-sm font-semibold ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream">
+              Tersimpan ({parkedOrders.length})
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 scrollbar-thin">
         {items.length === 0 ? (
@@ -1648,18 +1896,47 @@ export default function KasirPage() {
 
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
         <input
-          type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)}
+          type="tel" value={customerPhone} maxLength={PHONE_MAX} onChange={(e) => setCustomerPhone(e.target.value)}
           placeholder="No. HP pelanggan (struk WA)" aria-label="Nomor HP pelanggan"
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
         <input
-          type="text" value={notes} onChange={(e) => setNotes(e.target.value)}
+          type="text" value={notes} maxLength={NOTES_MAX} onChange={(e) => setNotes(e.target.value)}
           placeholder="Catatan pesanan (opsional)" aria-label="Catatan pesanan"
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
 
+        {discountSupported && items.length > 0 && (
+          <div className="flex gap-2">
+            <input
+              type="text" inputMode={discount?.type === "percent" ? "decimal" : "numeric"} maxLength={12}
+              value={discount?.value ?? ""} aria-invalid={!!discountError}
+              onChange={(e) => setDiscount({ type: discount?.type ?? "amount", value: e.target.value })}
+              placeholder={discount?.type === "percent" ? "Diskon (%)" : "Diskon (Rp)"} aria-label="Diskon"
+              className="flex-1 min-w-0 h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
+            />
+            <div className="flex gap-1" role="group" aria-label="Jenis diskon">
+              {[["amount", "Rp"], ["percent", "%"]].map(([type, label]) => {
+                const active = (discount?.type ?? "amount") === type;
+                return (
+                  <button key={type} type="button" aria-pressed={active}
+                    onClick={() => { if (!active) setDiscount({ type, value: "" }); }}
+                    className={`w-11 h-11 rounded-xl text-sm font-semibold ring-1 ring-inset ${active ? "bg-brand-sand ring-brand-black" : "ring-[var(--line)] hover:bg-brand-cream"}`}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {discountError && <p role="alert" className="text-sm font-semibold text-danger">{discountError}</p>}
+
         <dl className="rounded-2xl bg-brand-cream/70 px-4 py-3 text-[15px]">
           <div className="flex justify-between text-brand-muted"><dt>Subtotal</dt><dd className="font-mono">{formatCurrency(getSubtotal())}</dd></div>
+          {getDiscount() > 0 && (
+            <div className="flex justify-between text-brand-muted"><dt>Diskon</dt><dd className="font-mono">-{formatCurrency(getDiscount())}</dd></div>
+          )}
           {getTax() > 0 && (
             <div className="flex justify-between text-brand-muted"><dt>PPN 11%</dt><dd className="font-mono">{formatCurrency(getTax())}</dd></div>
           )}
@@ -1680,7 +1957,7 @@ export default function KasirPage() {
           ))}
         </div>
 
-        <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline}
+        <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline || !!discountError}
           className="w-full min-h-[56px] rounded-2xl bg-brand-black text-white font-bold text-[17px] hover:bg-brand-black/85 disabled:bg-brand-sand disabled:text-brand-muted disabled:cursor-not-allowed">
           {paying ? "Memproses..." : digitalOffline ? "Digital butuh internet" : items.length ? `Bayar ${formatCurrency(getTotal())}` : "Bayar"}
         </button>
@@ -1761,14 +2038,23 @@ export default function KasirPage() {
 
           {/* Pencarian + kategori: lengket di atas saat grid digulir */}
           <div className="sticky top-0 z-10 -mx-4 px-4 lg:-mx-7 lg:px-7 pt-3 pb-3 bg-brand-cream">
-            <label className="relative block">
-              <Search size={20} className="absolute left-4 top-3.5 text-brand-muted" aria-hidden="true" />
-              <input
-                type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari produk atau SKU" aria-label="Cari produk"
-                className="w-full h-12 pl-12 pr-4 rounded-2xl !bg-brand-sand/70"
-              />
-            </label>
+            <div className="flex gap-2">
+              <label className="relative block flex-1 min-w-0">
+                <Search size={20} className="absolute left-4 top-3.5 text-brand-muted" aria-hidden="true" />
+                <input
+                  type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={handleSearchKey}
+                  placeholder="Cari produk atau SKU" aria-label="Cari produk"
+                  className="w-full h-12 pl-12 pr-4 rounded-2xl !bg-brand-sand/70"
+                />
+              </label>
+              {cameraSupported && (
+                <button type="button" onClick={() => setCameraOpen(true)} aria-label="Scan barcode dengan kamera"
+                  className="w-12 h-12 shrink-0 rounded-2xl bg-brand-black text-white flex items-center justify-center">
+                  <ScanBarcode size={22} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <div className="snap-row gap-2.5 mt-3 -mx-4 px-4 lg:-mx-7 lg:px-7 scroll-px-4 lg:scroll-px-7" role="group" aria-label="Kategori">
               {[{ id: "", name: "Semua" }, ...categories].map((c) => {
                 const active = selCategory === String(c.id);
@@ -1814,6 +2100,14 @@ export default function KasirPage() {
           </div>
         </PullToRefresh>
 
+        {/* Keranjang kosong di HP: jalan ke daftar pesanan tersimpan */}
+        {totalItems === 0 && parkedOrders.length > 0 && (
+          <button type="button" onClick={() => setParkedOpen(true)}
+            className="lg:hidden absolute z-20 right-4 bottom-7 h-12 px-5 rounded-full bg-brand-black text-white text-sm font-semibold shadow-lift">
+            Tersimpan ({parkedOrders.length})
+          </button>
+        )}
+
         {/* Tombol keranjang mengambang, HP & tablet */}
         <AnimatePresence>
           {totalItems > 0 && (
@@ -1856,6 +2150,15 @@ export default function KasirPage() {
       </div>
     )}
     </div>
+
+    <ParkSheet isOpen={parkOpen} onClose={() => setParkOpen(false)} busy={parkBusy} onSave={parkOrder} />
+    <ParkedList isOpen={parkedOpen} onClose={() => setParkedOpen(false)} orders={parkedOrders}
+      taxRate={getTaxRate()} busy={parkBusy} onResume={resumeOrder} onDelete={deleteParked} />
+
+    {/* Scan barcode dengan kamera */}
+    <BottomSheet isOpen={cameraOpen} onClose={() => setCameraOpen(false)} title="Scan barcode" size="sm">
+      <CameraScanner onScan={addByCode} />
+    </BottomSheet>
 
     {/* Bayar tunai */}
     <BottomSheet isOpen={cashModal} onClose={() => setCashModal(false)} label="Bayar tunai" size="sm" bare zIndex={60}>

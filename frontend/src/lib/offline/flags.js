@@ -19,6 +19,10 @@ export function describeSyncFlag(flag, productName = (id) => `#${id}`) {
       return `Stok ${productName(flag.product_id)} di sistem hanya ${flag.stock}, terjual ${flag.quantity}. Stok jadi minus, cek stok fisik.`;
     case "price_changed":
       return `Harga ${productName(flag.product_id)} di kasir ${formatCurrency(flag.price_seen)}, harga sistem ${formatCurrency(flag.price)}. Order memakai harga sistem.`;
+    case "discount_capped":
+      return `Diskon di kasir ${formatCurrency(flag.discount_seen)} melebihi subtotal menurut harga sistem, dibatasi jadi ${formatCurrency(flag.discount)}.`;
+    case "total_changed":
+      return `Pelanggan ditagih ${formatCurrency(flag.total_seen)}, sistem mencatat ${formatCurrency(flag.total)} (selisih ${formatCurrency(Math.abs(flag.total - flag.total_seen))}). Cek uang di laci.`;
     case "product_inactive":
       return `${productName(flag.product_id)} sudah dinonaktifkan saat order ini masuk.`;
     case "tax_changed":

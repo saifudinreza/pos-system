@@ -27,6 +27,7 @@ class Order extends Model
         'order_number',
         'status',
         'subtotal',
+        'discount',
         'tax',
         'total',
         'notes',
@@ -49,6 +50,7 @@ class Order extends Model
     {
         return [
             'subtotal' => 'decimal:2',
+            'discount' => 'decimal:2',
             'tax'      => 'decimal:2',
             'total'    => 'decimal:2',
             'device_created_at' => 'datetime',

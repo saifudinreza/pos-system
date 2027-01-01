@@ -18,7 +18,7 @@ import api from "@/lib/axios";
 import authService from "@/services/authService";
 import useOfflineStore from "@/stores/offlineStore";
 import useAuthStore from "@/stores/authStore";
-import { setStoredUser } from "@/lib/session";
+import { setStoredUser, sessionState } from "@/lib/session";
 import { db, getMeta, setMeta, clearCatalog } from "@/lib/offline/db";
 
 const BATCH_SIZE        = 50;              // sama dengan batas backend
@@ -28,7 +28,7 @@ const REQUEST_TIMEOUT   = 20 * 1000;       // Render bisa cold start, jangan ter
 
 const setStatus = (patch) => useOfflineStore.getState().setStatus(patch);
 
-/** Error tanpa response = jaringan putus / server tidak terjangkau. */
+/** Error tanpa response = jaringan putus / server tidak terjangkau (termasuk 502/504 proxy, lihat lib/axios.js). */
 export const isNetworkError = (err) => !!err && !err.response;
 
 function currentUser() {
@@ -41,14 +41,33 @@ function currentUser() {
 export async function refreshCounts() {
   const tenantId = currentUser()?.tenant_id;
   if (!tenantId) return;
-  const mine = db.outbox.where("tenant_id").equals(tenantId);
-  const all  = await mine.toArray();
-  const pending = all.filter((o) => o.status === "pending");
+  // Order tanpa toko (belum bisa diselamatkan) ikut dihitung "perlu dicek"
+  const all = await db.outbox.filter((o) => o.tenant_id === tenantId || (!o.tenant_id && o.status === "pending")).toArray();
+  const pending = all.filter((o) => o.tenant_id && o.status === "pending");
   setStatus({
     pendingCount:    pending.length,
-    rejectedCount:   all.filter((o) => o.status === "rejected").length,
+    rejectedCount:   all.filter((o) => o.status === "rejected" || !o.tenant_id).length,
     oldestPendingAt: pending.reduce((min, o) => (!min || o.created_at < min ? o.created_at : min), null),
   });
+}
+
+/**
+ * Order yang tersimpan tanpa toko (dibuat tab versi lama setelah sesinya
+ * ditukar) diberi toko yang aktif, HANYA kalau semua produknya ada di katalog
+ * toko itu. Selain itu dibiarkan dan tetap tampil di daftar antrian.
+ */
+export async function rescueOrphans() {
+  const user = currentUser();
+  if (!user?.tenant_id || sessionState() !== "ok") return;
+  if ((await getMeta("tenant_id")) !== user.tenant_id) return;
+
+  const orphans = await db.outbox.filter((o) => !o.tenant_id && o.status === "pending").toArray();
+  for (const o of orphans) {
+    const products = await db.products.bulkGet(o.payload.items.map((i) => i.product_id));
+    if (products.every(Boolean)) {
+      await db.outbox.update(o.client_uuid, { tenant_id: user.tenant_id, user_id: user.id });
+    }
+  }
 }
 
 /**
@@ -137,6 +156,8 @@ async function doPull() {
       tenant:           data.tenant,
       plan:             data.plan,
       tax_rate:         data.tax_rate,
+      // Server yang belum mengenal diskon: kolom diskon disembunyikan
+      discount_supported: data.discount_supported === true,
       max_offline_days: data.max_offline_days,
       last_online_at:   new Date().toISOString(),
     });
@@ -150,6 +171,8 @@ async function doPull() {
     setStoredUser(updated); // tetap berlaku saat aplikasi dibuka lagi tanpa internet
   }
 
+  await rescueOrphans();
+  await refreshCounts();
   setStatus({ online: true, lastSyncAt: new Date().toISOString(), catalogReady: true });
   return true;
 }
@@ -172,16 +195,23 @@ function uuid() {
  * @param {{ items: {product_id:number, quantity:number, price:number}[],
  *           payment_method: "cash"|"qris", amount_tendered?: number,
  *           customer_phone?: string, notes?: string, shift_id?: number,
- *           total?: number, tax_rate?: number }} order
+ *           total?: number, tax_rate?: number, discount?: number }} order
  * @returns {Promise<object>} entri outbox (punya client_uuid & local_number)
  */
 export async function enqueueOrder(order) {
+  // Order tidak boleh tersimpan tanpa toko atau atas nama akun lain
+  if (sessionState() !== "ok") {
+    const error = new Error("Sesi berakhir atau akun lain sudah masuk. Silakan masuk lagi, keranjang tidak hilang.");
+    error.code = "ERR_SESSION";
+    throw error;
+  }
   const user = currentUser();
+  if (!user?.tenant_id) throw new Error("Akun ini belum terhubung ke toko. Silakan masuk lagi.");
   const id   = uuid();
   const entry = {
     client_uuid:  id,
-    tenant_id:    user?.tenant_id ?? null,
-    user_id:      user?.id ?? null,
+    tenant_id:    user.tenant_id,
+    user_id:      user.id ?? null,
     local_number: "OFF-" + id.replace(/-/g, "").slice(0, 6).toUpperCase(),
     total:        order.total ?? null,   // untuk daftar di indikator & struk
     status:       "pending",
@@ -200,6 +230,9 @@ export async function enqueueOrder(order) {
       shift_id:          order.shift_id ?? null,
       // Tarif PPN yang benar-benar dibayar pelanggan (0 atau 0.11)
       tax_rate:          order.tax_rate,
+      discount:          order.discount ?? 0,
+      // Total yang ditagih ke pelanggan, untuk dibandingkan dengan hitungan server
+      total_seen:        order.total ?? null,
       items: order.items.map((i) => ({
         product_id: i.product_id,
         quantity:   i.quantity,
@@ -238,7 +271,8 @@ const createdOffline = (e) =>
 async function sendBatch(entries) {
   const res = await api.post(
     "/sync/orders",
-    { orders: entries.map((e) => ({ ...e.payload, created_offline: createdOffline(e) })) },
+    // created_by: kasir pembuat, bisa beda dengan akun yang sedang mengirim
+    { orders: entries.map((e) => ({ ...e.payload, created_by: e.user_id ?? null, created_offline: createdOffline(e) })) },
     { timeout: REQUEST_TIMEOUT }
   );
   return res.data?.data?.results ?? [];
@@ -248,7 +282,11 @@ async function applyResults(results) {
   for (const r of results) {
     const patch = r.status === "rejected"
       ? { status: "rejected", reason: r.reason ?? "Ditolak server." }
-      : { status: "done", order_number: r.order_number ?? null, order_id: r.order_id ?? null, flags: r.flags ?? [] };
+      : {
+          status: "done", order_number: r.order_number ?? null, order_id: r.order_id ?? null, flags: r.flags ?? [],
+          // Angka yang dicatat server (server lama tidak mengirimnya)
+          server: r.total === undefined ? null : { subtotal: r.subtotal, discount: r.discount, tax: r.tax, total: r.total },
+        };
     await db.outbox.update(r.client_uuid, { ...patch, synced_at: new Date().toISOString() });
   }
 }
@@ -258,6 +296,7 @@ async function doPush() {
   if (!tenantId) return;
 
   try {
+    await rescueOrphans();
     for (;;) {
       // Urut waktu (yang paling lama dulu), hanya milik toko yang sedang login
       const batch = await db.outbox.orderBy("created_at")
