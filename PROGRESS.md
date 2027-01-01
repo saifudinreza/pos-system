@@ -664,3 +664,9 @@
 - Delapan PR bertumpuk (#110 sampai PR validasi produk), dasar `main`. **Merge berurutan setelah #107.** Belum ada yang di-merge.
 - Isi: margin dari harga jual, filter stok menipis dari tautan, saran uang tunai, label kuota AI, detail Midtrans hanya untuk pembayaran digital, klaim paket yang belum ada dihapus, jumlah keranjang bisa diketik, validasi form produk berbahasa Indonesia.
 - Suite backend 474 tes lulus, `npm run build` lulus. **Belum dicek di browser**, lihat "Cek manual" di tiap PR.
+
+## 1 Januari 2027, Pesanan dan Transaksi digabung (#92, branch `feat/gabung-pesanan-transaksi`)
+
+- Satu menu "Pesanan" (`/orders`): tabel dan detail memuat metode, status dan waktu bayar, plus batalkan transaksi digital. `/transactions` dialihkan ke `/orders`.
+- `GET /orders` menerima `payment_method` dan `payment_status`. Satu order bisa punya beberapa transaksi: yang mewakili adalah yang lunas paling awal, kalau belum ada yang terbaru (`Transaction::scopeRepresentative`).
+- Bertumpuk di atas #131, merge sesudahnya. 562 tes backend lulus, `npm run build` lulus. **Belum dicek di browser.**

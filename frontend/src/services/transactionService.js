@@ -44,21 +44,6 @@ const transactionService = {
     return data;
   },
 
-  // --- DAFTAR SEMUA TRANSAKSI (admin/kasir) ---
-  // @param {{ status?, date_from?, date_to?, page?, per_page? }} params
-  getAll: async (params = {}) => {
-    const { data } = await api.get(`/transactions${buildQueryString(params)}`);
-    return data;
-  },
-
-  // --- DETAIL TRANSAKSI ---
-  // Digunakan untuk poll status pembayaran setelah pelanggan bayar
-  // Analogi: cek struk pembayaran, sudah lunas atau belum
-  getById: async (id) => {
-    const { data } = await api.get(`/transactions/${id}`);
-    return data.data ?? data;
-  },
-
   // --- RIWAYAT TRANSAKSI SAYA ---
   getMyTransactions: async (params = {}) => {
     const { data } = await api.get(`/transactions/my/history${buildQueryString(params)}`);

@@ -23,7 +23,6 @@ export default function robots() {
         "/products",
         "/categories",
         "/orders",
-        "/transactions",
         "/reports",
         "/users",
         "/profile",

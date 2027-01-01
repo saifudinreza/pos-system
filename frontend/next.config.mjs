@@ -72,6 +72,8 @@ const nextConfig = {
         destination: "https://sikasirai.com/:path*",
         permanent: true,
       },
+      // Halaman Transaksi digabung ke Pesanan (query ikut diteruskan)
+      { source: "/transactions", destination: "/orders", permanent: false },
     ];
   },
 };

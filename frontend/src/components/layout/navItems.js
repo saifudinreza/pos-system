@@ -22,7 +22,6 @@ export const NAV_GROUPS = [
       { href: "/products",     Icon: Package,       label: "Produk",    roles: ["admin", "kasir", "developer"] },
       { href: "/categories",   Icon: Tag,           label: "Kategori",  roles: ["admin", "kasir", "developer"] },
       { href: "/orders",       Icon: ClipboardList, label: "Pesanan",   roles: ["admin", "kasir", "developer"] },
-      { href: "/transactions", Icon: CreditCard,    label: "Transaksi", roles: ["admin", "kasir", "developer"] },
       { href: "/kasbon",       Icon: NotebookPen,   label: "Kasbon",    roles: ["admin", "kasir", "developer"] },
     ],
   },

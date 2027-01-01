@@ -100,6 +100,8 @@ const PAYMENT_METHOD_LABELS = {
   dana: "DANA", akulaku: "Akulaku", kredivo: "Kredivo", kasbon: "Kasbon", other: "Lainnya",
 };
 
+export const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_LABELS);
+
 /** Nama metode bayar untuk ditampilkan. Nilai yang belum dikenal = "Lainnya". */
 export function paymentMethodLabel(method) {
   return PAYMENT_METHOD_LABELS[method] ?? PAYMENT_METHOD_LABELS.other;

@@ -7,6 +7,7 @@ import Link from "next/link";
 import orderService from "@/services/orderService";
 import NeoCard  from "@/components/ui/NeoCard";
 import NeoBadge from "@/components/ui/NeoBadge";
+import PaymentList from "@/components/orders/PaymentList";
 import { formatCurrency, formatDateTime, getOrderStatusConfig } from "@/lib/utils";
 import { describeSyncFlag } from "@/lib/offline/flags";
 
@@ -61,6 +62,10 @@ export default function OrderDetailPage() {
             </div>
           )}
         </div>
+      </NeoCard>
+
+      <NeoCard>
+        <PaymentList order={order} />
       </NeoCard>
 
       {order.sync_flags?.length > 0 && (

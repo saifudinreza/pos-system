@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,16 +43,23 @@ class OrderController extends Controller
     // GET /api/orders
     // GET /api/orders?status=pending
     // GET /api/orders?date_from=2025-01-01&date_to=2025-12-31
+    // GET /api/orders?payment_method=qris&payment_status=settlement
     // =============================================================
     /**
-     * Daftar order dengan filter status, user, dan rentang tanggal.
+     * Daftar order dengan filter status, sumber, pembayaran, user, dan rentang tanggal.
      * Eager load user/items.product/transaction → tanpa N+1.
      *
-     * @param Request $request Query: status?, user_id?, date_from?, date_to?, per_page?
+     * @param Request $request Query: status?, source?, flagged?, payment_method?, payment_status?,
+     *                          user_id?, date_from?, date_to?, per_page?
      * @return JsonResponse { message, data, meta pagination }
      */
     public function index(Request $request): JsonResponse
     {
+        $request->validate([
+            'payment_method' => ['nullable', Rule::in(Transaction::METHODS)],
+            'payment_status' => ['nullable', Rule::in(Transaction::STATUSES)],
+        ]);
+
         $query = Order::with(['user', 'customer', 'items.product', 'transaction'])
                       ->latest();
         // ↑ with() = eager load semua relasi sekaligus
@@ -61,6 +69,19 @@ class OrderController extends Controller
         // ----- FILTER STATUS -----
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        // ----- FILTER PEMBAYARAN -----
+        // Dicocokkan ke transaksi yang sama dengan yang ditampilkan
+        foreach (['payment_method' => 'payment_method', 'payment_status' => 'status'] as $param => $column) {
+            if ($request->filled($param)) {
+                $query->where(
+                    Transaction::select($column)->whereColumn('transactions.order_id', 'orders.id')
+                        ->representative()->limit(1),
+                    '=',
+                    $request->input($param)
+                );
+            }
         }
 
         // ----- FILTER USER -----
@@ -147,7 +168,7 @@ class OrderController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $order = Order::with(['user', 'customer', 'items.product', 'transaction'])->find($id);
+        $order = Order::with(['user', 'customer', 'items.product', 'transaction', 'transactions'])->find($id);
 
         if (! $order) {
             return response()->json([
@@ -691,6 +712,21 @@ class OrderController extends Controller
                     'paid_at'        => $order->transaction->paid_at?->wib()->format('d M Y H:i'),
                 ]
                 : null,
+            // Semua percobaan pembayaran, hanya di detail
+            ...($order->relationLoaded('transactions') ? [
+                'transactions' => $order->transactions->map(fn($t) => [
+                    'id'                      => $t->id,
+                    'status'                  => $t->status,
+                    'payment_method'          => $t->payment_method,
+                    'amount'                  => $t->amount,
+                    'paid_at'                 => $t->paid_at?->wib()->format('d M Y H:i'),
+                    'created_at'              => $t->created_at->wib()->format('d M Y H:i'),
+                    'midtrans_order_id'       => $t->midtrans_order_id,
+                    'midtrans_transaction_id' => $t->midtrans_transaction_id,
+                    // Tunai bisa menyimpan snap_token dari percobaan digital yang ditinggalkan
+                    'is_midtrans'             => $t->payment_method !== 'cash' && ($t->snap_token || $t->midtrans_transaction_id),
+                ]),
+            ] : []),
             // Utang: null kalau bukan kasbon
             'kasbon'       => $order->relationLoaded('transaction')
                 ? $order->kasbonSummary($order->transaction?->payment_method)
