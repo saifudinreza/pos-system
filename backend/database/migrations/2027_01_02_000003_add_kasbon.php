@@ -24,8 +24,9 @@ return new class extends Migration
             Schema::create('debt_payments', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('tenant_id')->nullable()->constrained()->nullOnDelete();
-                $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+                // restrictOnDelete: catatan uang tidak boleh ikut terhapus diam-diam
+                $table->foreignId('customer_id')->constrained()->restrictOnDelete();
+                $table->foreignId('order_id')->constrained()->restrictOnDelete();
                 $table->foreignId('shift_id')->nullable()->constrained()->nullOnDelete();
                 // nullOnDelete: menghapus akun tidak boleh menghapus catatan uang
                 $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();

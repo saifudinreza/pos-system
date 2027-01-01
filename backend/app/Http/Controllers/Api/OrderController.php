@@ -52,7 +52,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Order::with(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])
+        $query = Order::with(['user', 'customer', 'items.product', 'transaction'])
                       ->latest();
         // ↑ with() = eager load semua relasi sekaligus
         // items.product = load items dulu, lalu tiap item load productnya
@@ -89,6 +89,7 @@ class OrderController extends Controller
 
         $perPage = min($request->get('per_page', 10), 100);
         $orders  = $query->paginate($perPage);
+        Order::preloadDebtPayments($orders->items());
 
         return response()->json([
             'message' => 'Data order berhasil diambil.',
@@ -114,11 +115,12 @@ class OrderController extends Controller
      */
     public function myOrders(Request $request): JsonResponse
     {
-        $orders = Order::with(['items.product', 'transaction', 'debtPayments'])
+        $orders = Order::with(['items.product', 'transaction'])
                        ->where('user_id', $request->user()->id)
                        // ↑ Hanya ambil order milik user yang sedang login
                        ->latest()
                        ->paginate(10);
+        Order::preloadDebtPayments($orders->items());
 
         return response()->json([
             'message' => 'Riwayat order kamu berhasil diambil.',
@@ -145,7 +147,7 @@ class OrderController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $order = Order::with(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])->find($id);
+        $order = Order::with(['user', 'customer', 'items.product', 'transaction'])->find($id);
 
         if (! $order) {
             return response()->json([
@@ -216,10 +218,10 @@ class OrderController extends Controller
             if (! $request->user()->tenant_id) {
                 return response()->json(['message' => 'Akun ini tidak terhubung ke toko.'], 422);
             }
-            if (! preg_match('/^62\d{8,13}$/', Customer::normalizePhone($validated['customer_phone'] ?? null) ?? '')) {
-                return response()->json(['message' => 'Kasbon wajib mengisi nomor HP pelanggan yang benar.'], 422);
+            if (! preg_match('/^628\d{7,12}$/', Customer::normalizePhone($validated['customer_phone'] ?? null) ?? '')) {
+                return response()->json(['message' => 'Kasbon wajib mengisi nomor HP seluler pelanggan yang benar.'], 422);
             }
-            if ($replay = $this->kasbonReplay($validated['client_uuid'], $request)) {
+            if ($replay = $this->kasbonReplay($validated, $request)) {
                 return $replay;
             }
         }
@@ -269,6 +271,13 @@ class OrderController extends Controller
 
                 if (! $product->is_active) {
                     throw new \Exception("Produk {$product->name} tidak tersedia.");
+                }
+
+                // Kasbon: 422 supaya kasir tahu pasti tidak tercatat
+                if ($kasbon && $product->stock < $item['quantity']) {
+                    throw ValidationException::withMessages([
+                        'items' => "Stok {$product->name} tidak cukup. Stok tersedia: {$product->stock}.",
+                    ]);
                 }
 
                 if ($product->stock < $item['quantity']) {
@@ -383,13 +392,13 @@ class OrderController extends Controller
             $order = DB::transaction($create);
         } catch (UniqueConstraintViolationException $e) {
             // Dua kiriman bersamaan dengan client_uuid sama: yang kalah di-rollback
-            $replay = $kasbon ? $this->kasbonReplay($validated['client_uuid'], $request) : null;
+            $replay = $kasbon ? $this->kasbonReplay($validated, $request) : null;
 
             return $replay ?? throw $e;
         }
 
         // Load relasi setelah transaction selesai
-        $order->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments']);
+        $order->load(['user', 'customer', 'items.product', 'transaction']);
 
         return response()->json([
             'message' => $kasbon ? 'Kasbon berhasil dicatat.' : 'Order berhasil dibuat. Lanjutkan ke pembayaran.',
@@ -398,10 +407,10 @@ class OrderController extends Controller
     }
 
     /** Balasan untuk kasbon yang client_uuid-nya sudah tersimpan, null kalau belum. */
-    private function kasbonReplay(string $uuid, Request $request): ?JsonResponse
+    private function kasbonReplay(array $data, Request $request): ?JsonResponse
     {
         // Dicari lintas toko karena unique index client_uuid global
-        $order = Order::withoutGlobalScopes()->where('client_uuid', $uuid)->first();
+        $order = Order::withoutGlobalScopes()->where('client_uuid', $data['client_uuid'])->first();
 
         if (! $order) {
             return null;
@@ -413,11 +422,28 @@ class OrderController extends Controller
         if ($order->status !== 'paid') {
             return response()->json(['message' => 'Kasbon ini sudah di-void. Buat transaksi baru.'], 422);
         }
+        if (! $this->sameSale($order, $data)) {
+            return response()->json([
+                'message' => 'Kasbon sebelumnya sudah tercatat dengan isi yang berbeda. Cek menu Pesanan sebelum membuat yang baru.',
+            ], 422);
+        }
 
         return response()->json([
             'message' => 'Kasbon ini sudah tercatat.',
-            'data'    => $this->formatOrder($order->load(['user', 'customer', 'items.product', 'debtPayments'])),
+            'data'    => $this->formatOrder($order->load(['user', 'customer', 'items.product'])),
         ], 200);
+    }
+
+    /** Barang, jumlah, diskon, pelanggan, dan catatan sama dengan yang tersimpan. */
+    private function sameSale(Order $order, array $data): bool
+    {
+        $quantities = fn ($items) => collect($items)->groupBy('product_id')
+            ->map(fn ($rows) => (int) $rows->sum('quantity'))->sortKeys()->all();
+
+        return $quantities($order->items()->get()->toArray()) === $quantities($data['items'])
+            && (int) $order->discount === (int) ($data['discount'] ?? 0)
+            && Customer::normalizePhone($order->customer_phone) === Customer::normalizePhone($data['customer_phone'] ?? null)
+            && (string) $order->notes === (string) ($data['notes'] ?? '');
     }
 
     // =============================================================
@@ -494,7 +520,7 @@ class OrderController extends Controller
             return response()->json(['message' => $error], 422);
         }
 
-        $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments']);
+        $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction']);
 
         if ($validated['status'] === 'paid') {
             \App\Jobs\SendWhatsAppReceipt::dispatch($order->id);
@@ -560,7 +586,8 @@ class OrderController extends Controller
             }
 
             // lockForUpdate: cicilan yang baru saja di-commit harus terbaca
-            if (DebtPayment::where('order_id', $order->id)->lockForUpdate()->first()) {
+            if (Transaction::where('order_id', $order->id)->where('payment_method', 'kasbon')->exists()
+                && DebtPayment::where('order_id', $order->id)->lockForUpdate()->first()) {
                 return [$order, 'Kasbon ini sudah ada cicilan, jadi tidak bisa di-void.'];
             }
 
@@ -585,7 +612,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Order berhasil di-void. Stok sudah dikembalikan.',
-            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])),
+            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
         ], 200);
     }
 
@@ -665,7 +692,7 @@ class OrderController extends Controller
                 ]
                 : null,
             // Utang: null kalau bukan kasbon
-            'kasbon'       => $order->relationLoaded('debtPayments')
+            'kasbon'       => $order->relationLoaded('transaction')
                 ? $order->kasbonSummary($order->transaction?->payment_method)
                 : null,
             'created_at'   => $order->created_at->wib()->format('d M Y H:i'),

@@ -134,6 +134,8 @@ class SyncController extends Controller
                 'plan'           => $plan,
                 // Kasir baru menampilkan kolom diskon kalau server mengenalnya
                 'discount_supported' => true,
+                // Tombol Kasbon hanya tampil kalau server (dan migrasinya) siap
+                'kasbon_supported' => \App\Models\DebtPayment::available(),
                 'tax_rate'       => Tax::rateFor($tenant),
                 'max_offline_days' => OfflineOrderSyncService::MAX_OFFLINE_DAYS,
                 'server_time'    => now()->toIso8601String(),

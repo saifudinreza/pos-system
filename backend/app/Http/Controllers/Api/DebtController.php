@@ -60,7 +60,12 @@ class DebtController extends Controller
     {
         $customer = Customer::find($id);
 
-        if (! $customer) {
+        // Hanya pelanggan yang punya atau pernah punya kasbon (termasuk yang di-void)
+        $hasKasbon = $customer && Order::where('customer_id', $customer->id)
+            ->whereHas('transaction', fn ($t) => $t->where('payment_method', 'kasbon'))
+            ->exists();
+
+        if (! $hasKasbon) {
             return response()->json(['message' => 'Pelanggan tidak ditemukan.'], 404);
         }
 

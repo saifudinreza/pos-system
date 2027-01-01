@@ -61,12 +61,12 @@ import productService     from "@/services/productService";
 import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
-import useCartStore       from "@/stores/cartStore";
+import useCartStore, { confirmDropKasbon } from "@/stores/cartStore";
 import { EMPTY_CART, reconcileCart, saveCart } from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
 import { goToLogin }      from "@/lib/session";
-import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
+import { cashSuggestions, formatCurrency, getErrorMessage, paymentMethodLabel, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
@@ -1076,7 +1076,7 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
                 <div className="border-2 border-brand-black divide-y divide-brand-black/10">
                   {report.payment_breakdown.map((p, i) => (
                     <div key={i} className="flex justify-between px-3 py-1.5 text-xs">
-                      <span className="font-semibold capitalize">{p.method}</span>
+                      <span className="font-semibold">{paymentMethodLabel(p.method)}</span>
                       <div className="text-right">
                         <span className="font-black font-mono">{formatCurrency(p.total)}</span>
                         <span className="text-brand-black/40 ml-2">({p.count} tx)</span>
@@ -1189,7 +1189,7 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
                       <tr key={o.id} className="hover:bg-brand-cream">
                         <td className="px-2 py-1.5 font-mono font-bold">{o.order_number}</td>
                         <td className="px-2 py-1.5">{o.item_count}</td>
-                        <td className="px-2 py-1.5 capitalize">{o.payment_method ?? "-"}</td>
+                        <td className="px-2 py-1.5">{o.payment_method ? paymentMethodLabel(o.payment_method) : "-"}</td>
                         <td className="px-2 py-1.5 text-right font-mono font-bold">{formatCurrency(o.total)}</td>
                       </tr>
                     ))}
@@ -1274,7 +1274,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getTotals, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getTotals, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone, kasbonPending } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1305,6 +1305,8 @@ export default function KasirPage() {
     }
   }, [discountSupported, discount]);
   const discountError = getTotals().discountError;
+  // Server lama tidak mengenal kasbon: tombolnya tidak ditampilkan
+  const kasbonSupported = useLiveQuery(() => getMeta("kasbon_supported"), []);
 
   // Paket efektif, kasir mengikuti plan admin tenant-nya (dari backend /me)
   const isFreePlan = user
@@ -1327,6 +1329,8 @@ export default function KasirPage() {
     if (!user?.id) return;
     (async () => {
       await pullCatalog();
+      // Kasbon belum dijawab: isi keranjang dibiarkan sama dengan kirimannya
+      if (useCartStore.getState().kasbonPending) return;
       if ((await getMeta("tenant_id")) !== user.tenant_id) return;
       const products = await db.products.toArray();
       const { items, notice } = reconcileCart(useCartStore.getState().items, products);
@@ -1466,44 +1470,61 @@ export default function KasirPage() {
     }
   };
 
-  // Kunci dipakai ulang selama isinya sama: kirim ulang setelah sinyal putus
-  // tidak mencatat kasbon dua kali
-  const kasbonSent = useRef(null);
-
   /**
    * handleKasbonCheckout, Penjualan utang. Wajib online (tidak lewat outbox)
-   * dan wajib nomor HP pelanggan.
+   * dan wajib nomor HP pelanggan. Isi kiriman dan kuncinya disimpan bersama
+   * keranjang: kirim ulang setelah sinyal putus atau reload tidak mencatat dua kali.
    */
   const handleKasbonCheckout = async () => {
     if (items.length === 0 || paying) return;
-    if (!currentShift) return toast("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.", "error");
-    if (!shiftWithinWindow) {
-      return toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
-    }
-    if (customerPhone.replace(/\D/g, "").length < 9) return toast("Isi No. HP pelanggan dulu. Kasbon wajib punya nomor HP.", "error");
-    if (getTotal() <= 0) return toast("Total Rp 0 tidak perlu kasbon. Gunakan TUNAI.", "error");
-    if (!confirm(`Catat ${formatCurrency(getTotal())} sebagai kasbon untuk ${customerPhone}?`)) return;
+    let pending = useCartStore.getState().kasbonPending;
+    const retry = !!pending;
+    if (!retry) {
+      if (!currentShift) return toast("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.", "error");
+      if (!shiftWithinWindow) {
+        return toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
+      }
+      if (customerPhone.replace(/\D/g, "").length < 9) return toast("Isi No. HP pelanggan dulu. Kasbon wajib punya nomor HP.", "error");
+      if (getTotal() <= 0) return toast("Total Rp 0 tidak perlu kasbon. Gunakan TUNAI.", "error");
+      if (!confirm(`Catat ${formatCurrency(getTotal())} sebagai kasbon untuk ${customerPhone}?`)) return;
 
-    const payload = {
-      items: getOrderPayload(),
-      payment_method: "kasbon",
-      customer_phone: customerPhone,
-      notes,
-      ...(getDiscount() > 0 ? { discount: getDiscount() } : {}),
-    };
-    const signature = JSON.stringify(payload);
-    if (kasbonSent.current?.signature !== signature) kasbonSent.current = { signature, uuid: uuid() };
+      const payload = {
+        items: getOrderPayload(),
+        payment_method: "kasbon",
+        customer_phone: customerPhone,
+        notes,
+        ...(getDiscount() > 0 ? { discount: getDiscount() } : {}),
+      };
+      pending = { signature: JSON.stringify(payload), uuid: uuid() };
+      useCartStore.setState({ kasbonPending: pending });
+    }
     setPaying(true);
     try {
-      const res = await needsServer("Kasbon", () => orderService.create({ ...payload, client_uuid: kasbonSent.current.uuid }));
-      kasbonSent.current = null;
-      const saved = Number(res.data?.total);
+      const res = await needsServer("Kasbon", () => orderService.create({ ...JSON.parse(pending.signature), client_uuid: pending.uuid }));
+      useCartStore.setState({ kasbonPending: null });
+      // Server lama mengabaikan payment_method: pesanannya tersimpan tanpa kasbon
+      if (!res.data?.kasbon) {
+        clearCart();
+        setNotes("");
+        setCustomerPhone("");
+        setMethod("cash");
+        alert("Server belum mendukung kasbon. Pesanan tersimpan TANPA kasbon, cek di menu Pesanan.");
+        return;
+      }
+      const saved = Number(res.data.total);
       if (Math.abs(saved - getTotal()) >= 0.01) toast(`Harga baru saja berubah. Kasbon tercatat ${formatCurrency(saved)}.`, "error");
       showReceipt(buildReceipt(res, 0, "KASBON"));
-      pullCatalog();
+      void pullCatalog().catch(() => {});
       loadCurrentShift({ silent: true });
     } catch (err) {
-      toast(getErrorMessage(err), "error");
+      const status = err.response?.status;
+      // 422 = pasti ditolak. 4xx lain di kiriman pertama juga belum tercatat.
+      if (status === 422 || (!retry && status && status < 500)) {
+        useCartStore.setState({ kasbonPending: null });
+        toast(getErrorMessage(err), "error");
+      } else {
+        toast("Kasbon mungkin sudah tercatat. Tekan lagi, tidak akan tercatat dua kali.", "error");
+      }
     } finally {
       setPaying(false);
     }
@@ -1685,7 +1706,7 @@ export default function KasirPage() {
   /** handleOpenShift, Buka shift baru (payload dari ShiftOpenModal). */
   const handleOpenShift = async (payload) => {
     const res = await needsServer("Buka shift", () => shiftService.open(payload));
-    pullCatalog(); // simpan shift baru untuk dipakai saat offline
+    void pullCatalog().catch(() => {}); // simpan shift baru untuk dipakai saat offline
     setCurrentShift(res.data);
     setShiftOpenModal(false);
     trackOnce("shift_opened_first");
@@ -1703,7 +1724,7 @@ export default function KasirPage() {
       }
     }
     const res = await needsServer("Tutup shift", () => shiftService.close(currentShift.id, payload));
-    pullCatalog();
+    void pullCatalog().catch(() => {});
     setShiftCloseModal(false);
     setCurrentShift(null);
     setShiftReport(null);
@@ -1782,7 +1803,7 @@ export default function KasirPage() {
     if (product.stock <= 0) return toast(`Stok ${product.name} habis.`, "error");
     const inCart = useCartStore.getState().items.find((i) => i.product_id === product.id)?.quantity ?? 0;
     if (inCart >= product.stock) return toast(`Stok ${product.name} hanya ${product.stock}.`, "error");
-    addItem(product);
+    if (addItem(product) === false) return;
     toast(`${product.name} ditambahkan.`, "success");
   };
 
@@ -1848,7 +1869,7 @@ export default function KasirPage() {
   /** parkOrder, Simpan keranjang aktif. Dikosongkan hanya kalau sudah tersimpan. */
   const parkOrder = async (name) => {
     const cart = useCartStore.getState();
-    if (parkBusy || !cart.items.length) return;
+    if (parkBusy || !cart.items.length || !confirmDropKasbon()) return;
     setParkBusy(true);
     try {
       await parkCart(user?.tenant_id, cart, name);
@@ -1874,6 +1895,7 @@ export default function KasirPage() {
     if (parkBusy) return;
     if (useCartStore.getState().items.length
         && !confirm("Keranjang masih berisi. Simpan dulu keranjang ini, lalu lanjutkan pesanan yang dipilih?")) return;
+    if (!confirmDropKasbon()) return;
     setParkBusy(true);
     try {
       await pullCatalog().catch(() => {});
@@ -1926,11 +1948,12 @@ export default function KasirPage() {
     { key: "cash", label: "Tunai" },
     ...(user?.qris_image_url ? [{ key: "qris", label: "QRIS" }] : []),
     { key: "digital", label: isFreePlan ? "Digital (Pro)" : "Digital" },
-    { key: "kasbon", label: "Kasbon" },
+    ...(kasbonSupported || kasbonPending ? [{ key: "kasbon", label: "Kasbon" }] : []),
   ];
   const activeMethod = methods.some((m) => m.key === method) ? method : "cash";
   const digitalOffline = activeMethod === "digital" && !online;
-  const kasbonOffline  = activeMethod === "kasbon" && !online;
+  // Kiriman yang belum dijawab tetap boleh diulang walau status masih offline
+  const kasbonOffline  = activeMethod === "kasbon" && !online && !kasbonPending;
 
   /** handlePay, Tombol "Bayar": buka alur sesuai metode yang dipilih. */
   const handlePay = () => {
@@ -1938,6 +1961,7 @@ export default function KasirPage() {
     const invalid = customerError(customerPhone, notes);
     if (invalid) return toast(invalid, "error");
     if (discountError) return toast(discountError, "error");
+    if (activeMethod !== "kasbon" && !confirmDropKasbon()) return;
     if (activeMethod !== "digital" && getDiscount() > 0 && getTotal() === 0
         && !confirm("Diskon membuat total menjadi Rp 0. Lanjutkan?")) return;
     if (activeMethod === "cash") setCashModal(true);
@@ -2066,7 +2090,7 @@ export default function KasirPage() {
         <div className={`grid gap-2 ${methods.length > 3 ? "grid-cols-2" : "grid-cols-3"}`} role="group" aria-label="Metode pembayaran">
           {methods.map((m) => (
             <button key={m.key} type="button" onClick={() => setMethod(m.key)} aria-pressed={activeMethod === m.key}
-              disabled={m.key === "kasbon" && !online}
+              disabled={m.key === "kasbon" && !online && !kasbonPending}
               className={`min-h-[44px] rounded-xl text-sm font-semibold disabled:opacity-40 ${
                 activeMethod === m.key ? "bg-brand-sand ring-1 ring-inset ring-brand-black" : "ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream"
               }`}>
@@ -2075,7 +2099,9 @@ export default function KasirPage() {
           ))}
         </div>
 
-        {!online && <p className="text-[13px] text-brand-muted text-center">Kasbon butuh internet.</p>}
+        {kasbonPending ? (
+          <p role="alert" className="text-sm font-semibold text-danger text-center">Kasbon mungkin sudah tercatat. Tekan lagi, tidak akan tercatat dua kali.</p>
+        ) : !online && <p className="text-[13px] text-brand-muted text-center">Kasbon butuh internet.</p>}
 
         <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline || kasbonOffline || !!discountError}
           className="w-full min-h-[56px] rounded-2xl bg-brand-black text-white font-bold text-[17px] hover:bg-brand-black/85 disabled:bg-brand-sand disabled:text-brand-muted disabled:cursor-not-allowed">
@@ -2309,7 +2335,7 @@ export default function KasirPage() {
       onClose={() => setProdPanel(false)}
       categories={categories}
       // Callback setelah produk disimpan: refresh grid produk di halaman kasir
-      onProductSaved={() => pullCatalog()}
+      onProductSaved={() => void pullCatalog().catch(() => {})}
     />
 
     {/* Shift modals */}

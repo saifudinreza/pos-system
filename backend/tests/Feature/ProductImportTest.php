@@ -184,9 +184,15 @@ class ProductImportTest extends TestCase
             $this->import($file)->assertStatus(422)->assertJsonStructure(['message']);
         }
 
-        // File kecil yang mengembang besar setelah dibuka
-        $huge = array_map(fn ($i) => [str_pad((string) $i, 30000, 'a')], range(1, 200));
-        $this->import($this->xlsx($huge))->assertStatus(422)
+        // File kecil yang mengembang besar setelah dibuka. Isi besar ditambahkan
+        // langsung ke zip: lewat PhpSpreadsheet memakan puluhan MB memori tes.
+        $bomb = $this->xlsx([['Kopi', 'A', 'A', '1', '', '1', '']]);
+        $zip  = new \ZipArchive();
+        $zip->open($bomb->getRealPath());
+        $zip->addFromString('xl/media/besar.bin', str_repeat('a', 5 * 1024 * 1024 + 1));
+        $zip->close();
+        $this->assertLessThan(2 * 1024 * 1024, filesize($bomb->getRealPath()));
+        $this->import($bomb)->assertStatus(422)
             ->assertJsonPath('message', 'Isi file terlalu besar. Salin datanya ke template yang baru.');
         $this->assertSame(0, Product::count());
     }

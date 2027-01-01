@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\TransactionController;
 use App\Jobs\SendWhatsAppReceipt;
 use App\Models\AiJob;
+use App\Models\Customer;
 use App\Models\DebtPayment;
 use App\Models\Order;
 use App\Models\Product;
@@ -13,9 +14,12 @@ use App\Models\Tenant;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\WhatsAppService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -451,6 +455,115 @@ class KasbonTest extends TestCase
 
         $this->assertStringContainsString('Rp 15.000', AiJob::sole()->prompt);
         $this->assertStringContainsString('piutang_kasbon_belum_dibayar', AiJob::sole()->prompt);
+    }
+
+    public function test_mobile_number_is_required_and_a_zero_after_62_is_dropped(): void
+    {
+        $this->kasbon(['customer_phone' => '0215550123'])->assertStatus(422);
+        $this->assertSame(0, Order::count());
+
+        $this->kasbon(['customer_phone' => '+62 0812-0000-0001'])->assertCreated();
+
+        $this->assertSame('6281200000001', Customer::sole()->phone);
+    }
+
+    public function test_an_old_customer_stored_with_620_is_still_found(): void
+    {
+        $old = Customer::create(['tenant_id' => $this->tenant->id, 'phone' => '6208' . '1200000001']);
+
+        foreach (['081200000001', '+62 0812 0000 0001', '6281200000001'] as $input) {
+            $this->assertSame($old->id, Customer::findOrCreateByPhone($input, $this->tenant->id)->id);
+        }
+
+        $this->assertSame(1, Customer::count());
+    }
+
+    public function test_the_same_sale_key_with_different_content_is_rejected(): void
+    {
+        $uuid = (string) Str::uuid();
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 1'])->assertCreated();
+
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 1'], 3)->assertStatus(422)->assertJsonMissingPath('data');
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 2'])->assertStatus(422);
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 1', 'discount' => 1000])->assertStatus(422);
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 1', 'customer_phone' => '081200000002'])->assertStatus(422);
+        $this->kasbon(['client_uuid' => $uuid, 'notes' => 'meja 1'])->assertOk();
+
+        $this->assertSame(1, Order::count());
+        $this->assertSame(18, $this->product->fresh()->stock);
+    }
+
+    public function test_insufficient_stock_on_kasbon_is_a_422(): void
+    {
+        $this->kasbon(qty: 21)->assertStatus(422);
+
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_customer_without_any_kasbon_has_no_debt_detail(): void
+    {
+        $customer = Customer::create(['tenant_id' => $this->tenant->id, 'phone' => '6281200000009']);
+
+        $this->getJson("/api/customers/{$customer->id}/debts")->assertNotFound();
+    }
+
+    public function test_money_records_block_deleting_their_order_and_customer(): void
+    {
+        $order = $this->debt();
+        $this->pay($order, 1000)->assertCreated();
+
+        foreach ([fn () => $order->customer->delete(), fn () => $order->delete()] as $delete) {
+            try {
+                DB::transaction($delete);
+                $this->fail('Catatan cicilan seharusnya menahan penghapusan.');
+            } catch (QueryException) {
+                $this->assertSame(1, DebtPayment::count());
+            }
+        }
+    }
+
+    public function test_deleting_a_store_or_a_cashier_keeps_the_instalments(): void
+    {
+        $kasir = $this->userWith('kasir');
+        $order = $this->debt();
+        Sanctum::actingAs($kasir);
+        $this->pay($order, 1000)->assertCreated();
+
+        Sanctum::actingAs($this->admin);
+        $this->deleteJson("/api/users/{$kasir->id}")->assertOk();
+        $this->assertNull(DebtPayment::sole()->user_id);
+
+        Sanctum::actingAs(User::factory()->create([
+            'tenant_id' => null, 'role' => 'developer', 'email' => config('kasirai.developer_email'),
+        ]));
+        $this->deleteJson("/api/dev/tenants/{$this->tenant->id}")->assertOk();
+        $this->assertNull(DebtPayment::sole()->tenant_id);
+    }
+
+    public function test_ordinary_sales_and_closing_a_shift_work_without_the_debt_table(): void
+    {
+        // Di MySQL, DDL meng-commit transaksi tes dan tabelnya hilang untuk tes berikutnya
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Menghapus tabel hanya aman di SQLite.');
+        }
+        Schema::drop('debt_payments');
+
+        $this->getJson('/api/sync/catalog')->assertOk()->assertJsonPath('data.kasbon_supported', false);
+
+        $id = $this->postJson('/api/orders', ['items' => [['product_id' => $this->product->id, 'quantity' => 1]]])
+            ->assertCreated()->json('data.id');
+        $this->postJson('/api/transactions/cash', ['order_id' => $id])->assertOk();
+        $this->getJson('/api/orders')->assertOk();
+        $this->getJson("/api/orders/{$id}")->assertOk();
+        $this->getJson('/api/transactions')->assertOk();
+        $this->getJson("/api/shifts/{$this->shift->id}/report")->assertOk();
+        $this->void(Order::find($id))->assertOk();
+        $this->closeShift()->assertOk();
+    }
+
+    public function test_catalog_announces_kasbon_support(): void
+    {
+        $this->getJson('/api/sync/catalog')->assertOk()->assertJsonPath('data.kasbon_supported', true);
     }
 
     public function test_migration_is_safe_to_run_twice_and_keeps_old_payment_methods(): void

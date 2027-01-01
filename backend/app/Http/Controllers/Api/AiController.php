@@ -239,12 +239,15 @@ class AiController extends Controller
             'penjualan_per_periode'     => $penjualanPerPeriode,
             'produk_terlaris_bulan_ini' => $topProducts->toArray(),
             'katalog_dan_stok_produk'   => $catalog->toArray(),
-            'piutang_kasbon_belum_dibayar' => 'Rp ' . number_format(
+        ];
+
+        if (DebtPayment::available()) {
+            $salesData['piutang_kasbon_belum_dibayar'] = 'Rp ' . number_format(
                 Order::kasbon()->sum('total')
                     - DebtPayment::whereIn('order_id', Order::kasbon()->select('orders.id'))->sum('amount'),
                 0, ',', '.'
-            ),
-        ];
+            );
+        }
 
         $systemPrompt = $this->groq->buildSalesPrompt($salesData);
 

@@ -97,7 +97,7 @@ class TransactionController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
 
-        $query = Transaction::with(['order.user', 'order.customer', 'order.debtPayments'])
+        $query = Transaction::with(['order.user', 'order.customer', 'order.transaction'])
             ->when($tenantId, function ($q) use ($tenantId) {
                 $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId));
             })
@@ -118,6 +118,7 @@ class TransactionController extends Controller
 
         $perPage      = min($request->get('per_page', 10), 100);
         $transactions = $query->paginate($perPage);
+        Order::preloadDebtPayments(collect($transactions->items())->pluck('order')->filter());
 
         return response()->json([
             'message' => 'Data transaksi berhasil diambil.',
@@ -146,7 +147,7 @@ class TransactionController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         // whereHas('order'): Transaction tidak punya tenant_id, isolasi toko lewat order
-        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product', 'order.debtPayments'])
+        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product'])
             ->whereHas('order')->find($id);
 
         if (! $transaction) {
@@ -181,7 +182,7 @@ class TransactionController extends Controller
      */
     public function myTransactions(Request $request): JsonResponse
     {
-        $transactions = Transaction::with('order.debtPayments')
+        $transactions = Transaction::with('order')
             ->whereHas('order', function ($q) use ($request) {
                 $q->where('user_id', $request->user()->id);
                 // ↑ whereHas() = filter transaksi yang order-nya milik user ini
@@ -780,9 +781,7 @@ class TransactionController extends Controller
                 'total'        => $order->total,
                 'notes'        => $order->notes,
                 'customer_name' => $order->customerLabel(),
-                'kasbon'       => $order->relationLoaded('debtPayments')
-                    ? $order->kasbonSummary($transaction->payment_method)
-                    : null,
+                'kasbon'       => $order->kasbonSummary($transaction->payment_method),
                 'user'         => $order->relationLoaded('user') ? [
                     'id'   => $order->user->id,
                     'name' => $order->user->name,

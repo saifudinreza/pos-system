@@ -30,16 +30,18 @@ const METHODS = [
 const methodLabel = (value) => METHODS.find((m) => m.value === value)?.label ?? value;
 const displayPhone = (phone) => (phone?.startsWith("62") ? "0" + phone.slice(2) : (phone ?? "-"));
 
+// Cicilan yang belum dijawab server, per pesanan. Disimpan di luar komponen
+// supaya Batal atau menutup dialog tidak menghasilkan kunci baru.
+const unsent = new Map();
+
 /** PaymentForm, satu cicilan untuk satu pesanan. */
 function PaymentForm({ order, onDone, onCancel }) {
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState("cash");
-  const [note, setNote]     = useState("");
+  const [pending, setPending] = useState(() => unsent.get(order.id) ?? null);
+  const [amount, setAmount] = useState(() => String(pending?.amount ?? ""));
+  const [method, setMethod] = useState(pending?.method ?? "cash");
+  const [note, setNote]     = useState(pending?.note ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState("");
-  // Kunci dipakai ulang selama isinya sama, jadi kirim ulang setelah sinyal
-  // putus tidak tercatat dua kali
-  const sent = useRef(null);
   const busy = useRef(false);
 
   const value = Number(amount);
@@ -47,21 +49,30 @@ function PaymentForm({ order, onDone, onCancel }) {
   const submit = async (e) => {
     e.preventDefault();
     if (busy.current) return;
-    if (!value || value > order.remaining) {
+    // Kirim ulang tidak diperiksa lagi: sisa utang bisa sudah terpotong olehnya
+    if (!pending && (!value || value > order.remaining)) {
       setError(`Isi nominal 1 sampai ${formatCurrency(order.remaining)}.`);
       return;
     }
-    const signature = `${value}|${method}`;
-    if (sent.current?.signature !== signature) sent.current = { signature, key: uuid() };
+    const payload = pending ?? { amount: value, method, note: note.trim() || undefined, client_key: uuid() };
+    unsent.set(order.id, payload);
     busy.current = true;
     setSaving(true);
     setError("");
     try {
-      const res = await debtService.pay(order.id, { amount: value, method, note: note.trim() || undefined, client_key: sent.current.key });
+      const res = await debtService.pay(order.id, payload);
+      unsent.delete(order.id);
       toast(res.message, "success");
       onDone();
     } catch (err) {
-      setError(err.response ? getErrorMessage(err) : "Server belum menjawab. Tekan Simpan lagi, cicilan tidak akan tercatat dua kali.");
+      const status = err.response?.status;
+      if (status === 422 || (!pending && status && status < 500)) {
+        unsent.delete(order.id);
+        setPending(null);
+        setError(getErrorMessage(err));
+      } else {
+        setPending(payload);
+      }
     } finally {
       busy.current = false;
       setSaving(false);
@@ -70,24 +81,29 @@ function PaymentForm({ order, onDone, onCancel }) {
 
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-brand-black/60 pt-3">
+      {pending && (
+        <p role="alert" className="text-sm font-semibold text-danger bg-red-50 rounded-xl p-3">
+          Cicilan mungkin sudah tercatat. Tekan Simpan lagi, tidak akan tercatat dua kali.
+        </p>
+      )}
       {error && <p role="alert" className="text-sm font-semibold text-danger bg-red-50 rounded-xl p-3">{error}</p>}
-      <NeoInput label="Nominal (Rp)" id={`bayar-${order.id}`} inputMode="numeric" required
+      <NeoInput label="Nominal (Rp)" id={`bayar-${order.id}`} inputMode="numeric" required disabled={!!pending}
         value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
         placeholder={String(order.remaining)} />
-      <NeoButton type="button" variant="secondary" size="sm" onClick={() => setAmount(String(order.remaining))}>
+      <NeoButton type="button" variant="secondary" size="sm" disabled={!!pending} onClick={() => setAmount(String(order.remaining))}>
         Bayar semua ({formatCurrency(order.remaining)})
       </NeoButton>
-      <NeoSelect label="Cara bayar" id={`cara-${order.id}`} options={METHODS}
+      <NeoSelect label="Cara bayar" id={`cara-${order.id}`} options={METHODS} disabled={!!pending}
         value={method} onChange={(e) => setMethod(e.target.value)} />
-      <NeoInput label="Catatan (opsional)" id={`catatan-${order.id}`} maxLength={255}
+      <NeoInput label="Catatan (opsional)" id={`catatan-${order.id}`} maxLength={255} disabled={!!pending}
         value={note} onChange={(e) => setNote(e.target.value)} />
       <p className="text-xs text-brand-muted">
         {method === "cash" ? "Uang tunai masuk kas shift yang sedang terbuka." : "Tidak menambah uang di laci."}
         {" "}Cicilan yang sudah disimpan tidak bisa diubah atau dihapus.
       </p>
       <div className="flex gap-3 justify-end">
-        <NeoButton type="button" variant="secondary" size="sm" onClick={onCancel}>Batal</NeoButton>
-        <NeoButton type="submit" variant="primary" size="sm" disabled={saving || !value}>
+        <NeoButton type="button" variant="secondary" size="sm" onClick={() => onCancel(!!pending)}>Batal</NeoButton>
+        <NeoButton type="submit" variant="primary" size="sm" disabled={saving || (!value && !pending)}>
           {saving ? "Menyimpan..." : "Simpan cicilan"}
         </NeoButton>
       </div>
@@ -97,7 +113,7 @@ function PaymentForm({ order, onDone, onCancel }) {
 
 /** DebtOrder, satu pesanan kasbon: barang, cicilan, sisa. */
 function DebtOrder({ order, onPaid }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => unsent.has(order.id));
 
   return (
     <article className="rounded-neo-lg border-2 border-brand-black bg-white p-4 space-y-3 text-sm">
@@ -133,8 +149,9 @@ function DebtOrder({ order, onPaid }) {
           ))}
         </ul>
       )}
-      {order.remaining > 0 && (open
-        ? <PaymentForm order={order} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); onPaid(); }} />
+      {/* Cicilan yang belum dijawab tetap bisa dikirim ulang walau sisanya sudah 0 */}
+      {(order.remaining > 0 || unsent.has(order.id)) && (open
+        ? <PaymentForm order={order} onCancel={(unanswered) => { setOpen(false); if (unanswered) onPaid(); }} onDone={() => { setOpen(false); onPaid(); }} />
         : <NeoButton variant="primary" size="sm" onClick={() => setOpen(true)}>Catat cicilan</NeoButton>)}
     </article>
   );

@@ -171,11 +171,13 @@ class ShiftController extends Controller
                 ->where('status', 'settlement')
                 ->sum('amount');
 
-            $debtCash = DebtPayment::where('shift_id', $shift->id)
-                ->where('method', 'cash')
-                ->lockForUpdate()
-                ->get()
-                ->sum('amount');
+            $debtCash = DebtPayment::available()
+                ? DebtPayment::where('shift_id', $shift->id)
+                    ->where('method', 'cash')
+                    ->lockForUpdate()
+                    ->get()
+                    ->sum('amount')
+                : 0;
 
             $pettyCash = $validated['petty_cash'] ?? 0;
 
@@ -198,7 +200,7 @@ class ShiftController extends Controller
             ]);
 
             return true;
-        });
+        }, 3);
 
         if (! $closed) {
             return response()->json(['message' => 'Shift ini sudah ditutup.'], 422);
@@ -273,7 +275,9 @@ class ShiftController extends Controller
         $nonCashSales = (float) $paymentBreakdown->whereNotIn('method', ['cash', 'kasbon'])->sum('total');
 
         // Cicilan tunai: uang masuk laci, tapi bukan penjualan baru
-        $debtPayments = DebtPayment::where('shift_id', $shift->id)->where('method', 'cash')->get();
+        $debtPayments = DebtPayment::available()
+            ? DebtPayment::where('shift_id', $shift->id)->where('method', 'cash')->get()
+            : collect();
         $debtCash     = (float) $debtPayments->sum('amount');
 
         // Uang tunai seharusnya = Modal + Penjualan Tunai + Cicilan Tunai − Kas Kecil

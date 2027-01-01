@@ -20,7 +20,7 @@ import NeoTable  from "@/components/ui/NeoTable";
 import NeoModal  from "@/components/ui/NeoModal";
 import NeoBadge  from "@/components/ui/NeoBadge";
 import NeoButton from "@/components/ui/NeoButton";
-import { formatCurrency, formatDateTime, getTransactionStatusConfig, getOrderStatusConfig } from "@/lib/utils";
+import { formatCurrency, formatDateTime, getTransactionStatusConfig, getOrderStatusConfig, paymentMethodLabel } from "@/lib/utils";
 
 // ── Status colours ──────────────────────────────────────────────
 const STATUS_COLOR = {
@@ -141,7 +141,7 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               isMidtrans && { label: "ID Transaksi",      val: `#${tx.id}` },
               isMidtrans && { label: "Midtrans Order ID", val: tx.midtrans_order_id ?? "-" },
               isMidtrans && { label: "Midtrans Tx ID",    val: tx.midtrans_transaction_id ?? "-" },
-              { label: "Metode Pembayaran",    val: tx.payment_method ? tx.payment_method.toUpperCase() : "Belum dipilih" },
+              { label: "Metode Pembayaran",    val: tx.payment_method ? paymentMethodLabel(tx.payment_method) : "Belum dipilih" },
               isMidtrans && { label: "Dibuat",            val: formatDateTime(tx.created_at) },
               { label: kasbon ? "Tanggal kasbon" : "Dibayar", val: tx.paid_at ?? "-" },
               isMidtrans && { label: "Pelanggan",         val: tx.order?.customer_name ?? "-" },
@@ -279,7 +279,7 @@ export default function TransactionsPage() {
     {
       key: "payment_method", label: "Metode",
       render: (v) => v
-        ? <span className="uppercase text-xs font-black font-mono bg-brand-black/5 px-2 py-0.5 rounded">{v}</span>
+        ? <span className="text-xs font-black font-mono bg-brand-black/5 px-2 py-0.5 rounded">{paymentMethodLabel(v)}</span>
         : <span className="text-xs text-brand-black/30 font-mono italic">-</span>,
     },
     {

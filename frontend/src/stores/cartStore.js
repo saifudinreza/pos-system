@@ -28,6 +28,17 @@ import { orderTotals } from "@/lib/discount";
 // Tarif PPN toko dari /me. 0 itu sah (toko bukan PKP), jadi pakai ??, bukan ||.
 const DEFAULT_TAX_RATE = 0.11;
 
+/**
+ * Selama kiriman kasbon belum dijawab server, perubahan keranjang ditanyakan
+ * dulu. @returns {boolean} false = kasir batal mengubah
+ */
+export function confirmDropKasbon() {
+  if (!useCartStore.getState().kasbonPending) return true;
+  if (!window.confirm("Kasbon sebelumnya mungkin sudah tercatat. Cek menu Pesanan dulu. Tetap lanjutkan?")) return false;
+  useCartStore.setState({ kasbonPending: null });
+  return true;
+}
+
 const useCartStore = create((set, get) => ({
   // ============================================================
   // STATE
@@ -41,12 +52,15 @@ const useCartStore = create((set, get) => ({
   // Nomor HP pelanggan (struk WA) & catatan pesanan, ikut disimpan
   customerPhone: "",
   notes: "",
-  setCustomerPhone: (customerPhone) => set({ customerPhone }),
-  setNotes: (notes) => set({ notes }),
+  setCustomerPhone: (customerPhone) => { if (confirmDropKasbon()) set({ customerPhone }); },
+  setNotes: (notes) => { if (confirmDropKasbon()) set({ notes }); },
+
+  // Kiriman kasbon yang belum dijawab: { signature, uuid }, signature = isi kirimannya
+  kasbonPending: null,
 
   // Diskon transaksi: { type: "amount"|"percent", value } atau null
   discount: null,
-  setDiscount: (discount) => set({ discount }),
+  setDiscount: (discount) => { if (confirmDropKasbon()) set({ discount }); },
 
   // Kunci penyimpanan milik user yang sedang login, null = belum login
   owner: null,
@@ -91,6 +105,7 @@ const useCartStore = create((set, get) => ({
   //
   // @param {{ id, name, price, stock, image, ... }} product
   addItem: (product) => {
+    if (!confirmDropKasbon()) return false;
     set((state) => {
       const existing = state.items.find((i) => i.product_id === product.id);
 
@@ -131,6 +146,7 @@ const useCartStore = create((set, get) => ({
   // Jika quantity jadi 0 setelah dikurangi, item dihapus dari keranjang
   // Analogi: kasir kembalikan satu porsi dari nampan ke dapur
   removeItem: (productId) => {
+    if (!confirmDropKasbon()) return;
     set((state) => {
       const item = state.items.find((i) => i.product_id === productId);
       if (!item) return state;
@@ -152,6 +168,7 @@ const useCartStore = create((set, get) => ({
 
   // --- HAPUS ITEM DARI KERANJANG (langsung, apapun quantity-nya) ---
   deleteItem: (productId) => {
+    if (!confirmDropKasbon()) return;
     set((state) => ({
       items: state.items.filter((i) => i.product_id !== productId),
     }));
@@ -166,6 +183,7 @@ const useCartStore = create((set, get) => ({
       get().deleteItem(productId);
       return;
     }
+    if (!confirmDropKasbon()) return;
 
     set((state) => ({
       items: state.items.map((i) => {
@@ -178,7 +196,7 @@ const useCartStore = create((set, get) => ({
 
   // --- KOSONGKAN KERANJANG ---
   // Dipanggil setelah checkout berhasil, bersihkan nampan untuk pelanggan berikutnya
-  clearCart: () => set({ items: [], discount: null }),
+  clearCart: () => { if (confirmDropKasbon()) set({ items: [], discount: null }); },
 
   // --- FORMAT ITEMS UNTUK DIKIRIM KE API ---
   // Backend butuh format: [{ product_id, quantity }]

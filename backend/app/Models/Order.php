@@ -149,6 +149,17 @@ class Order extends Model
     }
 
     /**
+     * Muat cicilan sekaligus (tanpa N+1), hanya untuk order kasbon. Order biasa
+     * tidak menyentuh tabel debt_payments.
+     */
+    public static function preloadDebtPayments(iterable $orders): void
+    {
+        (new \Illuminate\Database\Eloquent\Collection($orders))
+            ->filter(fn (Order $o) => $o->transaction?->payment_method === 'kasbon')
+            ->load('debtPayments');
+    }
+
+    /**
      * Total, sudah dibayar, dan sisa utang. Null kalau bukan kasbon.
      *
      * @param string|null $method Metode bayar transaksi order ini

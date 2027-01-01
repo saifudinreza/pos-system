@@ -2,7 +2,7 @@
 // user supaya tidak terbawa ke akun lain di perangkat yang sama. Hanya isi
 // keranjang, nomor HP, dan catatan: jangan pernah token atau data pembayaran.
 
-export const EMPTY_CART = { items: [], customerPhone: "", notes: "", discount: null };
+export const EMPTY_CART = { items: [], customerPhone: "", notes: "", discount: null, kasbonPending: null };
 
 export const cartKey = (user) => (user?.id ? `kasirai_cart:${user.tenant_id ?? 0}:${user.id}` : null);
 
@@ -15,10 +15,10 @@ export function loadCart(key) {
 }
 
 /** @returns {boolean} false = tidak tersimpan (penyimpanan penuh atau diblokir) */
-export function saveCart(key, { items, customerPhone, notes, discount }) {
+export function saveCart(key, { items, customerPhone, notes, discount, kasbonPending }) {
   try {
     if (!items.length && !customerPhone && !notes) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, JSON.stringify({ items, customerPhone, notes, discount }));
+    else window.localStorage.setItem(key, JSON.stringify({ items, customerPhone, notes, discount, kasbonPending }));
     return true;
   } catch {
     return false; // penuh atau diblokir: keranjang tetap jalan di memori

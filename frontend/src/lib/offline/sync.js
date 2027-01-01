@@ -158,6 +158,7 @@ async function doPull() {
       tax_rate:         data.tax_rate,
       // Server yang belum mengenal diskon: kolom diskon disembunyikan
       discount_supported: data.discount_supported === true,
+      kasbon_supported:   data.kasbon_supported === true,
       max_offline_days: data.max_offline_days,
       last_online_at:   new Date().toISOString(),
     });

@@ -94,6 +94,17 @@ export function cn(...classes) {
 }
 
 // --- STATUS ORDER → LABEL + WARNA ---
+const PAYMENT_METHOD_LABELS = {
+  cash: "Tunai", qris: "QRIS", bank_transfer: "Transfer Bank", credit_card: "Kartu Kredit",
+  gopay: "GoPay", ovo: "OVO", shopeepay: "ShopeePay", echannel: "Mandiri Bill", cstore: "Minimarket",
+  dana: "DANA", akulaku: "Akulaku", kredivo: "Kredivo", kasbon: "Kasbon", other: "Lainnya",
+};
+
+/** Nama metode bayar untuk ditampilkan. Nilai yang belum dikenal = "Lainnya". */
+export function paymentMethodLabel(method) {
+  return PAYMENT_METHOD_LABELS[method] ?? PAYMENT_METHOD_LABELS.other;
+}
+
 // Mengembalikan teks dan kelas warna Tailwind sesuai status order
 // Analogi: seperti lampu sinyal lalu lintas, setiap warna punya arti
 export function getOrderStatusConfig(status, kasbon) {

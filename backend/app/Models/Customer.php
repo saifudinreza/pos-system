@@ -58,6 +58,7 @@ class Customer extends Model
      *  08123456789 → 628123456789
      *  8123456789  → 628123456789
      *  +628...     → 628...
+     *  +62 0812... → 62812... (angka 0 setelah 62 dibuang)
      * Dipakai untuk mencocokkan pelanggan yang sudah ada.
      */
     public static function normalizePhone(?string $phone): ?string
@@ -76,6 +77,10 @@ class Customer extends Model
             $digits = '62' . $digits;
         }
 
+        if (str_starts_with($digits, '620')) {
+            $digits = '62' . substr($digits, 3);
+        }
+
         return $digits === '' ? null : $digits;
     }
 
@@ -88,6 +93,18 @@ class Customer extends Model
         $normalized = self::normalizePhone($phone);
         if (! $normalized) {
             return null;
+        }
+
+        // Pelanggan lama yang tersimpan sebagai 620... (sebelum angka 0 dibuang)
+        if (str_starts_with($normalized, '62')) {
+            $found = self::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('phone', [$normalized, '620' . substr($normalized, 2)])
+                ->get();
+
+            if ($found->isNotEmpty()) {
+                return $found->firstWhere('phone', $normalized) ?? $found->first();
+            }
         }
 
         return self::query()
