@@ -26,6 +26,8 @@ function ImportPanel({ onClose, onImported }) {
   const [busy, setBusy]       = useState(false);
   const [error, setError]     = useState("");
   const ready = preview && preview.errors.length === 0;
+  // "15.000" bisa terbaca 15 oleh Excel berbahasa Inggris, dan itu tidak terlihat dari filenya
+  const cheap = ready ? preview.rows.filter((r) => r.price < 100) : [];
 
   const run = async (action) => {
     setBusy(true);
@@ -89,6 +91,11 @@ function ImportPanel({ onClose, onImported }) {
           ) : (
             <>
               <p>Cek harga dan stok di bawah sebelum mengimpor.</p>
+              {cheap.length > 0 && (
+                <p role="alert" className="font-semibold text-orange-900 bg-orange-100 p-3 rounded-md">
+                  {cheap.length} produk berharga di bawah Rp 100 (baris {cheap.slice(0, 10).map((r) => r.row).join(", ")}{cheap.length > 10 && ", ..."}). Kalau salah, tulis angkanya tanpa titik di Excel, contoh 15000.
+                </p>
+              )}
               <ul className="max-h-60 overflow-y-auto border-2 border-brand-black rounded-md divide-y divide-brand-black/30">
                 {preview.rows.slice(0, PREVIEW_ROWS).map((r) => (
                   <li key={r.row} className="p-2 flex justify-between gap-3">
