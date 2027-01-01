@@ -651,10 +651,22 @@ const ProductCard = ({ product, qty, onAdd }) => {
 // ============================================================
 // CartItem, Satu baris item di keranjang
 //
-// Tombol +/- untuk ubah quantity. Hapus: geser baris ke kiri (HP) atau
-// tekan ikon tempat sampah.
+// Tombol +/- atau ketik angka untuk ubah quantity. Hapus: geser baris ke
+// kiri (HP) atau tekan ikon tempat sampah.
 // ============================================================
-const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
+const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
+  const [draft, setDraft] = useState(null); // null = tidak sedang mengetik
+
+  /** Selesai mengetik: kosong = kembali ke angka lama, 0 = hapus, dibatasi stok. */
+  const commit = () => {
+    setDraft(null);
+    if (!draft) return;
+    const qty = Number(draft);
+    if (qty > item.stock) toast(`Stok ${item.name} hanya ${item.stock}.`, "error");
+    onSetQty(qty);
+  };
+
+  return (
   <SwipeRow onDelete={onDelete}>
     <div className="flex items-center gap-3 py-3">
       <ProductArt src={product?.image_url} art={product?.art} name={item.name} category={product?.category} className="w-[52px] h-[52px]" />
@@ -663,7 +675,14 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
         <div className="flex items-center gap-1 mt-1">
           <button type="button" onClick={onRemove} aria-label={`Kurangi ${item.name}`}
             className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
-          <span className="w-7 text-center font-semibold font-mono">{item.quantity}</span>
+          <input type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done"
+            aria-label={`Jumlah ${item.name}`}
+            value={draft ?? item.quantity}
+            onFocus={(e) => { setDraft(String(item.quantity)); e.target.select(); }}
+            onChange={(e) => { if (/^\d*$/.test(e.target.value)) setDraft(e.target.value); }}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            className="w-12 h-11 text-center font-semibold font-mono bg-white border border-brand-black rounded-lg" />
           <button type="button" onClick={onAdd} disabled={item.quantity >= item.stock} aria-label={`Tambah ${item.name}`}
             className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
           <button type="button" onClick={onDelete} aria-label={`Hapus ${item.name}`}
@@ -673,7 +692,8 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
       <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
     </div>
   </SwipeRow>
-);
+  );
+};
 
 // ── Pecahan Rupiah (lembar & koin) untuk kalkulator laci ──────
 const RUPIAH = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -1198,7 +1218,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1635,6 +1655,7 @@ export default function KasirPage() {
                   onAdd={() => addItem({ id: item.product_id, name: item.name, price: item.price, stock: item.stock })}
                   onRemove={() => removeItem(item.product_id)}
                   onDelete={() => deleteItem(item.product_id)}
+                  onSetQty={(qty) => setQuantity(item.product_id, qty)}
                 />
               ))}
             </AnimatePresence>
