@@ -2,7 +2,7 @@
 // user supaya tidak terbawa ke akun lain di perangkat yang sama. Hanya isi
 // keranjang, nomor HP, dan catatan: jangan pernah token atau data pembayaran.
 
-export const EMPTY_CART = { items: [], customerPhone: "", notes: "", discount: null, kasbonPending: null };
+export const EMPTY_CART = { items: [], customerPhone: "", notes: "", discount: null, kasbonPending: null, undo: null };
 
 export const cartKey = (user) => (user?.id ? `kasirai_cart:${user.tenant_id ?? 0}:${user.id}` : null);
 

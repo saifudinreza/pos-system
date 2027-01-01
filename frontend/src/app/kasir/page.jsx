@@ -665,10 +665,13 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
     <div className="flex items-center gap-3 py-3">
       <ProductArt src={product?.image_url} art={product?.art} name={item.name} category={product?.category} className="w-[52px] h-[52px]" />
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
+        <div className="flex items-start gap-2">
+          <p className="flex-1 min-w-0 font-semibold text-[15px] leading-snug line-clamp-2">{item.name}</p>
+          <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
+        </div>
         <div className="flex items-center gap-1 mt-1">
           <button type="button" onClick={onRemove} aria-label={`Kurangi ${item.name}`}
-            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
+            className="w-11 h-11 shrink-0 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
           <input type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done"
             aria-label={`Jumlah ${item.name}`}
             value={draft ?? item.quantity}
@@ -678,16 +681,18 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
             className="w-12 h-11 text-center font-semibold font-mono bg-white border border-brand-black rounded-lg" />
           <button type="button" onClick={onAdd} disabled={item.quantity >= item.stock} aria-label={`Tambah ${item.name}`}
-            className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
+            className="w-11 h-11 shrink-0 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
           <button type="button" onClick={onDelete} aria-label={`Hapus ${item.name}`}
-            className="w-9 h-9 ml-1 rounded-full text-brand-muted hover:text-danger hover:bg-red-50 flex items-center justify-center"><Trash2 size={16} /></button>
+            className="w-11 h-11 shrink-0 ml-auto rounded-full text-brand-muted hover:text-danger hover:bg-red-50 flex items-center justify-center"><Trash2 size={16} /></button>
         </div>
       </div>
-      <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
     </div>
   </SwipeRow>
   );
 };
+
+// Lama tombol "Urungkan" tersedia setelah baris keranjang dihapus
+const UNDO_MS = 8000;
 
 // ── Pecahan Rupiah (lembar & koin) untuk kalkulator laci ──────
 const RUPIAH = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -1223,7 +1228,20 @@ export default function KasirPage() {
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
   const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getTotals, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone, kasbonPending } = useCartStore();
+  const undo = useCartStore((s) => s.undo);
+  const undoRemove = useCartStore((s) => s.undoRemove);
   const user = useAuthStore((s) => s.user);
+
+  // Tawaran urungkan hilang sendiri
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => useCartStore.setState({ undo: null }), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  const handleUndo = () => {
+    const notice = undoRemove(allProducts);
+    if (notice) toast(notice, "error");
+  };
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
   // Diisi & disegarkan oleh mesin sinkronisasi di kasir/layout.jsx, jadi grid
@@ -1862,7 +1880,7 @@ export default function KasirPage() {
       }
       const active = useCartStore.getState();
       if (active.items.length) await parkCart(user.tenant_id, active);
-      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null });
+      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null, undo: null });
       setParkedOpen(false);
       if (gone) toast(`TIDAK ikut dilanjutkan karena habis atau tidak dijual: ${gone}.`, "error");
       // Perubahan jumlah & harga (tanpa baris produk yang dibuang, sudah disebut di atas)
@@ -1960,7 +1978,9 @@ export default function KasirPage() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 scrollbar-thin">
+      <div className="relative flex-1 min-h-0 flex flex-col">
+      {/* Ruang di bawah supaya baris terakhir tidak tertutup pesan urungkan */}
+      <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 scrollbar-thin ${undo ? "pb-16" : ""}`}>
         {items.length === 0 ? (
           <div className="h-full flex items-center justify-center text-center text-brand-muted py-12">
             Pilih produk untuk mulai pesanan
@@ -1982,6 +2002,21 @@ export default function KasirPage() {
             </AnimatePresence>
           </ul>
         )}
+      </div>
+
+      {/* Melayang di atas daftar: tombol Bayar tidak terdorong di layar pendek.
+          Wadah role="status" selalu ada supaya isinya dibacakan pembaca layar. */}
+      <div role="status" className="absolute inset-x-3 bottom-2 z-10">
+        {undo && (
+          <div className="flex items-center gap-3 rounded-xl bg-brand-sand shadow-lift pl-4 pr-1 text-sm">
+            <span className="flex-1 min-w-0 truncate">{undo.item.name} dihapus</span>
+            <button type="button" onClick={handleUndo}
+              className="min-h-[44px] px-3 rounded-xl font-semibold text-brand-rust hover:underline">
+              Urungkan
+            </button>
+          </div>
+        )}
+      </div>
       </div>
 
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
@@ -2109,10 +2144,12 @@ export default function KasirPage() {
                     )}
                     <div className="flex lg:gap-2">
                       <button type="button" onClick={openShiftHistory} className="min-h-[44px] px-2.5 rounded-full text-sm font-semibold hover:bg-white/10">Riwayat</button>
-                      <button type="button" onClick={openCloseModal} disabled={closeReportLoading}
-                        className="min-h-[44px] px-4 rounded-full border border-white/35 text-sm font-semibold hover:bg-white/10 disabled:opacity-50">
-                        {closeReportLoading ? "Memuat..." : "Tutup shift"}
-                      </button>
+                      {!currentShift.is_stale && (
+                        <button type="button" onClick={openCloseModal} disabled={closeReportLoading}
+                          className="min-h-[44px] px-4 rounded-full border border-white/35 text-sm font-semibold hover:bg-white/10 disabled:opacity-50">
+                          {closeReportLoading ? "Memuat..." : "Tutup shift"}
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
@@ -2200,8 +2237,16 @@ export default function KasirPage() {
         {/* Keranjang kosong di HP: jalan ke daftar pesanan tersimpan */}
         {totalItems === 0 && parkedOrders.length > 0 && (
           <button type="button" onClick={() => setParkedOpen(true)}
-            className="lg:hidden absolute z-20 right-4 bottom-7 h-12 px-5 rounded-full bg-brand-black text-white text-sm font-semibold shadow-lift">
+            className={`lg:hidden absolute z-20 right-4 ${undo ? "bottom-24" : "bottom-7"} h-12 px-5 rounded-full bg-brand-black text-white text-sm font-semibold shadow-lift`}>
             Tersimpan ({parkedOrders.length})
+          </button>
+        )}
+
+        {/* Keranjang baru saja kosong di HP: urungkan tanpa membuka keranjang */}
+        {totalItems === 0 && undo && (
+          <button type="button" onClick={handleUndo}
+            className="lg:hidden absolute z-20 inset-x-4 bottom-7 h-14 rounded-full bg-brand-black text-white px-5 text-sm font-semibold shadow-lift">
+            <span className="block truncate">Urungkan hapus {undo.item.name}</span>
           </button>
         )}
 
