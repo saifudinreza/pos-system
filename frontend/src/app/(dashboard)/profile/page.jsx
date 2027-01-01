@@ -158,6 +158,7 @@ export default function ProfilePage() {
   // Subscription dianggap aktif kalau plan berbayar ATAU backend kirim expires_at
   const hasActiveSub = plan !== "free" || (sub && sub.expires_at);
   const canEditStore = role === "admin" || role === "developer";
+  const canBuy = role === "admin"; // langganan hanya bisa dibeli admin toko
   const canToggleTax = canEditStore && !!user?.tenant_id;
 
   return (
@@ -440,7 +441,7 @@ export default function ProfilePage() {
                 </ul>
               </div>
 
-              {plan === "pro" && (
+              {plan === "pro" && canBuy && (
                 <p className="text-xs text-brand-black/40 pt-2 border-t-2 border-brand-black/10">
                   Butuh lebih? <button onClick={() => router.push("/upgrade?plan=enterprise&cycle=yearly")} className="font-black text-brand-black underline">Upgrade ke Enterprise</button>
                 </p>
@@ -455,7 +456,7 @@ export default function ProfilePage() {
               </div>
 
               <p className="text-sm text-brand-black/60">
-                Kamu sedang menggunakan paket gratis. Upgrade untuk akses fitur lengkap.
+                Kamu sedang menggunakan paket gratis. {canBuy ? "Upgrade untuk akses fitur lengkap." : "Upgrade dilakukan admin toko."}
               </p>
 
               {/* Pro card */}
@@ -471,10 +472,12 @@ export default function ProfilePage() {
                     </li>
                   ))}
                 </ul>
-                <NeoButton variant="primary" size="sm" className="w-full"
-                  onClick={() => router.push("/upgrade?plan=pro&cycle=monthly")}>
-                  <ArrowUpCircle size={13} /> Upgrade ke Pro
-                </NeoButton>
+                {canBuy && (
+                  <NeoButton variant="primary" size="sm" className="w-full"
+                    onClick={() => router.push("/upgrade?plan=pro&cycle=monthly")}>
+                    <ArrowUpCircle size={13} /> Upgrade ke Pro
+                  </NeoButton>
+                )}
               </div>
 
               {/* Enterprise card */}
@@ -487,10 +490,12 @@ export default function ProfilePage() {
                     </li>
                   ))}
                 </ul>
-                <NeoButton variant="secondary" size="sm" className="w-full"
-                  onClick={() => router.push("/upgrade?plan=enterprise&cycle=yearly")}>
-                  <ArrowUpCircle size={13} /> Upgrade ke Enterprise
-                </NeoButton>
+                {canBuy && (
+                  <NeoButton variant="secondary" size="sm" className="w-full"
+                    onClick={() => router.push("/upgrade?plan=enterprise&cycle=yearly")}>
+                    <ArrowUpCircle size={13} /> Upgrade ke Enterprise
+                  </NeoButton>
+                )}
               </div>
             </div>
           )}

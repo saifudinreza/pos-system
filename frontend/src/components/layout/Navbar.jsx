@@ -20,10 +20,9 @@ import { LogOut, MessageCircleQuestion, Sparkles } from "lucide-react";
 export default function Navbar({ onLogout, onOpenAI }) {
   const user = useAuthStore((s) => s.user);
 
-  const isDev  = user?.role === "developer";
   const plan   = user?.effective_plan ?? user?.subscription_plan ?? "free";
-  // Ajakan upgrade hanya untuk pemilik/admin paket Free (kasir tidak bisa membayar langganan)
-  const canUpgrade = !isDev && plan === "free" && user?.role !== "kasir";
+  // Ajakan upgrade hanya untuk admin toko paket Free (peran lain ditolak backend)
+  const canUpgrade = plan === "free" && user?.role === "admin";
 
   return (
     <header className="pt-safe bg-brand-cream lg:bg-white border-b-2 border-brand-black shrink-0 z-10">

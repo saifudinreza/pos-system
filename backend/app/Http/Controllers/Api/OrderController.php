@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Support\BusinessTime;
 use App\Support\Tax;
+use App\Exceptions\FonnteApiException;
 use App\Exceptions\FonnteException;
+use App\Exceptions\FonnteLimitException;
+use App\Exceptions\FonnteNetworkException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\DebtPayment;
@@ -550,6 +553,10 @@ class OrderController extends Controller
         if (! $order) {
             return response()->json(['message' => 'Order tidak ditemukan.'], 404);
         }
+        // Popup Midtrans bisa selesai lebih dulu daripada webhook-nya
+        if ($order->status === 'pending' && $order->customer_phone && $order->transaction?->status === 'pending') {
+            return response()->json(['message' => 'Pembayaran sedang dikonfirmasi. Struk akan terkirim otomatis.'], 422);
+        }
         if ($order->status !== 'paid') {
             return response()->json(['message' => 'Struk hanya bisa dikirim untuk order yang sudah lunas.'], 422);
         }
@@ -562,7 +569,14 @@ class OrderController extends Controller
         } catch (FonnteException $e) {
             Log::warning("Struk WA gagal dikirim: {$e->getMessage()} | order {$order->order_number}");
 
-            return response()->json(['message' => 'Struk gagal dikirim ke WhatsApp. Periksa nomornya lalu coba lagi.'], 422);
+            return response()->json(['message' => match (true) {
+                $e instanceof FonnteLimitException   => $e->getMessage(),
+                $e instanceof FonnteNetworkException => 'WhatsApp sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+                // Kode 200 = layanan menjawab, tapi pesannya ditolak
+                $e instanceof FonnteApiException && $e->getCode() === 200
+                    => 'Struk ditolak WhatsApp. Periksa nomor HP pelanggan. Kalau sudah benar, coba lagi nanti.',
+                default => 'Layanan struk WhatsApp sedang tidak tersedia. Cetak struk dulu, lalu coba lagi nanti.',
+            }], 422);
         }
 
         return response()->json(['message' => 'Struk terkirim ke WhatsApp pelanggan.']);
