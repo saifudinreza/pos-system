@@ -208,6 +208,57 @@ class DiscountTest extends TestCase
         $this->assertMoney(Order::first(), 0, 2200, 22200);
     }
 
+    public function test_katalog_mengumumkan_dukungan_diskon(): void
+    {
+        $this->getJson('/api/sync/catalog')->assertOk()->assertJsonPath('data.discount_supported', true);
+    }
+
+    public function test_total_beda_dengan_yang_ditagih_ditandai(): void
+    {
+        $this->product->update(['price' => 12000]); // harga naik selagi kasir offline
+
+        $this->postJson('/api/sync/orders', ['orders' => [$this->offline(['discount' => 5000, 'total_seen' => 16650])]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.discount', 5000)
+            ->assertJsonPath('data.results.0.total', 21090)
+            ->assertJsonFragment(['type' => 'total_changed', 'total_seen' => 16650, 'total' => 21090]);
+
+        $this->assertContains('total_changed', array_column(Order::first()->sync_flags, 'type'));
+    }
+
+    public function test_total_sama_atau_tanpa_total_seen_tidak_ditandai(): void
+    {
+        $this->postJson('/api/sync/orders', ['orders' => [$this->offline(['total_seen' => 22200]), $this->offline()]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.flags', [])
+            ->assertJsonPath('data.results.1.flags', []);
+    }
+
+    public function test_kasir_pembuat_order_offline_hanya_dari_toko_yang_sama(): void
+    {
+        $kasir = User::factory()->create(['tenant_id' => $this->tenant->id, 'role' => 'kasir']);
+        [, $orangLain] = $this->makeStore('Toko B');
+
+        foreach ([$kasir->id, $orangLain->id, null] as $creator) {
+            $this->postJson('/api/sync/orders', ['orders' => [$this->offline(['created_by' => $creator])]])
+                ->assertOk()->assertJsonPath('data.results.0.status', 'created');
+        }
+
+        $this->assertSame([$kasir->id, $this->admin->id, $this->admin->id], Order::orderBy('id')->pluck('user_id')->all());
+    }
+
+    public function test_produk_terlaris_tidak_mengirim_laba_kotor_per_produk(): void
+    {
+        $this->sell(5000);
+        $today = \App\Support\BusinessTime::today();
+
+        $top = $this->getJson("/api/reports/sales?date_from={$today}&date_to={$today}")
+            ->assertOk()->json('data.top_products.0');
+
+        $this->assertArrayNotHasKey('profit', $top);
+        $this->assertEquals(20000, $top['total_revenue']);
+    }
+
     public function test_offline_diskon_melebihi_subtotal_dibatasi_dan_ditandai(): void
     {
         $this->product->update(['price' => 2000]); // harga turun selagi kasir offline

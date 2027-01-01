@@ -156,6 +156,8 @@ async function doPull() {
       tenant:           data.tenant,
       plan:             data.plan,
       tax_rate:         data.tax_rate,
+      // Server yang belum mengenal diskon: kolom diskon disembunyikan
+      discount_supported: data.discount_supported === true,
       max_offline_days: data.max_offline_days,
       last_online_at:   new Date().toISOString(),
     });
@@ -229,6 +231,8 @@ export async function enqueueOrder(order) {
       // Tarif PPN yang benar-benar dibayar pelanggan (0 atau 0.11)
       tax_rate:          order.tax_rate,
       discount:          order.discount ?? 0,
+      // Total yang ditagih ke pelanggan, untuk dibandingkan dengan hitungan server
+      total_seen:        order.total ?? null,
       items: order.items.map((i) => ({
         product_id: i.product_id,
         quantity:   i.quantity,
@@ -267,7 +271,8 @@ const createdOffline = (e) =>
 async function sendBatch(entries) {
   const res = await api.post(
     "/sync/orders",
-    { orders: entries.map((e) => ({ ...e.payload, created_offline: createdOffline(e) })) },
+    // created_by: kasir pembuat, bisa beda dengan akun yang sedang mengirim
+    { orders: entries.map((e) => ({ ...e.payload, created_by: e.user_id ?? null, created_offline: createdOffline(e) })) },
     { timeout: REQUEST_TIMEOUT }
   );
   return res.data?.data?.results ?? [];
@@ -277,7 +282,11 @@ async function applyResults(results) {
   for (const r of results) {
     const patch = r.status === "rejected"
       ? { status: "rejected", reason: r.reason ?? "Ditolak server." }
-      : { status: "done", order_number: r.order_number ?? null, order_id: r.order_id ?? null, flags: r.flags ?? [] };
+      : {
+          status: "done", order_number: r.order_number ?? null, order_id: r.order_id ?? null, flags: r.flags ?? [],
+          // Angka yang dicatat server (server lama tidak mengirimnya)
+          server: r.total === undefined ? null : { subtotal: r.subtotal, discount: r.discount, tax: r.tax, total: r.total },
+        };
     await db.outbox.update(r.client_uuid, { ...patch, synced_at: new Date().toISOString() });
   }
 }
