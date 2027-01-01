@@ -104,6 +104,12 @@ class Order extends Model
 
     // ===== HELPER =====
 
+    /** Nama pembeli untuk tampilan. Tanpa nomor HP = pelanggan umum. */
+    public function customerLabel(): string
+    {
+        return $this->customer?->name ?: ($this->customer_phone ?: 'Pelanggan umum');
+    }
+
     /**
      * Generate nomor order unik global: ORD-{Ymd}-{urutan 4 digit}.
      * Contoh: ORD-20260818-0007

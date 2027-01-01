@@ -147,7 +147,7 @@ class TenantController extends Controller
             'description' => $tenant->description,
             'is_active'   => $tenant->is_active,
             'users_count' => $tenant->users_count ?? 0,
-            'created_at'  => $tenant->created_at->format('d M Y'),
+            'created_at'  => $tenant->created_at->wib()->format('d M Y'),
             'users'       => $tenant->users?->map(fn($u) => [
                 'id'        => $u->id,
                 'name'      => $u->name,

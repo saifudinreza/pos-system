@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessTime;
 use App\Models\AiInsight;
 use App\Models\Customer;
 use App\Models\Order;
@@ -57,8 +58,8 @@ class InsightService
                 'title'        => $insight['title'],
                 'body'         => $insight['body'],
                 'data'         => $insight['data'] ?? null,
-                'period_start' => now()->startOfWeek()->toDateString(),
-                'period_end'   => now()->endOfWeek()->toDateString(),
+                'period_start' => BusinessTime::now()->startOfWeek()->toDateString(),
+                'period_end'   => BusinessTime::now()->endOfWeek()->toDateString(),
             ]);
         }
 
@@ -75,7 +76,7 @@ class InsightService
      */
     private function computeMetrics(?int $tenantId): array
     {
-        $weekStart = now()->startOfWeek();
+        $weekStart = BusinessTime::now()->startOfWeek()->utc();
 
         // ----- Pendapatan minggu ini vs minggu lalu -----
         $revenueThisWeek = (float) Order::where('tenant_id', $tenantId)
@@ -116,7 +117,7 @@ class InsightService
             ->count();
 
         return [
-            'periode'             => $weekStart->locale('id')->isoFormat('D MMMM') . ' - ' . now()->locale('id')->isoFormat('D MMMM'),
+            'periode'             => $weekStart->wib()->locale('id')->isoFormat('D MMMM') . ' - ' . BusinessTime::now()->locale('id')->isoFormat('D MMMM'),
             'revenue_minggu_ini'  => (int) $revenueThisWeek,
             'revenue_minggu_lalu' => (int) $revenueLastWeek,
             'perubahan_persen'    => $revenueLastWeek > 0

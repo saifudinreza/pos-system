@@ -297,7 +297,7 @@ class CategoryController extends Controller
             ] : null,
             'products_count' => $category->products_count ?? 0,
             // ↑ ?? 0 = fallback ke 0 kalau withCount() tidak dipakai
-            'created_at'     => $category->created_at->format('d M Y'),
+            'created_at'     => $category->created_at->wib()->format('d M Y'),
         ];
     }
 }

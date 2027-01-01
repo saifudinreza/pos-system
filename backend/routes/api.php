@@ -167,16 +167,8 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         Route::get('/customers',       [CustomerController::class, 'index']);
         Route::get('/customers/{id}',  [CustomerController::class, 'show']);
 
-        // ----- AI LOGS & STATS -----
-        Route::get('/ai/logs',  [AiController::class, 'logs']);
-        Route::get('/ai/stats', [AiController::class, 'stats']);
-    });
-
-
-    // ============ DEVELOPER ONLY ============
-    // Manajemen user, tenant & subscription lintas tenant, hanya developer
-    Route::middleware('role:developer')->group(function () {
-        // ----- USER MANAGEMENT -----
+        // ----- USER TOKO -----
+        // Developer: semua user. Admin: hanya kasir di tokonya (UserController::guardAdmin)
         Route::get('/users',                [UserController::class, 'index']);
         Route::post('/users',               [UserController::class, 'store']);
         Route::get('/users/{id}',           [UserController::class, 'show']);
@@ -184,6 +176,15 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         Route::delete('/users/{id}',        [UserController::class, 'destroy']);
         Route::patch('/users/{id}/toggle',  [UserController::class, 'toggleActive']);
         Route::patch('/users/{id}/role',    [UserController::class, 'patchRole']);
+    });
+
+
+    // ============ DEVELOPER ONLY ============
+    // Manajemen user, tenant & subscription lintas tenant, hanya developer
+    Route::middleware('role:developer')->group(function () {
+        // ----- AI LOGS & STATS (token & penyedia AI, bukan info pemilik toko) -----
+        Route::get('/ai/logs',  [AiController::class, 'logs']);
+        Route::get('/ai/stats', [AiController::class, 'stats']);
 
         // ----- TENANT MANAGEMENT -----
         Route::get('/dev/tenants',          [TenantController::class, 'index']);

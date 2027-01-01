@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Tax;
 use App\Jobs\SendWhatsAppReceipt;
 use App\Models\Customer;
 use App\Models\Order;
@@ -37,8 +38,6 @@ use Illuminate\Support\Facades\DB;
  */
 class OfflineOrderSyncService
 {
-    /** PPN, sama dengan OrderController::store(). */
-    public const TAX_RATE = 0.11;
 
     /** Kasir boleh offline maksimal sekian hari; lebih lama → flag late_sync. */
     public const MAX_OFFLINE_DAYS = 3;
@@ -174,7 +173,14 @@ class OfflineOrderSyncService
         [$shiftId, $shiftFlags] = $this->resolveShift($data['shift_id'] ?? null);
         $flags = array_merge($flags, $shiftFlags);
 
-        $tax   = $subtotal * self::TAX_RATE;
+        // Uang sudah diterima memakai tarif di perangkat. Kalau admin mengubah
+        // setelan PPN sesudahnya, order tetap mengikuti yang dibayar pelanggan.
+        $tenantRate = Tax::rateFor($user->tenant);
+        $taxRate    = isset($data['tax_rate']) ? (float) $data['tax_rate'] : $tenantRate;
+        if ($taxRate !== $tenantRate) {
+            $flags[] = ['type' => 'tax_changed', 'tax_rate' => $taxRate];
+        }
+        $tax   = Tax::amount($subtotal, $taxRate);
         $total = $subtotal + $tax;
 
         $customer = Customer::findOrCreateByPhone($data['customer_phone'] ?? null, $user->tenant_id);

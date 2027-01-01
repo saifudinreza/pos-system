@@ -291,7 +291,7 @@ class ShiftController extends Controller
                     'payment_method' => $o->transaction?->payment_method,
                     'item_count'     => $o->items->sum('quantity'),
                     'cashier'        => $o->user?->name ?? '-',
-                    'created_at'     => $o->created_at->format('d M Y H:i'),
+                    'created_at'     => $o->created_at->wib()->format('d M Y H:i'),
                 ]),
             ],
         ], 200);
@@ -351,8 +351,8 @@ class ShiftController extends Controller
             'start_time'      => $shift->start_time ? substr($shift->start_time, 0, 5) : null,
             'end_time'        => $shift->end_time   ? substr($shift->end_time, 0, 5)   : null,
             'status'          => $shift->status,
-            'opened_at'       => $shift->opened_at->copy()->setTimezone(config('app.business_timezone'))->format('d M Y H:i'),
-            'closed_at'       => $shift->closed_at?->copy()->setTimezone(config('app.business_timezone'))->format('d M Y H:i'),
+            'opened_at'       => $shift->opened_at->wib()->format('d M Y H:i'),
+            'closed_at'       => $shift->closed_at?->wib()->format('d M Y H:i'),
             'opening_balance' => (float) $shift->opening_balance,
             'opening_note'    => $shift->opening_note,
             'opening_denominations' => $shift->opening_denominations,
@@ -370,7 +370,7 @@ class ShiftController extends Controller
             ] : null,
             'order_count'     => $orderCount,
             'total_sales'     => $totalSales,
-            'created_at'      => $shift->created_at->format('d M Y H:i'),
+            'created_at'      => $shift->created_at->wib()->format('d M Y H:i'),
         ];
     }
 }

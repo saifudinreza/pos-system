@@ -199,7 +199,7 @@ class ProductController extends Controller
         }
 
         $validated = $request->validate([
-            'category_id'  => ['required', 'exists:categories,id'],
+            'category_id'  => ['required', \Illuminate\Validation\Rule::exists('categories', 'id')->where('tenant_id', $request->user()->tenant_id)],
             // ↑ exists:categories,id = cek apakah category_id ada di tabel categories
             'name'         => ['required', 'string', 'max:255'],
             'sku'          => ['required', 'string', \Illuminate\Validation\Rule::unique('products', 'sku')->where('tenant_id', $request->user()->tenant_id)],
@@ -265,7 +265,7 @@ class ProductController extends Controller
         }
 
         $validated = $request->validate([
-            'category_id'  => ['sometimes', 'exists:categories,id'],
+            'category_id'  => ['sometimes', \Illuminate\Validation\Rule::exists('categories', 'id')->where('tenant_id', $product->tenant_id)],
             // ↑ 'sometimes' = validasi hanya dijalankan kalau field ini dikirim
             // Jadi bisa update sebagian field saja
             'name'         => ['sometimes', 'string', 'max:255'],
@@ -462,7 +462,7 @@ class ProductController extends Controller
                 'after_stock'  => $m->after_stock,
                 'note'         => $m->note,
                 'user'         => $m->user?->name ?? null,
-                'created_at'   => $m->created_at->format('d M Y H:i'),
+                'created_at'   => $m->created_at->wib()->format('d M Y H:i'),
             ]),
             'meta' => [
                 'current_page' => $movements->currentPage(),
@@ -513,7 +513,7 @@ class ProductController extends Controller
                 'id'   => $product->tenant->id,
                 'name' => $product->tenant->name,
             ] : null,
-            'created_at'  => $product->created_at->format('d M Y'),
+            'created_at'  => $product->created_at->wib()->format('d M Y'),
         ];
     }
 }

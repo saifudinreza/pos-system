@@ -122,7 +122,7 @@ class PlanGatingTest extends TestCase
         $tenant = $this->makeTenant('Toko A');
         $admin  = $this->makeUser($tenant, 'admin', 'free');
 
-        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => today(), 'count' => 2]);
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::today(), 'count' => 2]);
 
         Sanctum::actingAs($admin);
 
@@ -170,7 +170,7 @@ class PlanGatingTest extends TestCase
         $admin  = $this->makeUser($tenant, 'admin', 'free');
 
         // Sudah pakai 5 prompt bulan ini (limit free = 5)
-        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => today(), 'count' => 5]);
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::today(), 'count' => 5]);
 
         Sanctum::actingAs($admin);
 
@@ -185,7 +185,7 @@ class PlanGatingTest extends TestCase
         $admin  = $this->makeUser($tenant, 'admin', 'pro');
 
         // Sudah pakai 10 prompt hari ini (limit pro = 10/hari)
-        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => today(), 'count' => 10]);
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::today(), 'count' => 10]);
 
         Sanctum::actingAs($admin);
 
@@ -214,10 +214,11 @@ class PlanGatingTest extends TestCase
 
         // 10 prompt hari ini + 5 prompt 2 hari lalu → monitoring harus pakai
         // kuota HARIAN (used=10, limit=10), bukan total bulanan (15).
-        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => today(), 'count' => 10]);
-        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => today()->subDays(2), 'count' => 5]);
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::today(), 'count' => 10]);
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::now()->subDays(2)->toDateString(), 'count' => 5]);
 
-        Sanctum::actingAs($admin);
+        // Statistik AI (token, penyedia) hanya untuk developer
+        Sanctum::actingAs(User::factory()->create(['tenant_id' => null, 'role' => 'developer', 'email' => User::developerEmail()]));
 
         $response = $this->getJson('/api/ai/stats');
 

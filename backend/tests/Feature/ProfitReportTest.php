@@ -106,7 +106,7 @@ class ProfitReportTest extends TestCase
         // Simulasikan pembayaran sukses dengan nominal = subtotal (tanpa pajak)
         $this->settleOrder($order, 30000);
 
-        $this->getJson('/api/reports/sales?date_from=' . now()->toDateString() . '&date_to=' . now()->toDateString())
+        $this->getJson('/api/reports/sales?date_from=' . \App\Support\BusinessTime::today() . '&date_to=' . \App\Support\BusinessTime::today())
             ->assertStatus(200)
             ->assertJsonPath('data.summary.total_revenue', 30000)
             ->assertJsonPath('data.summary.total_cogs', 21000)
@@ -128,7 +128,7 @@ class ProfitReportTest extends TestCase
         ])->assertStatus(201);
         $this->settleOrder(Order::find($orderRes->json('data.id')), 20000);
 
-        $this->getJson('/api/reports/sales?date_from=' . now()->toDateString() . '&date_to=' . now()->toDateString())
+        $this->getJson('/api/reports/sales?date_from=' . \App\Support\BusinessTime::today() . '&date_to=' . \App\Support\BusinessTime::today())
             ->assertStatus(200)
             ->assertJsonPath('data.summary.total_cogs', 0)
             ->assertJsonPath('data.summary.gross_profit', 20000)
@@ -153,7 +153,7 @@ class ProfitReportTest extends TestCase
 
         // Tenant B melihat 0 COGS & profit, data A tidak bocor
         Sanctum::actingAs($adminB);
-        $this->getJson('/api/reports/sales?date_from=' . now()->toDateString() . '&date_to=' . now()->toDateString())
+        $this->getJson('/api/reports/sales?date_from=' . \App\Support\BusinessTime::today() . '&date_to=' . \App\Support\BusinessTime::today())
             ->assertStatus(200)
             ->assertJsonPath('data.summary.total_cogs', 0)
             ->assertJsonPath('data.summary.gross_profit', 0);
@@ -192,8 +192,8 @@ class ProfitReportTest extends TestCase
 
         $html = view('reports.sales', [
             'transactions' => $transactions,
-            'date_from'    => now()->toDateString(),
-            'date_to'      => now()->toDateString(),
+            'date_from'    => \App\Support\BusinessTime::today(),
+            'date_to'      => \App\Support\BusinessTime::today(),
             'summary'      => [
                 'total_revenue' => round($totalRevenue, 2),
                 'total_cogs'    => round($totalCogs, 2),
@@ -235,7 +235,7 @@ class ProfitReportTest extends TestCase
                 return $t;
             });
 
-        $export = new SalesReportExport($transactions, now()->toDateString(), now()->toDateString(), [
+        $export = new SalesReportExport($transactions, \App\Support\BusinessTime::today(), \App\Support\BusinessTime::today(), [
             'total_revenue' => 30000,
             'total_cogs'    => 21000,
             'gross_profit'  => 9000,

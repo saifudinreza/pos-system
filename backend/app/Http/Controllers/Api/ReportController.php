@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\BusinessTime;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
@@ -71,28 +72,39 @@ class ReportController extends Controller
         $tenantId  = $request->user()->tenant_id;
 
         if ($period === 'monthly') {
-            $year = $request->get('year', now()->year);
+            $year = (int) $request->get('year', BusinessTime::now()->year);
             $dateFrom = "$year-01-01";
             $dateTo   = "$year-12-31";
         } else {
-            $dateFrom  = $request->get('date_from', now()->startOfMonth()->toDateString());
-            $dateTo    = $request->get('date_to', now()->toDateString());
+            $dateFrom  = $request->get('date_from', BusinessTime::now()->startOfMonth()->toDateString());
+            $dateTo    = $request->get('date_to', BusinessTime::today());
         }
+        $range = BusinessTime::range($dateFrom, $dateTo);
+
+        // Pembayaran lunas dari order yang TIDAK di-void. Pendapatan = total
+        // dikurangi PPN, karena PPN titipan negara, bukan milik toko.
+        $net     = '(orders.total - orders.tax)';
+        $settled = fn() => Transaction::join('orders', 'transactions.order_id', '=', 'orders.id')
+            ->where('transactions.status', 'settlement')
+            ->where('orders.status', 'paid')
+            ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
+            ->whereBetween('transactions.paid_at', $range);
 
         // ===== SUMMARY CARD =====
-        $summary = Transaction::where('status', 'settlement')
-            ->whereBetween('paid_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
-            ->selectRaw('
+        $summary = $settled()
+            ->selectRaw("
                 COUNT(*) as total_transactions,
-                SUM(amount) as total_revenue,
-                AVG(amount) as avg_transaction
-            ')
+                SUM({$net}) as total_revenue,
+                SUM(orders.tax) as total_tax,
+                SUM(transactions.amount) as total_received,
+                AVG({$net}) as avg_transaction
+            ")
             ->first();
 
         $orderTotals = Order::where('status', 'paid')
-            ->whereBetween('created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->selectRaw('COUNT(*) as total_orders, COUNT(DISTINCT user_id) as total_customers')
+            ->whereBetween('created_at', $range)
+            // customer_id = pembeli (dari nomor HP). user_id adalah kasir.
+            ->selectRaw('COUNT(*) as total_orders, COUNT(DISTINCT customer_id) as total_customers')
             ->first();
         $totalOrders    = (int) $orderTotals->total_orders;
         $totalCustomers = (int) $orderTotals->total_customers;
@@ -103,7 +115,7 @@ class ReportController extends Controller
         $itemTotals = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->where('orders.status', 'paid')
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
+            ->whereBetween('orders.created_at', $range)
             ->selectRaw('
                 COALESCE(SUM(order_items.quantity), 0) as items,
                 COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs
@@ -116,10 +128,8 @@ class ReportController extends Controller
         $grossProfit  = $totalRevenue - (float) $totalCogs;
         $profitMargin = $totalRevenue > 0 ? (float) round(($grossProfit / $totalRevenue) * 100, 1) : 0.0;
 
-        $paymentBreakdown = Transaction::where('status', 'settlement')
-            ->whereBetween('paid_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
-            ->selectRaw('COALESCE(payment_method, "other") as method, COUNT(*) as total_count, SUM(amount) as total_amount')
+        $paymentBreakdown = $settled()
+            ->selectRaw("COALESCE(transactions.payment_method, 'other') as method, COUNT(*) as total_count, SUM(transactions.amount) as total_amount")
             ->groupBy('method')
             ->get()
             ->map(fn($t) => [
@@ -136,12 +146,10 @@ class ReportController extends Controller
             // $year sudah di-set di awal method (rentang tanggal bulanan)
             // Ambil semua transaksi settlement di tahun itu, lalu kelompokkan
             // per bulan di PHP via Carbon, outputnya identik dengan GROUP BY SQL.
-            $chartData = Transaction::where('status', 'settlement')
-                ->whereYear('paid_at', $year)
-                ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
-                ->selectRaw('paid_at, amount')
+            $chartData = $settled()
+                ->selectRaw("transactions.paid_at, {$net} as amount")
                 ->get()
-                ->groupBy(fn($t) => (int) \Illuminate\Support\Carbon::parse($t->paid_at)->month)
+                ->groupBy(fn($t) => (int) $t->paid_at->wib()->month)
                 ->map(fn($rows, $month) => [
                     'period'             => $month,
                     'label'              => \Illuminate\Support\Carbon::create()->month($month)->translatedFormat('F'),
@@ -151,14 +159,11 @@ class ReportController extends Controller
                 ->sortKeys()
                 ->values();
         } else {
-            $chartData = Transaction::where('status', 'settlement')
-                ->whereBetween('paid_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-                ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
-                ->selectRaw('
-                    DATE(paid_at) as period,
+            $chartData = $settled()
+                ->selectRaw(BusinessTime::dateSql('transactions.paid_at') . " as period,
                     COUNT(*) as total_transactions,
-                    SUM(amount) as total_revenue
-                ')
+                    SUM({$net}) as total_revenue
+                ")
                 ->groupBy('period')
                 ->orderBy('period')
                 ->get()
@@ -175,7 +180,7 @@ class ReportController extends Controller
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->where('orders.status', 'paid')
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
+            ->whereBetween('orders.created_at', $range)
             ->selectRaw('
                 products.id,
                 products.name,
@@ -199,18 +204,20 @@ class ReportController extends Controller
             ]);
 
         // ===== RECENT TRANSACTIONS =====
-        $recentTransactions = Transaction::with('order.user')
+        $recentTransactions = Transaction::with(['order.user', 'order.customer'])
             ->where('status', 'settlement')
-            ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
+            ->whereHas('order', fn($o) => $o->where('status', 'paid')
+                ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId)))
             ->latest('paid_at')
             ->limit(10)
             ->get()
             ->map(fn($t) => [
                 'order_number'   => $t->order?->order_number ?? '-',
-                'customer'       => $t->order?->user?->name ?? '-',
+                'customer'       => $t->order?->customerLabel() ?? '-',
+                'cashier'        => $t->order?->user?->name ?? '-',
                 'amount'         => $t->amount,
                 'payment_method' => $t->payment_method,
-                'paid_at'        => $t->paid_at->format('d M Y H:i'),
+                'paid_at'        => $t->paid_at->wib()->format('d M Y H:i'),
             ]);
 
         return response()->json([
@@ -222,6 +229,8 @@ class ReportController extends Controller
                 'summary'             => [
                     'total_transactions' => $summary->total_transactions ?? 0,
                     'total_revenue'      => $totalRevenue,
+                    'total_tax'          => (float) ($summary->total_tax ?? 0),
+                    'total_received'     => (float) ($summary->total_received ?? 0),
                     'avg_transaction'    => round($summary->avg_transaction ?? 0, 2),
                     'total_orders'       => $totalOrders,
                     'total_items'        => (int) $totalItems,
@@ -284,8 +293,10 @@ class ReportController extends Controller
             // ↑ Berapa produk yang stoknya sudah di bawah alert
             'out_of_stock_count' => $products->filter(fn($p) => $p->stock === 0)->count(),
             // ↑ Berapa produk yang stoknya 0
-            'total_stock_value'  => $products->sum(fn($p) => $p->stock * $p->price),
-            // ↑ Total nilai stok = jumlah stok × harga per produk
+            'total_stock_value'  => $products->sum(fn($p) => max(0, $p->stock) * (float) $p->cost),
+            // ↑ Nilai stok = stok × harga modal. Produk tanpa modal dihitung 0,
+            //   jumlahnya dikirim supaya pemilik tahu angkanya belum lengkap.
+            'without_cost_count' => $products->filter(fn($p) => $p->cost === null)->count(),
         ];
 
         return response()->json([
@@ -301,8 +312,8 @@ class ReportController extends Controller
                     'stock_alert'  => $p->stock_alert,
                     'is_low_stock' => $p->isLowStock(),
                     'total_sold'   => $p->total_sold ?? 0,
-                    'stock_value'  => $p->stock * $p->price,
-                    // ↑ Nilai stok produk ini: qty × harga
+                    'stock_value'  => $p->cost === null ? null : max(0, $p->stock) * (float) $p->cost,
+                    // ↑ stok × modal, null kalau modalnya belum diisi
                 ]),
             ],
         ], 200);
@@ -324,8 +335,8 @@ class ReportController extends Controller
      */
     public function downloadSales(Request $request)
     {
-        $dateFrom = $request->get('date_from', now()->startOfMonth()->toDateString());
-        $dateTo   = $request->get('date_to', now()->toDateString());
+        $dateFrom = $request->get('date_from', BusinessTime::now()->startOfMonth()->toDateString());
+        $dateTo   = $request->get('date_to', BusinessTime::today());
         $format   = $request->get('format', 'pdf');
 
         // Export PDF/Excel hanya untuk Pro & Enterprise
@@ -341,28 +352,32 @@ class ReportController extends Controller
         // Ambil data untuk laporan, wajib filter tenant (Transaction tidak punya tenant_id)
         // order.items ikut di-load supaya COGS per transaksi bisa dihitung dari snapshot
         // `order_items.cost` (produk lama tanpa cost dihitung 0).
-        $transactions = Transaction::with(['order.user', 'order.items'])
+        $transactions = Transaction::with(['order.user', 'order.customer', 'order.items'])
             ->where('status', 'settlement')
-            ->whereBetween('paid_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
+            ->whereBetween('paid_at', BusinessTime::range($dateFrom, $dateTo))
+            ->whereHas('order', fn($o) => $o->where('status', 'paid')
+                ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId)))
             ->latest('paid_at')
             ->get();
 
         $transactions = $transactions->map(function ($t) {
             $cogs       = (float) $t->order?->items?->sum(fn($i) => (float) $i->quantity * (float) $i->cost) ?? 0.0;
+            $net        = (float) $t->order->total - (float) $t->order->tax; // tanpa PPN
+            $t->net     = $net;
             $t->cogs    = $cogs;
-            $t->profit  = (float) $t->amount - $cogs;
-            $t->margin  = (float) $t->amount > 0 ? round(($t->profit / (float) $t->amount) * 100, 1) : 0.0;
+            $t->profit  = $net - $cogs;
+            $t->margin  = $net > 0 ? round(($t->profit / $net) * 100, 1) : 0.0;
             return $t;
         });
 
-        $totalRevenue = $transactions->sum('amount');
+        $totalRevenue = $transactions->sum('net');
         $totalCogs    = $transactions->sum('cogs');
         $grossProfit  = $totalRevenue - $totalCogs;
         $profitMargin = $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 1) : 0.0;
 
         $summary = [
             'total_revenue' => round($totalRevenue, 2),
+            'total_tax'     => round($transactions->sum(fn($t) => (float) $t->order->tax), 2),
             'total_cogs'    => round($totalCogs, 2),
             'gross_profit'  => round($grossProfit, 2),
             'profit_margin' => $profitMargin,
@@ -382,7 +397,7 @@ class ReportController extends Controller
             'date_from'     => $dateFrom,
             'date_to'       => $dateTo,
             'summary'       => $summary,
-            'generated_at'  => now()->format('d M Y H:i'),
+            'generated_at'  => now()->wib()->format('d M Y H:i'),
         ])
             ->setPaper('a4', 'portrait');
 
@@ -420,16 +435,16 @@ class ReportController extends Controller
         if ($format === 'excel') {
             return Excel::download(
                 new \App\Exports\StockReportExport($products),
-                'laporan-stok-' . now()->format('Y-m-d') . '.xlsx'
+                'laporan-stok-' . BusinessTime::today() . '.xlsx'
             );
         }
 
         $pdf = Pdf::loadView('reports.stock', [
             'products'     => $products,
-            'generated_at' => now()->format('d M Y H:i'),
+            'generated_at' => now()->wib()->format('d M Y H:i'),
         ])
             ->setPaper('a4', 'portrait');
 
-        return $pdf->download('laporan-stok-' . now()->format('Y-m-d') . '.pdf');
+        return $pdf->download('laporan-stok-' . BusinessTime::today() . '.pdf');
     }
 }

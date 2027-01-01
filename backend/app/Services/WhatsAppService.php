@@ -103,7 +103,7 @@ class WhatsAppService
         $lines[] = "Struk Pembelian";
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
         $lines[] = "No. Order  : *{$order->order_number}*";
-        $lines[] = "Tanggal    : {$order->created_at->format('d M Y, H:i')}";
+        $lines[] = "Tanggal    : {$order->created_at->wib()->format('d M Y, H:i')}";
         $lines[] = "Kasir      : {$cashier}";
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
 
@@ -124,7 +124,9 @@ class WhatsAppService
         $total    = number_format($order->total,    0, ',', '.');
 
         $lines[] = "Subtotal    : Rp {$subtotal}";
-        $lines[] = "PPN 11%     : Rp {$tax}";
+        if ((float) $order->tax > 0) {
+            $lines[] = "PPN 11%     : Rp {$tax}";
+        }
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
         $lines[] = "*TOTAL*      : *Rp {$total}*";
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";

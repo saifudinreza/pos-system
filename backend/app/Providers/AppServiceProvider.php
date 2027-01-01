@@ -29,6 +29,11 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // $tanggal->wib(): salinan di jam toko, dipakai saat menampilkan waktu
+        \Illuminate\Support\Carbon::macro('wib', function () {
+            return $this->copy()->setTimezone(config('app.business_timezone'));
+        });
+
         $this->configureRateLimiting();
     }
 

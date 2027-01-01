@@ -27,6 +27,7 @@
                 <th>Customer</th>
                 <th>Metode Bayar</th>
                 <th>Total</th>
+                <th>PPN</th>
                 <th>COGS</th>
                 <th>Laba</th>
                 <th>Margin</th>
@@ -38,20 +39,22 @@
             <tr>
                 <td>{{ $i + 1 }}</td>
                 <td>{{ $t->order->order_number }}</td>
-                <td>{{ $t->order->user->name }}</td>
+                <td>{{ $t->order->customerLabel() }}</td>
                 <td>{{ $t->payment_method ?? '-' }}</td>
                 <td>Rp {{ number_format($t->amount, 0, ',', '.') }}</td>
+                <td>Rp {{ number_format($t->order->tax, 0, ',', '.') }}</td>
                 <td>Rp {{ number_format($t->cogs, 0, ',', '.') }}</td>
                 <td>Rp {{ number_format($t->profit, 0, ',', '.') }}</td>
                 <td>{{ $t->margin }}%</td>
-                <td>{{ $t->paid_at->format('d M Y H:i') }}</td>
+                <td>{{ $t->paid_at->wib()->format('d M Y H:i') }}</td>
             </tr>
             @endforeach
         </tbody>
     </table>
 
     <p class="total">
-        Total Revenue: Rp {{ number_format($summary['total_revenue'], 0, ',', '.') }} &nbsp;|&nbsp;
+        Pendapatan (tanpa PPN): Rp {{ number_format($summary['total_revenue'], 0, ',', '.') }} &nbsp;|&nbsp;
+        PPN dipungut: Rp {{ number_format($summary['total_tax'] ?? 0, 0, ',', '.') }} &nbsp;|&nbsp;
         Total COGS: Rp {{ number_format($summary['total_cogs'], 0, ',', '.') }} &nbsp;|&nbsp;
         Laba Kotor: Rp {{ number_format($summary['gross_profit'], 0, ',', '.') }} &nbsp;|&nbsp;
         Margin: {{ $summary['profit_margin'] }}%

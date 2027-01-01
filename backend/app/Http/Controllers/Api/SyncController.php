@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Tax;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -131,7 +132,7 @@ class SyncController extends Controller
                     'qris_image_url' => $tenant?->qris_image ? url('/api/media/' . $tenant->qris_image) : null,
                 ],
                 'plan'           => $plan,
-                'tax_rate'       => OfflineOrderSyncService::TAX_RATE,
+                'tax_rate'       => Tax::rateFor($tenant),
                 'max_offline_days' => OfflineOrderSyncService::MAX_OFFLINE_DAYS,
                 'server_time'    => now()->toIso8601String(),
             ],
@@ -160,6 +161,8 @@ class SyncController extends Controller
             'orders.*.notes'              => ['nullable', 'string', 'max:500'],
             'orders.*.created_offline'    => ['nullable', 'boolean'],
             // ↑ true = order dibuat saat perangkat offline (badge "Offline" di Pesanan)
+            'orders.*.tax_rate'           => ['nullable', 'numeric', \Illuminate\Validation\Rule::in([0, Tax::RATE])],
+            // ↑ Tarif PPN yang dipakai kasir saat transaksi (uang yang benar-benar diterima)
             'orders.*.items'              => ['required', 'array', 'min:1', 'max:200'],
             'orders.*.items.*.product_id' => ['required', 'integer'],
             'orders.*.items.*.quantity'   => ['required', 'integer', 'min:1', 'max:10000'],

@@ -408,8 +408,8 @@ class SubscriptionController extends Controller
             'billing_cycle' => $subscription->billing_cycle,
             'amount'       => $subscription->amount,
             'status'       => $subscription->status,
-            'paid_at'      => $subscription->paid_at?->format('d M Y'),
-            'expires_at'   => $subscription->expires_at?->format('d M Y'),
+            'paid_at'      => $subscription->paid_at?->wib()->format('d M Y'),
+            'expires_at'   => $subscription->expires_at?->wib()->format('d M Y'),
         ];
     }
 }

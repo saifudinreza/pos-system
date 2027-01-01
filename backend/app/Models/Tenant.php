@@ -28,6 +28,7 @@ class Tenant extends Model
         'midtrans_client_key',
         'midtrans_is_production',
         'qris_image',
+        'tax_enabled',
     ];
 
     /**
@@ -39,6 +40,7 @@ class Tenant extends Model
             'is_active'               => 'boolean',
             'midtrans_server_key'     => 'encrypted', // server key Midtrans dienkripsi di DB
             'midtrans_is_production'  => 'boolean',
+            'tax_enabled'             => 'boolean',
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\BusinessTime;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendWhatsAppReceipt;
 use App\Models\Order;
@@ -96,7 +97,7 @@ class TransactionController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
 
-        $query = Transaction::with('order.user')
+        $query = Transaction::with(['order.user', 'order.customer'])
             ->when($tenantId, function ($q) use ($tenantId) {
                 $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId));
             })
@@ -109,10 +110,10 @@ class TransactionController extends Controller
 
         // ----- FILTER TANGGAL -----
         if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
+            $query->where('created_at', '>=', BusinessTime::range($request->date_from, $request->date_from)[0]);
         }
         if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
+            $query->where('created_at', '<=', BusinessTime::range($request->date_to, $request->date_to)[1]);
         }
 
         $perPage      = min($request->get('per_page', 10), 100);
@@ -144,7 +145,7 @@ class TransactionController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $transaction = Transaction::with('order.user', 'order.items.product')->find($id);
+        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product'])->find($id);
 
         if (! $transaction) {
             return response()->json([
@@ -288,12 +289,14 @@ class TransactionController extends Controller
         ])->toArray();
 
         // Tambahkan tax sebagai item tersendiri
-        $itemDetails[] = [
-            'id'       => 'TAX',
-            'price'    => (int) $order->tax,
-            'quantity' => 1,
-            'name'     => 'PPN 11%',
-        ];
+        if ((float) $order->tax > 0) {
+            $itemDetails[] = [
+                'id'       => 'TAX',
+                'price'    => (int) $order->tax,
+                'quantity' => 1,
+                'name'     => 'PPN 11%',
+            ];
+        }
 
         // Parameter yang dikirim ke Midtrans
         $params = [
@@ -326,7 +329,7 @@ class TransactionController extends Controller
             'snap_token'        => $snapToken,
         ]);
 
-        $transaction->load('order.user');
+        $transaction->load(['order.user', 'order.customer']);
 
         return response()->json([
             'message'    => 'Transaksi berhasil dibuat. Lanjutkan pembayaran.',
@@ -388,7 +391,7 @@ class TransactionController extends Controller
             }
         });
 
-        $transaction->load('order.user');
+        $transaction->load(['order.user', 'order.customer']);
 
         return response()->json([
             'message' => 'Transaksi berhasil dibatalkan.',
@@ -461,7 +464,7 @@ class TransactionController extends Controller
         });
 
         $order->load('user');
-        $finalTransaction = Transaction::where('order_id', $order->id)->with('order.user')->first();
+        $finalTransaction = Transaction::where('order_id', $order->id)->with(['order.user', 'order.customer'])->first();
 
         $kembalian = isset($validated['amount_tendered'])
             ? max(0, (float) $validated['amount_tendered'] - (float) $order->total)
@@ -656,7 +659,7 @@ class TransactionController extends Controller
             'status'                  => $transaction->status,
             'amount'                  => $transaction->amount,
             'snap_token'              => $transaction->snap_token,
-            'paid_at'                 => $transaction->paid_at?->format('d M Y H:i'),
+            'paid_at'                 => $transaction->paid_at?->wib()->format('d M Y H:i'),
             'order'                   => $order ? [
                 'id'           => $order->id,
                 'order_number' => $order->order_number,
@@ -665,6 +668,7 @@ class TransactionController extends Controller
                 'tax'          => $order->tax,
                 'total'        => $order->total,
                 'notes'        => $order->notes,
+                'customer_name' => $order->customerLabel(),
                 'user'         => $order->relationLoaded('user') ? [
                     'id'   => $order->user->id,
                     'name' => $order->user->name,
@@ -678,7 +682,7 @@ class TransactionController extends Controller
                     ])
                     : null,
             ] : null,
-            'created_at' => $transaction->created_at->format('d M Y H:i'),
+            'created_at' => $transaction->created_at->wib()->format('d M Y H:i'),
         ];
     }
 }
