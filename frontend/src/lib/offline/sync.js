@@ -17,6 +17,8 @@
 import api from "@/lib/axios";
 import authService from "@/services/authService";
 import useOfflineStore from "@/stores/offlineStore";
+import useAuthStore from "@/stores/authStore";
+import { setStoredUser } from "@/lib/session";
 import { db, getMeta, setMeta, clearCatalog } from "@/lib/offline/db";
 
 const BATCH_SIZE        = 50;              // sama dengan batas backend
@@ -140,6 +142,14 @@ async function doPull() {
     });
   });
 
+  // Admin mengubah setelan PPN saat kasir terbuka → ikut tarif baru tanpa reload
+  const current = useAuthStore.getState().user;
+  if (current && data.tax_rate !== undefined && current.tax_rate !== data.tax_rate) {
+    const updated = { ...current, tax_rate: data.tax_rate, tax_enabled: data.tax_rate > 0 };
+    useAuthStore.getState().setUser(updated);
+    setStoredUser(updated); // tetap berlaku saat aplikasi dibuka lagi tanpa internet
+  }
+
   setStatus({ online: true, lastSyncAt: new Date().toISOString(), catalogReady: true });
   return true;
 }
@@ -162,7 +172,7 @@ function uuid() {
  * @param {{ items: {product_id:number, quantity:number, price:number}[],
  *           payment_method: "cash"|"qris", amount_tendered?: number,
  *           customer_phone?: string, notes?: string, shift_id?: number,
- *           total?: number }} order
+ *           total?: number, tax_rate?: number }} order
  * @returns {Promise<object>} entri outbox (punya client_uuid & local_number)
  */
 export async function enqueueOrder(order) {
@@ -188,6 +198,8 @@ export async function enqueueOrder(order) {
       customer_phone:    order.customer_phone || null,
       notes:             order.notes || null,
       shift_id:          order.shift_id ?? null,
+      // Tarif PPN yang benar-benar dibayar pelanggan (0 atau 0.11)
+      tax_rate:          order.tax_rate,
       items: order.items.map((i) => ({
         product_id: i.product_id,
         quantity:   i.quantity,

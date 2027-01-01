@@ -65,13 +65,17 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
         )}
 
         {/* Customer info */}
-        {order.user && (
-          <div className="p-3 bg-brand-cream border-2 border-brand-black/10">
+        <div className="p-3 bg-brand-cream border-2 border-brand-black/10 grid grid-cols-2 gap-3">
+          <div>
             <p className="text-xs font-black uppercase tracking-wider text-brand-black/40 mb-1">Pelanggan</p>
-            <p className="font-bold text-sm">{order.user.name}</p>
-            <p className="text-xs text-brand-black/50 font-mono">{order.user.email}</p>
+            <p className="font-bold text-sm">{order.customer_name ?? "-"}</p>
+            {order.customer_phone && <p className="text-xs text-brand-black/50 font-mono">{order.customer_phone}</p>}
           </div>
-        )}
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-brand-black/40 mb-1">Kasir</p>
+            <p className="font-bold text-sm">{order.user?.name ?? "-"}</p>
+          </div>
+        </div>
 
         {/* Items */}
         <div>
@@ -108,9 +112,9 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
               <span className="font-mono">{formatCurrency(order.subtotal)}</span>
             </div>
           )}
-          {order.tax && (
+          {Number(order.tax) > 0 && (
             <div className="flex justify-between text-xs text-brand-black/50">
-              <span>Pajak</span>
+              <span>PPN 11%</span>
               <span className="font-mono">{formatCurrency(order.tax)}</span>
             </div>
           )}
@@ -210,7 +214,8 @@ export default function OrdersPage() {
         </div>
       ),
     },
-    { key: "user",    label: "Pelanggan", render: (v) => <span className="text-sm">{v?.name ?? "-"}</span> },
+    { key: "customer_name", label: "Pelanggan", render: (v) => <span className="text-sm">{v ?? "-"}</span> },
+    { key: "user",          label: "Kasir",     render: (v) => <span className="text-sm">{v?.name ?? "-"}</span> },
     {
       key: "status", label: "Status",
       render: (v) => <NeoBadge color={v === "paid" ? "green" : v === "cancelled" ? "red" : v === "void" ? "red" : "yellow"}>{getOrderStatusConfig(v).label}</NeoBadge>,

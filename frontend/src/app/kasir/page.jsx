@@ -224,7 +224,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
     });
     t += `${SEP}\n`;
     t += `Subtotal    : ${formatCurrency(data.subtotal)}\n`;
-    t += `PPN 11%     : ${formatCurrency(data.tax)}\n`;
+    if (data.tax > 0) t += `PPN 11%     : ${formatCurrency(data.tax)}\n`;
     t += `${SEP}\n`;
     t += `*TOTAL*      : *${formatCurrency(data.total)}*\n`;
     t += `${SEP}\n`;
@@ -260,7 +260,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
       ${data.items.map((i) => `<div class="b">${i.name}</div><div class="row"><span style="padding-left:8px">${i.quantity} x ${fmt(i.price)}</span><span>${fmt(i.price * i.quantity)}</span></div>`).join("")}
       <div class="sep"></div>
       <div class="row"><span>Subtotal</span><span>${fmt(data.subtotal)}</span></div>
-      <div class="row"><span>PPN 11%</span><span>${fmt(data.tax)}</span></div>
+      ${data.tax > 0 ? `<div class="row"><span>PPN 11%</span><span>${fmt(data.tax)}</span></div>` : ""}
       <div class="sep"></div>
       <div class="row b"><span>TOTAL</span><span>${fmt(data.total)}</span></div>
       <div class="sep"></div>
@@ -343,7 +343,9 @@ function ReceiptModal({ isOpen, data, onClose }) {
           ))}
           <div className="border-t border-dashed border-brand-black/30 my-2" />
           <div className="flex justify-between text-xs"><span>Subtotal</span><span>{formatCurrency(data.subtotal)}</span></div>
-          <div className="flex justify-between text-xs text-brand-black/60"><span>PPN 11%</span><span>{formatCurrency(data.tax)}</span></div>
+          {data.tax > 0 && (
+            <div className="flex justify-between text-xs text-brand-black/60"><span>PPN 11%</span><span>{formatCurrency(data.tax)}</span></div>
+          )}
           <div className="border-t-2 border-brand-black mt-2 pt-2">
             <div className="flex justify-between font-black text-base"><span>TOTAL</span><span>{formatCurrency(data.total)}</span></div>
           </div>
@@ -968,7 +970,9 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
               <div className="px-4 py-2 bg-brand-black text-white"><p className="font-bold text-xs uppercase">Ringkasan Penjualan</p></div>
               <div className="p-4 space-y-2 text-sm">
                 <div className="flex justify-between"><span>Penjualan Kotor (sebelum PPN)</span><span className="font-mono font-bold">{formatCurrency(sales.gross_sales)}</span></div>
-                <div className="flex justify-between"><span>PPN 11%</span><span className="font-mono font-bold">{formatCurrency(sales.tax)}</span></div>
+                {Number(sales.tax) > 0 && (
+                  <div className="flex justify-between"><span>PPN 11%</span><span className="font-mono font-bold">{formatCurrency(sales.tax)}</span></div>
+                )}
                 <div className="flex justify-between border-t-2 border-brand-black pt-2 font-black"><span>Penjualan Bersih (diterima)</span><span className="font-mono">{formatCurrency(sales.net_sales)}</span></div>
                 {sales.void_count > 0 && (
                   <div className="flex justify-between text-brand-black/50 text-xs pt-1">
@@ -1196,7 +1200,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, getSubtotal, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1266,9 +1270,10 @@ export default function KasirPage() {
     kasir:          user?.name ?? "Kasir",
     date:           new Date().toLocaleString("id-ID"),
     items:          [...items],
-    subtotal:       getSubtotal(),
-    tax:            getTax(),
-    total:          getTotal(),
+    // Order digital: angka dari server, karena itu yang ditagih Midtrans
+    subtotal:       Number(orderRes.data?.subtotal ?? getSubtotal()),
+    tax:            Number(orderRes.data?.tax ?? getTax()),
+    total:          Number(orderRes.data?.total ?? getTotal()),
     cash:           cashAmount,
     change:         Math.max(0, cashAmount - getTotal()),
     payment_method: paymentMethod,
@@ -1317,6 +1322,7 @@ export default function KasirPage() {
         notes,
         shift_id:        currentShift.id,
         total:           getTotal(),
+        tax_rate:        getTaxRate(),
       });
     } catch (err) {
       setPaying(false);
@@ -1652,7 +1658,9 @@ export default function KasirPage() {
 
         <dl className="rounded-2xl bg-brand-cream/70 px-4 py-3 text-[15px]">
           <div className="flex justify-between text-brand-muted"><dt>Subtotal</dt><dd className="font-mono">{formatCurrency(getSubtotal())}</dd></div>
-          <div className="flex justify-between text-brand-muted"><dt>PPN 11%</dt><dd className="font-mono">{formatCurrency(getTax())}</dd></div>
+          {getTax() > 0 && (
+            <div className="flex justify-between text-brand-muted"><dt>PPN 11%</dt><dd className="font-mono">{formatCurrency(getTax())}</dd></div>
+          )}
           <div className="flex justify-between items-baseline font-bold mt-1">
             <dt className="text-lg">Total</dt>
             <dd className="font-mono text-2xl tracking-tight text-brand-rust">{formatCurrency(getTotal())}</dd>

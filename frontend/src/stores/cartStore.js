@@ -15,13 +15,15 @@
 //
 // Rumus harga:
 //   subtotal = Σ (item.price × item.quantity)
-//   tax      = subtotal × 11% (PPN)
+//   tax      = Math.round(subtotal × tarif PPN toko), tarif 0 kalau toko bukan PKP
 //   total    = subtotal + tax
 // ============================================================
 
 import { create } from "zustand";
+import useAuthStore from "@/stores/authStore";
 
-const TAX_RATE = 0.11;
+// Tarif PPN toko dari /me. 0 itu sah (toko bukan PKP), jadi pakai ??, bukan ||.
+const DEFAULT_TAX_RATE = 0.11;
 
 const useCartStore = create((set, get) => ({
   // ============================================================
@@ -42,9 +44,11 @@ const useCartStore = create((set, get) => ({
     return get().items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   },
 
-  // Pajak PPN 11%
+  getTaxRate: () => useAuthStore.getState().user?.tax_rate ?? DEFAULT_TAX_RATE,
+
+  // Pajak PPN, dibulatkan ke rupiah penuh (sama dengan backend)
   getTax: () => {
-    return get().getSubtotal() * TAX_RATE;
+    return Math.round(get().getSubtotal() * get().getTaxRate());
   },
 
   // Total akhir yang harus dibayar

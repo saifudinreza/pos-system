@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use App\Support\BusinessTime;
 use App\Models\AiInsight;
 use App\Models\Customer;
@@ -82,12 +83,12 @@ class InsightService
         $revenueThisWeek = (float) Order::where('tenant_id', $tenantId)
             ->where('status', 'paid')
             ->whereBetween('created_at', [$weekStart, now()])
-            ->sum('total');
+            ->sum(DB::raw('total - tax')); // tanpa PPN, sama dengan laporan
 
         $revenueLastWeek = (float) Order::where('tenant_id', $tenantId)
             ->where('status', 'paid')
             ->whereBetween('created_at', [$weekStart->copy()->subWeek(), $weekStart])
-            ->sum('total');
+            ->sum(DB::raw('total - tax'));
 
         $ordersThisWeek = Order::where('tenant_id', $tenantId)
             ->where('status', 'paid')

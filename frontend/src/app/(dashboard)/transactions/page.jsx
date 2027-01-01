@@ -139,6 +139,8 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               { label: "Metode Pembayaran",    val: tx.payment_method ? tx.payment_method.toUpperCase() : "Belum dipilih" },
               { label: "Dibuat",               val: formatDateTime(tx.created_at) },
               { label: "Dibayar",              val: tx.paid_at ?? "-" },
+              { label: "Pelanggan",            val: tx.order?.customer_name ?? "-" },
+              { label: "Kasir",                val: tx.order?.user?.name ?? "-" },
             ].map(({ label, val }) => (
               <div key={label} className="p-3 bg-white border border-brand-black/10 rounded-md">
                 <p className="text-[10px] font-black uppercase tracking-wider text-brand-black/40 mb-0.5">{label}</p>
@@ -192,9 +194,9 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
                       <span className="font-mono">{formatCurrency(tx.order.subtotal)}</span>
                     </div>
                   )}
-                  {tx.order.tax && (
+                  {Number(tx.order.tax) > 0 && (
                     <div className="flex justify-between text-xs text-brand-black/50">
-                      <span>Pajak (11%)</span>
+                      <span>PPN 11%</span>
                       <span className="font-mono">{formatCurrency(tx.order.tax)}</span>
                     </div>
                   )}
@@ -261,6 +263,8 @@ export default function TransactionsPage() {
         </button>
       ),
     },
+    { key: "customer", label: "Pelanggan", render: (_, row) => <span className="text-sm">{row.order?.customer_name ?? "-"}</span> },
+    { key: "cashier",  label: "Kasir",     render: (_, row) => <span className="text-sm">{row.order?.user?.name ?? "-"}</span> },
     {
       key: "payment_method", label: "Metode",
       render: (v) => v

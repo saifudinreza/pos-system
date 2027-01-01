@@ -33,7 +33,7 @@ import useAuthStore         from "@/stores/authStore";
 import reportService        from "@/services/reportService";
 import orderService         from "@/services/orderService";
 import insightService       from "@/services/insightService";
-import { formatCurrency, formatDateTime, getOrderStatusConfig } from "@/lib/utils";
+import { formatCurrency, formatDateTime, getOrderStatusConfig, toLocalDate } from "@/lib/utils";
 
 export default function DashboardPage() {
   // ── State ──
@@ -88,7 +88,7 @@ export default function DashboardPage() {
           setWeekly(chartData.slice(-7));
 
           // Hitung order hari ini dari chart data
-          const todayStr = new Date().toISOString().split("T")[0];
+          const todayStr = toLocalDate();
           const todayEntry = chartData.find((c) => c.period === todayStr);
           setTodayOrders(todayEntry?.total_transactions ?? 0);
 
@@ -344,7 +344,7 @@ export default function DashboardPage() {
         {/* Card 1: Revenue Bulan Ini, kuning */}
         <div className="slide-up stagger-1 h-full">
           <StatCard
-            label="Pendapatan Bulan Ini"
+            label="Pendapatan Bulan Ini (tanpa PPN)"
             value={loading ? "..." : formatCurrency(summary?.total_revenue ?? 0)}
             icon={<Banknote size={22} strokeWidth={2.5} />}
             color="yellow"
@@ -381,7 +381,7 @@ export default function DashboardPage() {
             value={loading ? "..." : (summary?.total_customers ?? 0)}
             icon={<Users size={22} strokeWidth={2.5} />}
             color="green"
-            sub="pembeli bulan ini"
+            sub="pembeli bulan ini yang mencantumkan nomor HP"
           />
         </div>
       </div>
@@ -393,7 +393,7 @@ export default function DashboardPage() {
         <NeoCard noPad className="slide-up stagger-1">
           <div className="px-5 py-4 border-b-2 border-brand-black">
             <h3 className="font-black text-sm font-grotesk">Penjualan 7 Hari</h3>
-            <p className="text-xs text-brand-black/40">Tren pendapatan mingguan</p>
+            <p className="text-xs text-brand-black/40">Tren pendapatan mingguan (tanpa PPN)</p>
           </div>
           <div className="px-3 py-4">
             {loading
@@ -616,7 +616,7 @@ export default function DashboardPage() {
             <p className="text-xs text-brand-black/40 mt-0.5">Pintasan ke fitur utama</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/products/new">
+            <Link href="/products?new=1">
               <NeoButton size="sm" variant="primary">
                 <Plus size={14} />Tambah Produk
               </NeoButton>
@@ -631,11 +631,13 @@ export default function DashboardPage() {
                 <MonitorCheck size={14} />Buka Kasir
               </NeoButton>
             </Link>
-            <Link href="/users">
-              <NeoButton size="sm" variant="ghost">
-                <Users size={14} />Kelola User
-              </NeoButton>
-            </Link>
+            {(role === "admin" || role === "developer") && (
+              <Link href="/users">
+                <NeoButton size="sm" variant="ghost">
+                  <Users size={14} />Kelola User
+                </NeoButton>
+              </Link>
+            )}
           </div>
         </div>
       </NeoCard>

@@ -79,6 +79,22 @@ class QaP0Test extends TestCase
         $this->assertEquals(37.5, $s['profit_margin']);
     }
 
+    public function test_ai_insight_revenue_excludes_tax(): void
+    {
+        $this->sell();
+        $prompt = '';
+        $this->mock(\App\Services\GroqService::class, function ($mock) use (&$prompt) {
+            $mock->shouldReceive('ask')->once()->andReturnUsing(function (...$args) use (&$prompt) {
+                $prompt = json_encode($args);
+                return ['text' => '[]'];
+            });
+        });
+        $this->postJson('/api/insights/generate')->assertOk();
+
+        $this->assertStringContainsString('4000', $prompt);
+        $this->assertStringNotContainsString('4440', $prompt);
+    }
+
     public function test_voided_order_is_not_counted(): void
     {
         $order = $this->sell();

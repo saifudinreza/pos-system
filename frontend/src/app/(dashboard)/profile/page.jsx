@@ -72,7 +72,7 @@ export default function ProfilePage() {
   const [sub,       setSub]       = useState(null);
   const [pending,   setPending]   = useState(null);
   const [cancelling, setCancelling] = useState(false);
-  const [form,      setForm]      = useState({ name: "", phone: "", store_name: "", store_description: "", midtrans_server_key: "", midtrans_client_key: "", midtrans_is_production: true });
+  const [form,      setForm]      = useState({ name: "", phone: "", store_name: "", store_description: "", midtrans_server_key: "", midtrans_client_key: "", midtrans_is_production: true, tax_enabled: true });
   const [saving,    setSaving]    = useState(false);
   const [formError, setFormError] = useState("");
   const [success,   setSuccess]   = useState(false);
@@ -96,6 +96,7 @@ export default function ProfilePage() {
         midtrans_server_key:  "",
         midtrans_client_key:  user.midtrans_client_key ?? "",
         midtrans_is_production: user.midtrans_is_production ?? true,
+        tax_enabled:          user.tax_enabled ?? true,
       });
     }
   }, [user]);
@@ -136,7 +137,9 @@ export default function ProfilePage() {
     setFormError("");
     setSuccess(false);
     try {
-      const res = await subscriptionService.updateProfile(form);
+      const payload = { ...form };
+      if (!canToggleTax) delete payload.tax_enabled;
+      const res = await subscriptionService.updateProfile(payload);
       setUser(res.data);
       await fetchCurrentUser();
       setSuccess(true);
@@ -157,6 +160,7 @@ export default function ProfilePage() {
   // Subscription dianggap aktif kalau plan berbayar ATAU backend kirim expires_at
   const hasActiveSub = plan !== "free" || (sub && sub.expires_at);
   const canEditStore = role === "admin" || role === "developer";
+  const canToggleTax = canEditStore && !!user?.tenant_id;
 
   return (
     <div className="space-y-6 page-fade">
@@ -234,6 +238,30 @@ export default function ProfilePage() {
                     style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
                   />
                 </div>
+
+                {canToggleTax && (
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-wider text-brand-black/60">Pungut PPN 11%</p>
+                      <p className="text-[11px] text-brand-black/40">
+                        Matikan kalau toko kamu bukan PKP (Pengusaha Kena Pajak).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.tax_enabled}
+                      aria-label="Pungut PPN 11%"
+                      onClick={() => setForm((p) => ({ ...p, tax_enabled: !p.tax_enabled }))}
+                      className={`shrink-0 w-14 h-8 border-2 border-brand-black transition-colors relative outline-none flex items-center ${form.tax_enabled ? "bg-brand-yellow" : "bg-brand-gray"}`}
+                      style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
+                    >
+                      <span
+                        className={`block w-5 h-5 bg-white border-2 border-brand-black transition-transform duration-200 ease-in-out ${form.tax_enabled ? "translate-x-7" : "translate-x-1.5"}`}
+                      />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

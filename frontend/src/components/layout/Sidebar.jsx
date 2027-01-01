@@ -4,7 +4,7 @@
 // Sidebar.jsx, Menu navigasi kiri
 // Hanya desktop (lg+); di HP/tablet perannya diganti BottomNav.
 // Daftar menu ada di navItems.js. Role-based: admin, kasir, user, developer
-// developer = akses semua + menu /dev/subscriptions + /users
+// developer = akses semua + menu /dev/* dan AI Monitoring
 // ============================================================
 
 import { useState, useEffect } from "react";

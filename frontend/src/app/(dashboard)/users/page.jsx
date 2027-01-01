@@ -12,6 +12,7 @@
 // dilindungi dari perubahan.
 //
 // Hak akses: halaman diblokir untuk role di bawah admin (403 → "Akses Ditolak").
+// Admin hanya melihat user tokonya dan hanya boleh mengelola role kasir/user.
 // ============================================================
 
 import { useState, useEffect } from "react";
@@ -67,6 +68,7 @@ function UserAvatar({ name }) {
 
 export default function UsersPage() {
   const currentUser = useAuthStore((s) => s.user);
+  const isAdmin = currentUser?.role === "admin";
 
   // ── State ──
   const [users,     setUsers]     = useState([]);
@@ -214,13 +216,15 @@ export default function UsersPage() {
     },
     {
       key: "id", label: "Aksi",
-      render: (id, row) => (
+      render: (id, row) => isAdmin && (row.role === "admin" || row.role === "developer") ? (
+        <span className="text-xs text-brand-black/40">{id === currentUser?.id ? "Akun Saya" : "-"}</span>
+      ) : (
         <div className="flex gap-2">
           <NeoButton size="sm" variant="secondary" onClick={() => openModal(row)}>Edit</NeoButton>
           {id !== currentUser?.id ? (
             <>
               {/* Quick role toggle, kasir ↔ admin */}
-              {(row.role === "kasir" || row.role === "admin") && (
+              {!isAdmin && (row.role === "kasir" || row.role === "admin") && (
                 <NeoButton
                   size="sm"
                   variant="ghost"
@@ -321,7 +325,7 @@ export default function UsersPage() {
           <option value="admin">Admin</option>
           <option value="kasir">Kasir</option>
           <option value="user">Pelanggan</option>
-          <option value="developer">Developer</option>
+          {!isAdmin && <option value="developer">Developer</option>}
         </select>
         <select
           onChange={(e) => setFilters((p) => ({ ...p, is_active: e.target.value, page: 1 }))}
@@ -467,9 +471,9 @@ export default function UsersPage() {
               style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
             >
               <option value="kasir">Kasir</option>
-              <option value="admin">Admin</option>
+              {!isAdmin && <option value="admin">Admin</option>}
               <option value="user">Pelanggan</option>
-              <option value="developer">Developer</option>
+              {!isAdmin && <option value="developer">Developer</option>}
             </select>
             {modal.data?.id === currentUser?.id && (
               <p className="text-[11px] text-brand-black/50">Role tidak bisa diubah untuk akun sendiri.</p>

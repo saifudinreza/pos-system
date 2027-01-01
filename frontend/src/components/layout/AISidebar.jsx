@@ -118,11 +118,12 @@ const QUICK_PROMPT_ICONS = {
  * msg: { id, role: "user"|"assistant", content, isError?, provider?, tokens_used? }
  *   - User  → kuning, rata kanan
  *   - AI    → putih, rata kiri (merah muda kalau isError)
- *   - provider/tokens_used → badge kecil di bawah bubble AI
+ *   - provider/tokens_used → badge kecil di bawah bubble AI (developer saja)
  */
-const MessageBubble = ({ msg }) => {
+const MessageBubble = ({ msg, isDev }) => {
   const isUser = msg.role === "user";
-  const provider = !isUser && msg.provider ? PROVIDER_LABEL[msg.provider] : null;
+  // Nama penyedia & jumlah token hanya untuk developer
+  const provider = isDev && !isUser && msg.provider ? PROVIDER_LABEL[msg.provider] : null;
   return (
     <div className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
       <div
@@ -152,7 +153,7 @@ const MessageBubble = ({ msg }) => {
             {provider.text}
           </span>
         )}
-        {msg.tokens_used && (
+        {isDev && msg.tokens_used > 0 && (
           <span className="text-[9px] text-brand-black/25 font-mono">{msg.tokens_used} tokens</span>
         )}
       </div>
@@ -346,7 +347,7 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, inSh
 
       {/* Chat area */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin">
-        {messages.map((msg) => <MessageBubble key={msg.id} msg={msg} />)}
+        {messages.map((msg) => <MessageBubble key={msg.id} msg={msg} isDev={isDev} />)}
         {isLoading && (
           <div
             className="flex items-center gap-2 px-3 py-2 bg-brand-surface border-2 border-brand-black rounded-md w-fit"

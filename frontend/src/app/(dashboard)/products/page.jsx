@@ -129,6 +129,14 @@ export default function ProductsPage() {
     setFormError("");
   };
 
+  // Aksi cepat "Tambah Produk" di Dashboard: /products?new=1 → buka modal tambah,
+  // lalu bersihkan URL supaya refresh tidak membukanya lagi.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") !== "1") return;
+    openModal();
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** closeModal, Tutup modal & buang preview foto. */
   const closeModal = () => {
     setModal({ open: false, data: null });
