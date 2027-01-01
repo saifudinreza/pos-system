@@ -28,6 +28,29 @@ export function cashSuggestions(total) {
   return [...new Set([total, ...rounded])];
 }
 
+// --- VALIDASI FORM PRODUK ---
+// Dipakai halaman Produk & panel Kelola Produk di kasir. {} = lolos.
+export function productErrors(form) {
+  const errors = {};
+  const empty = (v) => String(v ?? "").trim() === "";
+
+  if (empty(form.name))        errors.name = "Nama produk wajib diisi.";
+  if (empty(form.sku))         errors.sku = "SKU wajib diisi.";
+  if (empty(form.category_id)) errors.category_id = "Kategori wajib dipilih.";
+
+  const number = (key, label, { required, integer } = {}) => {
+    if (empty(form[key]))                              { if (required) errors[key] = `${label} wajib diisi.`; }
+    else if (Number(form[key]) < 0)                    errors[key] = `${label} tidak boleh negatif.`;
+    else if (integer && !Number.isInteger(Number(form[key]))) errors[key] = `${label} harus bilangan bulat.`;
+  };
+  number("price", "Harga", { required: true });
+  number("cost", "Harga modal");
+  number("stock", "Stok", { required: true, integer: true });
+  number("stock_alert", "Minimum stok", { integer: true });
+
+  return errors;
+}
+
 // --- FORMAT TANGGAL ---
 // Contoh: "2024-01-15T10:30:00Z" → "15 Jan 2024"
 export function formatDate(dateString) {

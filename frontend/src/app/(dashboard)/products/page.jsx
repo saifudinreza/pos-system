@@ -33,7 +33,7 @@ import NeoTable   from "@/components/ui/NeoTable";
 import NeoBadge   from "@/components/ui/NeoBadge";
 import NeoModal   from "@/components/ui/NeoModal";
 import NeoInput   from "@/components/ui/NeoInput";
-import { formatCurrency, getErrorMessage } from "@/lib/utils";
+import { formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { trackOnce } from "@/lib/analytics";
 
 // Form kosong sebagai nilai awal modal tambah produk
@@ -83,6 +83,8 @@ export default function ProductsPage() {
   const [preview,     setPreview]    = useState(null);  // URL preview foto sebelum upload
   const [saving,      setSaving]     = useState(false);
   const [formError,   setFormError]  = useState("");
+  const [submitted,   setSubmitted]  = useState(false); // pesan per kolom muncul setelah tekan Simpan
+  const errors = submitted ? productErrors(form) : {};
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "low", filter stok rendah
 
   // ── Data pendukung: ambil daftar tenant (developer) + kategori ──
@@ -127,6 +129,7 @@ export default function ProductsPage() {
     setPreview(data?.image_url ?? null);
     setModal({ open: true, data });
     setFormError("");
+    setSubmitted(false);
   };
 
   // Aksi cepat "Tambah Produk" di Dashboard: /products?new=1 → buka modal tambah,
@@ -180,15 +183,17 @@ export default function ProductsPage() {
    */
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true);
+    setSubmitted(true);
     setFormError("");
+    if (Object.keys(productErrors(form)).length) return;
+    setSaving(true);
     try {
       const payload = {
         ...form,
         price: Number(form.price),
         cost: form.cost === "" ? null : Number(form.cost),
         stock: Number(form.stock),
-        stock_alert: Number(form.stock_alert),
+        stock_alert: form.stock_alert === "" ? undefined : Number(form.stock_alert),
       };
       if (!form.image) delete payload.image;
 
@@ -457,13 +462,13 @@ export default function ProductsPage() {
           </div>
         }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} noValidate className="space-y-4">
           {formError && (
             <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{formError}</p>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <NeoInput label="Nama Produk" id="prod-name" required
+            <NeoInput label="Nama Produk" id="prod-name" required error={errors.name}
               value={form.name} onChange={handleFieldChange("name")}
               placeholder="Contoh: Es Teh Manis" />
             <div className="flex flex-col gap-1">
@@ -488,27 +493,30 @@ export default function ProductsPage() {
                   Auto
                 </button>
               </div>
+              {errors.sku && <p className="text-xs font-semibold text-red-500">{errors.sku}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <NeoInput label="Harga Jual (Rp)" id="prod-price" type="number" required min="0"
+            <NeoInput label="Harga Jual (Rp)" id="prod-price" type="number" required min="0" error={errors.price}
               value={form.price} onChange={handleFieldChange("price")}
               placeholder="5000" />
-            <NeoInput label="Harga Modal (Rp)" id="prod-cost" type="number" min="0"
+            <NeoInput label="Harga Modal (Rp)" id="prod-cost" type="number" min="0" error={errors.cost}
               value={form.cost} onChange={handleFieldChange("cost")}
               placeholder="4500" />
-            <NeoInput label="Stok" id="prod-stock" type="number" required min="0"
+            <NeoInput label="Stok" id="prod-stock" type="number" required min="0" error={errors.stock}
               value={form.stock} onChange={handleFieldChange("stock")}
               placeholder="100" />
-            <NeoInput label="Min. Stok" id="prod-alert" type="number" min="0"
+            <NeoInput label="Min. Stok" id="prod-alert" type="number" min="0" error={errors.stock_alert}
               value={form.stock_alert} onChange={handleFieldChange("stock_alert")}
               placeholder="5" />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-bold text-brand-black">Kategori</label>
+            <label htmlFor="prod-category" className="text-sm font-bold text-brand-black">Kategori <span className="text-red-500">*</span></label>
             <select
+              id="prod-category"
+              required
               value={form.category_id}
               onChange={handleFieldChange("category_id")}
               className="w-full px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white focus:border-brand-yellow"
@@ -517,6 +525,7 @@ export default function ProductsPage() {
               <option value="">-- Pilih Kategori --</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
+            {errors.category_id && <p className="text-xs font-semibold text-red-500">{errors.category_id}</p>}
           </div>
 
           <div className="flex flex-col gap-1">

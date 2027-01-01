@@ -59,7 +59,7 @@ import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
-import { cashSuggestions, formatCurrency, getErrorMessage } from "@/lib/utils";
+import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
@@ -382,6 +382,9 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
   const [preview,    setPreview]   = useState(null);   // URL preview gambar yang dipilih
   const [saving,     setSaving]    = useState(false);
   const [formErr,    setFormErr]   = useState("");
+  const [submitted,  setSubmitted] = useState(false); // pesan per kolom muncul setelah tekan Simpan
+  const errors = submitted ? productErrors(form) : {};
+  const errorText = (key) => errors[key] && <p className="text-xs font-semibold text-red-500">{errors[key]}</p>;
   const [search,     setSearch]    = useState("");
   // useDebounce: tunda request sampai user berhenti ketik 400ms
   const debouncedS = useDebounce(search, 400);
@@ -402,7 +405,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
   // ── Handlers panel ──
   // Buka form tambah produk baru
-  const openNew = () => { setForm(EMPTY_PROD); setPreview(null); setEditTarget({}); setFormErr(""); };
+  const openNew = () => { setForm(EMPTY_PROD); setPreview(null); setEditTarget({}); setFormErr(""); setSubmitted(false); };
 
   // Buka form edit produk yang sudah ada
   // Pre-fill form dengan data produk yang dipilih
@@ -417,6 +420,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
     setPreview(p.image_url ?? null);
     setEditTarget(p);
     setFormErr("");
+    setSubmitted(false);
   };
 
   // Kembali ke list dan refresh
@@ -438,14 +442,16 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
   // Simpan produk (create atau update)
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true); setFormErr("");
+    setSubmitted(true); setFormErr("");
+    if (Object.keys(productErrors(form)).length) return;
+    setSaving(true);
     try {
       // Konversi string → number untuk field numerik
       const payload = {
         ...form,
         price:       Number(form.price),
         stock:       Number(form.stock),
-        stock_alert: Number(form.stock_alert)
+        stock_alert: form.stock_alert === "" ? undefined : Number(form.stock_alert)
       };
       // Jika tidak ada gambar baru → hapus key image agar tidak kirim null ke backend
       if (!form.image) delete payload.image;
@@ -521,7 +527,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
         {/* ── FORM VIEW: form tambah/edit produk ── */}
         {editTarget !== null && (
-          <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 space-y-4">
+          <form onSubmit={handleSave} noValidate className="flex-1 overflow-y-auto p-4 space-y-4">
             {formErr && <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{formErr}</p>}
 
             <ArtPicker
@@ -539,14 +545,16 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                 placeholder="Contoh: Es Teh Manis, Kopi Susu Gula Aren..."
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+              {errorText("name")}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-bold">Kode / SKU</label>
-              <input value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
-                placeholder="ETM-001 (bisa dikosongkan)"
+              <label className="text-sm font-bold">Kode / SKU *</label>
+              <input required value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
+                placeholder="ETM-001"
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+              {errorText("sku")}
             </div>
 
             {/* Harga dan stok dalam 2 kolom */}
@@ -558,6 +566,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                   placeholder="15000"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                   style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+                {errorText("price")}
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-bold">Stok *</label>
@@ -566,22 +575,22 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                   placeholder="50"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                   style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+                {errorText("stock")}
               </div>
             </div>
 
-            {/* Pilih kategori, hanya tampil kalau ada data kategori */}
-            {categories.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-bold">Kategori</label>
-                <select value={form.category_id}
-                  onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}
-                  className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none bg-white focus:border-brand-yellow"
-                  style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-                  <option value="">-- Pilih Kategori --</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-            )}
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-bold">Kategori *</label>
+              <select required value={form.category_id}
+                onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}
+                className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none bg-white focus:border-brand-yellow"
+                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
+                <option value="">-- Pilih Kategori --</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              {errorText("category_id")}
+              {categories.length === 0 && <p className="text-xs text-brand-muted">Belum ada kategori. Buat dulu di menu Kategori.</p>}
+            </div>
 
             {/* Toggle aktif/nonaktif */}
             <label className="flex items-center gap-3 cursor-pointer">
