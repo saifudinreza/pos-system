@@ -20,6 +20,7 @@
 
 import { create } from "zustand";
 import authService from "@/services/authService";
+import { cartKey, removeCart } from "@/lib/cartStorage";
 
 const useAuthStore = create((set, get) => ({
   // ============================================================
@@ -88,6 +89,7 @@ const useAuthStore = create((set, get) => ({
       await authService.logout();
     } finally {
       // Kosongkan "dompet", apapun yang terjadi di server
+      removeCart(cartKey(get().user));
       set({ user: null, isLoading: false, error: null });
     }
   },

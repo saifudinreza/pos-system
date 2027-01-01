@@ -36,8 +36,7 @@ class InsightService
         // Jangan panggil LLM (hasilnya hanya kalimat kosong seperti "Revenue 0"),
         // cukup hapus insight lama. Dashboard menampilkan ajakan transaksi pertama.
         $hasRecentSales = Order::where('tenant_id', $tenantId)
-            ->where('status', 'paid')
-            ->where('created_at', '>=', now()->subDays(30))
+            ->where(Order::settledIn([now()->subDays(30), now()]))
             ->exists();
 
         if (! $hasRecentSales) {
@@ -78,21 +77,21 @@ class InsightService
     private function computeMetrics(?int $tenantId): array
     {
         $weekStart = BusinessTime::now()->startOfWeek()->utc();
+        // Minggu dihitung dari hari pembayaran, sama dengan laporan
+        $thisWeek = [$weekStart, now()];
+        $lastWeek = [$weekStart->copy()->subWeek(), $weekStart->copy()->subSecond()];
 
         // ----- Pendapatan minggu ini vs minggu lalu -----
         $revenueThisWeek = (float) Order::where('tenant_id', $tenantId)
-            ->where('status', 'paid')
-            ->whereBetween('created_at', [$weekStart, now()])
+            ->where(Order::settledIn($thisWeek))
             ->sum(DB::raw('total - tax')); // tanpa PPN, sama dengan laporan
 
         $revenueLastWeek = (float) Order::where('tenant_id', $tenantId)
-            ->where('status', 'paid')
-            ->whereBetween('created_at', [$weekStart->copy()->subWeek(), $weekStart])
+            ->where(Order::settledIn($lastWeek))
             ->sum(DB::raw('total - tax'));
 
         $ordersThisWeek = Order::where('tenant_id', $tenantId)
-            ->where('status', 'paid')
-            ->where('created_at', '>=', $weekStart)
+            ->where(Order::settledIn($thisWeek))
             ->count();
 
         // ----- Top produk minggu ini -----
@@ -100,8 +99,7 @@ class InsightService
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->join('products', 'products.id', '=', 'order_items.product_id')
             ->where('orders.tenant_id', $tenantId)
-            ->where('orders.status', 'paid')
-            ->where('orders.created_at', '>=', $weekStart)
+            ->where(Order::settledIn($thisWeek))
             ->selectRaw('products.name as name, SUM(order_items.quantity) as qty')
             ->groupBy('products.name')
             ->orderByDesc('qty')

@@ -27,6 +27,37 @@ define('PRODUCT_DISK', !empty(config('filesystems.disks.r2.key')) ? 'r2' : 'publ
  */
 class ProductController extends Controller
 {
+    private const VALIDATION_MESSAGES = [
+        'required'           => ':attribute wajib diisi.',
+        'string'             => ':attribute harus berupa teks.',
+        'numeric'            => ':attribute harus berupa angka.',
+        'integer'            => ':attribute harus bilangan bulat.',
+        'min'                => ':attribute tidak boleh negatif.',
+        'boolean'            => ':attribute tidak valid.',
+        'regex'              => ':attribute tidak valid.',
+        'name.max'           => 'Nama produk maksimal :max karakter.',
+        'art.max'            => 'Gambar pustaka tidak valid.',
+        'sku.unique'         => 'SKU sudah dipakai produk lain.',
+        'category_id.exists' => 'Kategori tidak ditemukan.',
+        'image.image'        => 'Gambar harus berupa file foto.',
+        'image.mimes'        => 'Gambar harus berformat JPG, PNG, atau WebP.',
+        'image.max'          => 'Ukuran gambar maksimal 2 MB.',
+        'image.uploaded'     => 'Gambar gagal diunggah.',
+    ];
+
+    private const ATTRIBUTE_NAMES = [
+        'category_id' => 'Kategori',
+        'name'        => 'Nama produk',
+        'sku'         => 'SKU',
+        'description' => 'Deskripsi',
+        'price'       => 'Harga',
+        'cost'        => 'Harga modal',
+        'stock'       => 'Stok',
+        'stock_alert' => 'Minimum stok',
+        'art'         => 'Gambar pustaka',
+        'is_active'   => 'Status aktif',
+    ];
+
     // =============================================================
     // INDEX, ambil semua produk dengan filter, search, pagination
     // GET /api/products
@@ -212,7 +243,7 @@ class ProductController extends Controller
             'art'          => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             // ↑ max:2048 = maksimal 2MB
             'is_active'    => ['nullable', 'boolean'],
-        ]);
+        ], self::VALIDATION_MESSAGES, self::ATTRIBUTE_NAMES);
 
         // ----- HANDLE UPLOAD GAMBAR -----
         if ($request->hasFile('image')) {
@@ -265,20 +296,20 @@ class ProductController extends Controller
         }
 
         $validated = $request->validate([
-            'category_id'  => ['sometimes', \Illuminate\Validation\Rule::exists('categories', 'id')->where('tenant_id', $product->tenant_id)],
+            'category_id'  => ['sometimes', 'required', \Illuminate\Validation\Rule::exists('categories', 'id')->where('tenant_id', $product->tenant_id)],
             // ↑ 'sometimes' = validasi hanya dijalankan kalau field ini dikirim
             // Jadi bisa update sebagian field saja
-            'name'         => ['sometimes', 'string', 'max:255'],
-            'sku'          => ['sometimes', 'string', \Illuminate\Validation\Rule::unique('products', 'sku')->where('tenant_id', $product->tenant_id)->ignore($id)],
+            'name'         => ['sometimes', 'required', 'string', 'max:255'],
+            'sku'          => ['sometimes', 'required', 'string', \Illuminate\Validation\Rule::unique('products', 'sku')->where('tenant_id', $product->tenant_id)->ignore($id)],
             'description'  => ['nullable', 'string'],
-            'price'        => ['sometimes', 'numeric', 'min:0'],
+            'price'        => ['sometimes', 'required', 'numeric', 'min:0'],
             'cost'         => ['nullable', 'numeric', 'min:0'],
-            'stock'        => ['sometimes', 'integer', 'min:0'],
+            'stock'        => ['sometimes', 'required', 'integer', 'min:0'],
             'stock_alert'  => ['nullable', 'integer', 'min:0'],
             'image'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'art'          => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             'is_active'    => ['nullable', 'boolean'],
-        ]);
+        ], self::VALIDATION_MESSAGES, self::ATTRIBUTE_NAMES);
 
         // ----- HANDLE UPLOAD GAMBAR BARU -----
         if ($request->hasFile('image')) {

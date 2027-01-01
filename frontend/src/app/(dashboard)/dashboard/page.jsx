@@ -53,11 +53,19 @@ export default function DashboardPage() {
   const [insights,     setInsights]     = useState([]);
   const [insightsLoading, setInsightsLoading] = useState(true);
   const [insightsGeneratedAt, setInsightsGeneratedAt] = useState(null);
+  const [insightsStale, setInsightsStale] = useState(false);
   const [generatingInsights, setGeneratingInsights] = useState(false);
   // Data untuk checklist onboarding: pernah buka shift? pernah tanya AI?
   const [hasShift, setHasShift] = useState(false);
   const [aiUsed,   setAiUsed]   = useState(false);
+  const [openShift, setOpenShift] = useState(null);
   const user = useAuthStore((s) => s.user);
+
+  const showInsights = (res) => {
+    setInsights(res?.data ?? []);
+    setInsightsGeneratedAt(res?.generated_at ?? null);
+    setInsightsStale(Boolean(res?.is_stale));
+  };
 
   useEffect(() => {
     /**
@@ -120,6 +128,8 @@ export default function DashboardPage() {
     fetchAll();
     try { setAiUsed(window.localStorage.getItem("kasirai_ai_used") === "1"); } catch {}
 
+    shiftService.getCurrent().then((res) => setOpenShift(res?.data ?? null)).catch(() => {});
+
     // Forecast & insight dimuat terpisah (punya state loading sendiri)
     reportService.getForecast()
       .then(setForecast)
@@ -128,8 +138,11 @@ export default function DashboardPage() {
 
     insightService.getInsights()
       .then((res) => {
-        setInsights(res?.data ?? []);
-        setInsightsGeneratedAt(res?.generated_at ?? null);
+        showInsights(res);
+        // Insight lama diperbarui diam-diam; kalau gagal, tanda "Data lama" tetap ada
+        if (res?.is_stale) {
+          insightService.generateInsights({ auto: true }).then(showInsights).catch(() => {});
+        }
       })
       .catch(() => {})
       .finally(() => setInsightsLoading(false));
@@ -144,9 +157,7 @@ export default function DashboardPage() {
   const handleGenerateInsights = async () => {
     setGeneratingInsights(true);
     try {
-      const res = await insightService.generateInsights();
-      setInsights(res?.data ?? []);
-      setInsightsGeneratedAt(res?.generated_at ?? null);
+      showInsights(await insightService.generateInsights());
     } catch (err) {
       toast("Gagal membuat wawasan AI. Coba lagi sebentar.", "error");
     } finally {
@@ -180,7 +191,7 @@ export default function DashboardPage() {
 
   // ── Render: header → alert stok → wawasan AI → forecast → kartu → chart → tabel → aksi cepat ──
   return (
-    <div className="space-y-6 page-fade">
+    <div className="space-y-6 page-fade [container-type:inline-size]">
 
       {/* ── Header ── */}
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -209,6 +220,18 @@ export default function DashboardPage() {
 
       {/* ── Panduan langkah awal (hilang otomatis kalau semua selesai) ── */}
       {!loading && <OnboardingChecklist steps={onboardingSteps} />}
+
+      {/* ── Shift lupa ditutup ── (developer melihat lintas toko, jadi dilewati) */}
+      {openShift?.is_stale && role !== "developer" && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-orange-100 text-orange-900">
+          <p className="text-sm font-bold">
+            Shift {openShift.shift_name} yang dibuka {openShift.opened_at} oleh {openShift.user?.name ?? "-"} belum ditutup.
+          </p>
+          <Link href="/kasir?tutup=1" className="shrink-0">
+            <NeoButton size="sm" variant="dark">Tutup shift</NeoButton>
+          </Link>
+        </div>
+      )}
 
       {/* ── Low Stock Alert Banner ── */}
       {!loading && stock.length > 0 && (
@@ -248,6 +271,9 @@ export default function DashboardPage() {
                 Insight otomatis dari data bisnismu
                 {insightsGeneratedAt && `, diperbarui ${insightsGeneratedAt}`}
               </p>
+              {insightsStale && !noSales && (
+                <NeoBadge color="yellow">Data lama, dibuat {insightsGeneratedAt}</NeoBadge>
+              )}
             </div>
           </div>
           {!noSales && (
@@ -303,20 +329,26 @@ export default function DashboardPage() {
             <h3 className="font-black text-sm font-grotesk">Forecast 7 Hari</h3>
             <p className="text-xs text-brand-black/40">
               Prediksi dari pola penjualanmu
-              {forecast && `, keyakinan ${forecast.confidence}, dari ${forecast.based_on_days} hari data`}
+              {forecast?.enough_data && `, keyakinan ${forecast.confidence}, dari ${forecast.based_on_days} hari data`}
             </p>
           </div>
-          <span className="font-black text-sm font-mono">
-            {forecastLoading ? "-" : formatCurrency(forecast?.total ?? 0)}
-          </span>
+          {forecast?.enough_data && (
+            <span className="font-black text-sm font-mono">{formatCurrency(forecast.total)}</span>
+          )}
         </div>
         <div className="p-4">
           {forecastLoading ? (
             <div className="h-[140px] skeleton" />
+          ) : !forecast?.enough_data ? (
+            <p className="py-6 text-center text-sm font-bold text-brand-black/60">
+              {forecast
+                ? `Belum cukup data: baru ${forecast.based_on_days} dari ${forecast.min_days} hari berisi penjualan.`
+                : "Prediksi belum bisa dimuat. Coba muat ulang halaman."}
+            </p>
           ) : (
             <div className="flex items-end gap-2 h-[140px]">
-              {(forecast?.days ?? []).map((d, i) => {
-                const max = Math.max(...(forecast?.days.map((x) => x.predicted) ?? [1]), 1);
+              {forecast.days.map((d) => {
+                const max = Math.max(...forecast.days.map((x) => x.predicted), 1);
                 return (
                   <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full justify-end">
                     <span className="text-[9px] font-mono font-bold text-brand-black/60 truncate w-full text-center">
@@ -340,7 +372,7 @@ export default function DashboardPage() {
       </NeoCard>
 
       {/* ── 4 Stat Cards (sesuai PRD: Revenue/Orders/Stok/Customer) ── */}
-      <div className="snap-row sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 max-sm:[&>*]:w-[70%]">
+      <div className="snap-row sm:grid sm:grid-cols-2 [@container_(min-width:720px)]:grid-cols-4 gap-3 sm:gap-4 items-stretch max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 max-sm:[&>*]:w-[70%]">
         {/* Card 1: Revenue Bulan Ini, kuning */}
         <div className="slide-up stagger-1 h-full">
           <StatCard
@@ -387,7 +419,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── 3 Charts Row (sesuai PRD: Line + Bar + Donut) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 [@container_(min-width:720px)]:grid-cols-3 gap-4 sm:gap-5">
 
         {/* Chart 1: Penjualan 7 Hari (Line) */}
         <NeoCard noPad className="slide-up stagger-1">
@@ -484,7 +516,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Bottom Row: Recent Transactions + Low Stock ── */}
-      <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 [@container_(min-width:900px)]:grid-cols-2 gap-4 sm:gap-6">
 
         {/* Tabel Transaksi Terbaru */}
         <NeoCard noPad className="slide-up stagger-1">

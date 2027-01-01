@@ -57,9 +57,10 @@ import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
+import { reconcileCart }  from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
-import { formatCurrency, getErrorMessage } from "@/lib/utils";
+import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
@@ -106,9 +107,7 @@ function CashPaymentModal({ total, onConfirm, onClose }) {
   const change  = cash - total;
   const enough  = cash >= total;
 
-  const QUICK = [...new Set([total, Math.ceil(total / 5000) * 5000, 50000, 100000, 200000, 500000])]
-    .filter((v) => v >= total)
-    .slice(0, 6);
+  const QUICK = cashSuggestions(total);
 
   return (
     <>
@@ -384,6 +383,9 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
   const [preview,    setPreview]   = useState(null);   // URL preview gambar yang dipilih
   const [saving,     setSaving]    = useState(false);
   const [formErr,    setFormErr]   = useState("");
+  const [submitted,  setSubmitted] = useState(false); // pesan per kolom muncul setelah tekan Simpan
+  const errors = submitted ? productErrors(form) : {};
+  const errorText = (key) => errors[key] && <p className="text-xs font-semibold text-red-500">{errors[key]}</p>;
   const [search,     setSearch]    = useState("");
   // useDebounce: tunda request sampai user berhenti ketik 400ms
   const debouncedS = useDebounce(search, 400);
@@ -404,7 +406,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
   // ── Handlers panel ──
   // Buka form tambah produk baru
-  const openNew = () => { setForm(EMPTY_PROD); setPreview(null); setEditTarget({}); setFormErr(""); };
+  const openNew = () => { setForm(EMPTY_PROD); setPreview(null); setEditTarget({}); setFormErr(""); setSubmitted(false); };
 
   // Buka form edit produk yang sudah ada
   // Pre-fill form dengan data produk yang dipilih
@@ -419,6 +421,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
     setPreview(p.image_url ?? null);
     setEditTarget(p);
     setFormErr("");
+    setSubmitted(false);
   };
 
   // Kembali ke list dan refresh
@@ -440,14 +443,16 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
   // Simpan produk (create atau update)
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true); setFormErr("");
+    setSubmitted(true); setFormErr("");
+    if (Object.keys(productErrors(form)).length) return;
+    setSaving(true);
     try {
       // Konversi string → number untuk field numerik
       const payload = {
         ...form,
         price:       Number(form.price),
         stock:       Number(form.stock),
-        stock_alert: Number(form.stock_alert)
+        stock_alert: form.stock_alert === "" ? undefined : Number(form.stock_alert)
       };
       // Jika tidak ada gambar baru → hapus key image agar tidak kirim null ke backend
       if (!form.image) delete payload.image;
@@ -523,7 +528,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
         {/* ── FORM VIEW: form tambah/edit produk ── */}
         {editTarget !== null && (
-          <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 space-y-4">
+          <form onSubmit={handleSave} noValidate className="flex-1 overflow-y-auto p-4 space-y-4">
             {formErr && <p className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{formErr}</p>}
 
             <ArtPicker
@@ -541,14 +546,16 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                 placeholder="Contoh: Es Teh Manis, Kopi Susu Gula Aren..."
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+              {errorText("name")}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-bold">Kode / SKU</label>
-              <input value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
-                placeholder="ETM-001 (bisa dikosongkan)"
+              <label className="text-sm font-bold">Kode / SKU *</label>
+              <input required value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
+                placeholder="ETM-001"
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+              {errorText("sku")}
             </div>
 
             {/* Harga dan stok dalam 2 kolom */}
@@ -560,6 +567,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                   placeholder="15000"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                   style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+                {errorText("price")}
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-bold">Stok *</label>
@@ -568,22 +576,22 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
                   placeholder="50"
                   className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                   style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
+                {errorText("stock")}
               </div>
             </div>
 
-            {/* Pilih kategori, hanya tampil kalau ada data kategori */}
-            {categories.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <label className="text-sm font-bold">Kategori</label>
-                <select value={form.category_id}
-                  onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}
-                  className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none bg-white focus:border-brand-yellow"
-                  style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
-                  <option value="">-- Pilih Kategori --</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-            )}
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-bold">Kategori *</label>
+              <select required value={form.category_id}
+                onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value }))}
+                className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none bg-white focus:border-brand-yellow"
+                style={{ boxShadow: "2px 2px 0 var(--shadow)" }}>
+                <option value="">-- Pilih Kategori --</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              {errorText("category_id")}
+              {categories.length === 0 && <p className="text-xs text-brand-muted">Belum ada kategori. Buat dulu di menu Kategori.</p>}
+            </div>
 
             {/* Toggle aktif/nonaktif */}
             <label className="flex items-center gap-3 cursor-pointer">
@@ -653,10 +661,22 @@ const ProductCard = ({ product, qty, onAdd }) => {
 // ============================================================
 // CartItem, Satu baris item di keranjang
 //
-// Tombol +/- untuk ubah quantity. Hapus: geser baris ke kiri (HP) atau
-// tekan ikon tempat sampah.
+// Tombol +/- atau ketik angka untuk ubah quantity. Hapus: geser baris ke
+// kiri (HP) atau tekan ikon tempat sampah.
 // ============================================================
-const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
+const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
+  const [draft, setDraft] = useState(null); // null = tidak sedang mengetik
+
+  /** Selesai mengetik: kosong = kembali ke angka lama, 0 = hapus, dibatasi stok. */
+  const commit = () => {
+    setDraft(null);
+    if (!draft) return;
+    const qty = Number(draft);
+    if (qty > item.stock) toast(`Stok ${item.name} hanya ${item.stock}.`, "error");
+    onSetQty(qty);
+  };
+
+  return (
   <SwipeRow onDelete={onDelete}>
     <div className="flex items-center gap-3 py-3">
       <ProductArt src={product?.image_url} art={product?.art} name={item.name} category={product?.category} className="w-[52px] h-[52px]" />
@@ -665,7 +685,14 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
         <div className="flex items-center gap-1 mt-1">
           <button type="button" onClick={onRemove} aria-label={`Kurangi ${item.name}`}
             className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center"><Minus size={15} strokeWidth={2.5} /></button>
-          <span className="w-7 text-center font-semibold font-mono">{item.quantity}</span>
+          <input type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done"
+            aria-label={`Jumlah ${item.name}`}
+            value={draft ?? item.quantity}
+            onFocus={(e) => { setDraft(String(item.quantity)); e.target.select(); }}
+            onChange={(e) => { if (/^\d*$/.test(e.target.value)) setDraft(e.target.value); }}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            className="w-12 h-11 text-center font-semibold font-mono bg-white border border-brand-black rounded-lg" />
           <button type="button" onClick={onAdd} disabled={item.quantity >= item.stock} aria-label={`Tambah ${item.name}`}
             className="w-9 h-9 rounded-full bg-brand-cream hover:bg-brand-sand flex items-center justify-center disabled:opacity-40"><Plus size={15} strokeWidth={2.5} /></button>
           <button type="button" onClick={onDelete} aria-label={`Hapus ${item.name}`}
@@ -675,7 +702,8 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete }) => (
       <p className="font-bold font-mono text-[15px] text-brand-rust shrink-0">{formatCurrency(item.price * item.quantity)}</p>
     </div>
   </SwipeRow>
-);
+  );
+};
 
 // ── Pecahan Rupiah (lembar & koin) untuk kalkulator laci ──────
 const RUPIAH = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -880,7 +908,7 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
  * onConfirm(payload) → backend; error ditampilkan bila pencatatan ditolak
  * (mis. masih ada transaksi belum sinkron).
  */
-function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
+function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
   const [closingDenoms, setClosingDenoms] = useState({});
   const [closingTotal, setClosingTotal] = useState(0);   // = saldo fisik laci
   const [pettyCash, setPettyCash] = useState("");
@@ -959,7 +987,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
               <p className="font-black">{shift.shift_name} <span className="text-brand-black/40 font-mono">#{shift.shift_number}</span></p>
             </div>
             <div className="p-3 bg-brand-cream border-2 border-brand-black">
-              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Kasir</p>
+              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Dibuka oleh</p>
               <p className="font-black text-xs">{shift.user?.name ?? "-"}</p>
             </div>
           </div>
@@ -1069,9 +1097,8 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
           {/* 6. Validasi (Otorisasi) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 border-2 border-brand-black bg-white">
-              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Ditutup oleh (Kasir)</p>
-              <p className="font-black text-sm mt-0.5">{shift.user?.name ?? "-"}</p>
-              <p className="text-[10px] text-brand-black/40">Tercatat otomatis oleh sistem</p>
+              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Ditutup oleh</p>
+              <p className="font-black text-sm mt-0.5">{user?.name ?? "-"}</p>
             </div>
             <div>
               <label className="text-sm font-bold block mb-1">Diverifikasi oleh (Supervisor)</label>
@@ -1173,8 +1200,6 @@ export default function KasirPage() {
   const [selCategory, setSelCategory] = useState("");      // kategori yang dipilih ("" = semua)
   const [search,      setSearch]      = useState("");      // teks pencarian
   const [paying,        setPaying]      = useState(false);   // loading proses checkout
-  const [notes,         setNotes]       = useState("");      // catatan pesanan opsional
-  const [customerPhone, setCustomerPhone] = useState("");   // nomor HP customer untuk struk WA
   const [cartVisible,  setCartVisible] = useState(false);   // tampilkan keranjang di mobile
   const [prodPanel,    setProdPanel]   = useState(false);   // tampilkan panel kelola produk
   const [method,       setMethod]      = useState("cash");  // cash | qris | digital
@@ -1200,7 +1225,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1237,11 +1262,32 @@ export default function KasirPage() {
     loadCurrentShift();
   }, []);
 
+  // Keranjang yang dipulihkan setelah refresh dicocokkan dengan katalog terbaru
+  // (offline: dengan katalog yang tersimpan di perangkat)
+  useEffect(() => {
+    if (!user?.id) return;
+    (async () => {
+      await pullCatalog();
+      if ((await getMeta("tenant_id")) !== user.tenant_id) return;
+      const products = await db.products.toArray();
+      const { items, notice } = reconcileCart(useCartStore.getState().items, products);
+      useCartStore.setState({ items });
+      if (notice) toast(notice, "error");
+    })().catch(() => {});
+  }, [user?.id]);
+
   // Belum ada shift aktif → langsung tampilkan form buka shift di depan,
   // sebelum kasir sempat menyentuh grid produk / keranjang.
   useEffect(() => {
     if (!shiftLoading && !currentShift) setShiftOpenModal(true);
   }, [shiftLoading, currentShift]);
+
+  // Tombol "Tutup shift" di peringatan dashboard membuka /kasir?tutup=1
+  useEffect(() => {
+    if (!currentShift || new URLSearchParams(window.location.search).get("tutup") !== "1") return;
+    window.history.replaceState(null, "", "/kasir");
+    void openCloseModal();
+  }, [currentShift]);
 
 
   // ============================================================
@@ -1637,6 +1683,7 @@ export default function KasirPage() {
                   onAdd={() => addItem({ id: item.product_id, name: item.name, price: item.price, stock: item.stock })}
                   onRemove={() => removeItem(item.product_id)}
                   onDelete={() => deleteItem(item.product_id)}
+                  onSetQty={(qty) => setQuantity(item.product_id, qty)}
                 />
               ))}
             </AnimatePresence>
@@ -1744,7 +1791,14 @@ export default function KasirPage() {
             )}
           </section>
 
-          {currentShift && !shiftWithinWindow && (
+          {currentShift?.is_stale && (
+            <div role="alert" className="mt-3 rounded-2xl bg-orange-100 text-orange-900 px-4 py-3 text-sm font-medium flex flex-wrap items-center justify-between gap-3">
+              <span>Shift {currentShift.shift_name} yang dibuka {currentShift.opened_at} belum ditutup. Hitung uang di laci lalu tutup shift.</span>
+              <button type="button" onClick={openCloseModal} disabled={closeReportLoading} className={BTN_MAIN}>Tutup shift</button>
+            </div>
+          )}
+
+          {currentShift && !currentShift.is_stale && !shiftWithinWindow && (
             <p role="alert" className="mt-3 rounded-2xl bg-orange-100 text-orange-900 px-4 py-3 text-sm font-medium">
               Di luar jam shift {currentShift.shift_name} ({currentShift.start_time}–{currentShift.end_time}). Transaksi diblokir. Tutup shift ini untuk melanjutkan.
             </p>
@@ -1890,6 +1944,7 @@ export default function KasirPage() {
       isOpen={shiftCloseModal}
       shift={currentShift}
       report={shiftReport}
+      user={user}
       onClose={() => setShiftCloseModal(false)}
       onConfirm={handleCloseShift}
     />

@@ -219,7 +219,7 @@ export default function UsersPage() {
       render: (id, row) => isAdmin && (row.role === "admin" || row.role === "developer") ? (
         <span className="text-xs text-brand-black/40">{id === currentUser?.id ? "Akun Saya" : "-"}</span>
       ) : (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <NeoButton size="sm" variant="secondary" onClick={() => openModal(row)}>Edit</NeoButton>
           {id !== currentUser?.id ? (
             <>

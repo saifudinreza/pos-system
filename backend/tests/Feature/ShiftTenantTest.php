@@ -56,6 +56,63 @@ class ShiftTenantTest extends TestCase
         ]);
     }
 
+    /** Buka shift pada jam WIB tertentu, lalu cek is_stale pada jam WIB lain. */
+    private function assertStale(bool $expected, string $openedAt, string $now, ?string $start, ?string $end): void
+    {
+        $wib = fn(string $at) => \Carbon\Carbon::parse($at, 'Asia/Jakarta')->utc();
+        $tenant = $this->makeTenant('Toko Basi ' . str()->random(6));
+        $kasir  = $this->makeUser($tenant);
+        Sanctum::actingAs($kasir);
+
+        $this->travelTo($wib($openedAt));
+        $this->openShift($tenant, $kasir)->update(['start_time' => $start, 'end_time' => $end]);
+
+        $this->travelTo($wib($now));
+        $this->getJson('/api/shifts/current')
+            ->assertOk()
+            ->assertJsonPath('data.is_stale', $expected)
+            ->assertJsonPath('data.user.name', $kasir->name);
+    }
+
+    public function test_shift_hari_ini_tidak_basi(): void
+    {
+        $this->assertStale(false, '2026-12-12 07:00', '2026-12-12 20:00', '07:00:00', '16:00:00');
+    }
+
+    public function test_shift_kemarin_basi(): void
+    {
+        $this->assertStale(true, '2026-12-11 07:00', '2026-12-12 06:00', '07:00:00', '16:00:00');
+        // Tanpa jam shift: baru basi setelah 24 jam
+        $this->assertStale(false, '2026-12-11 20:00', '2026-12-12 09:00', null, null);
+        $this->assertStale(true, '2026-12-11 07:00', '2026-12-12 09:00', null, null);
+    }
+
+    public function test_shift_malam_yang_masih_berjalan_tidak_basi(): void
+    {
+        $this->assertStale(false, '2026-12-11 22:00', '2026-12-12 03:00', '22:00:00', '06:00:00');
+        $this->assertStale(false, '2026-12-12 01:00', '2026-12-12 05:00', '22:00:00', '06:00:00');
+        $this->assertStale(true, '2026-12-11 22:00', '2026-12-12 07:00', '22:00:00', '06:00:00');
+    }
+
+    public function test_shift_terbuka_toko_lain_tidak_muncul(): void
+    {
+        $tenant = $this->makeTenant('Toko Punya Shift');
+        $this->openShift($tenant, $this->makeUser($tenant))->update(['opened_at' => now()->subDays(3)]);
+
+        Sanctum::actingAs($this->makeUser($this->makeTenant('Toko Tanpa Shift')));
+        $this->getJson('/api/shifts/current')->assertOk()->assertJsonPath('data', null);
+    }
+
+    public function test_buka_shift_mengembalikan_nama_pembuka(): void
+    {
+        $kasir = $this->makeUser($this->makeTenant('Toko Buka'));
+        Sanctum::actingAs($kasir);
+
+        $this->postJson('/api/shifts/open', [
+            'shift_name' => 'Pagi', 'start_time' => '07:00', 'end_time' => '16:00', 'opening_balance' => 0,
+        ])->assertCreated()->assertJsonPath('data.user.name', $kasir->name);
+    }
+
     public function test_jam_shift_dibandingkan_dengan_waktu_wib_bukan_utc(): void
     {
         $tenant = $this->makeTenant('Toko WIB');

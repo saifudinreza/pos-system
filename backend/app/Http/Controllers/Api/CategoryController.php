@@ -18,6 +18,17 @@ use Illuminate\Validation\Rule;
  */
 class CategoryController extends Controller
 {
+    private const VALIDATION_MESSAGES = [
+        'name.required'     => 'Nama kategori wajib diisi.',
+        'name.string'       => 'Nama kategori harus berupa teks.',
+        'name.max'          => 'Nama kategori maksimal :max karakter.',
+        'name.unique'       => 'Nama kategori sudah dipakai.',
+        'is_active.boolean' => 'Status aktif tidak valid.',
+        'art.string'        => 'Gambar pustaka tidak valid.',
+        'art.max'           => 'Gambar pustaka tidak valid.',
+        'art.regex'         => 'Gambar pustaka tidak valid.',
+    ];
+
     /**
      * Daftar kategori + jumlah produk per kategori (withCount), dengan search
      * dan filter is_active. Paket FREE di-cap ke read limit kategori.
@@ -168,7 +179,7 @@ class CategoryController extends Controller
             ],
             'is_active' => ['nullable', 'boolean'],
             'art'       => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
-        ]);
+        ], self::VALIDATION_MESSAGES);
 
         $this->assertSlugFree($validated['name'], $request->user()->tenant_id);
 
@@ -209,12 +220,12 @@ class CategoryController extends Controller
         }
 
         $validated = $request->validate([
-            'name'      => ['sometimes', 'string', 'max:255',
+            'name'      => ['sometimes', 'required', 'string', 'max:255',
                 Rule::unique('categories', 'name')->where('tenant_id', $category->tenant_id)->ignore($id),
             ],
             'is_active' => ['nullable', 'boolean'],
             'art'       => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
-        ]);
+        ], self::VALIDATION_MESSAGES);
 
         // Update slug kalau nama berubah
         if (isset($validated['name'])) {

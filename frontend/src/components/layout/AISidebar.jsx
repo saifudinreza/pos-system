@@ -16,6 +16,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import useAiStore from "@/stores/aiStore";
+import useAuthStore from "@/stores/authStore";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -181,6 +182,8 @@ const QUICK_PROMPTS = [
  */
 export default function AISidebar({ isOpen, onClose, alwaysVisible = false, inSheet = false, isDev = false, onCollapse }) {
   const showUpgrade = useUpgradeModalStore((st) => st.show);
+  // Enterprise sudah kuota tertinggi, jadi tidak ditawari upgrade
+  const isEnterprise = useAuthStore((st) => (st.user?.effective_plan ?? st.user?.subscription_plan) === "enterprise");
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
   const {
@@ -335,13 +338,15 @@ export default function AISidebar({ isOpen, onClose, alwaysVisible = false, inSh
                 : "Kuota AI bulanan paket Free sudah habis. Paket Pro memberi 10 pertanyaan AI per hari."}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => showUpgrade("ai")}
-            className="mt-2 w-full py-1.5 text-xs font-black bg-brand-black text-white border-2 border-brand-black hover:bg-brand-black/90"
-          >
-            {isDaily ? "Lihat paket dengan kuota lebih besar" : "Lihat paket Pro"}
-          </button>
+          {!isEnterprise && (
+            <button
+              type="button"
+              onClick={() => showUpgrade("ai")}
+              className="mt-2 w-full py-1.5 text-xs font-black bg-brand-black text-white border-2 border-brand-black hover:bg-brand-black/90"
+            >
+              {isDaily ? "Lihat paket dengan kuota lebih besar" : "Lihat paket Pro"}
+            </button>
+          )}
         </div>
       )}
 

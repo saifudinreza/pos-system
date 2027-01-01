@@ -287,7 +287,7 @@ export default function OrdersPage() {
     {
       key: "id", label: "Aksi",
       render: (id, row) => (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <NeoButton size="sm" variant="secondary" onClick={() => openDetail(id)} disabled={loadingDetail}>
             Detail
           </NeoButton>

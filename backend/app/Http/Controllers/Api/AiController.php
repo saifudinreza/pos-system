@@ -126,25 +126,7 @@ class AiController extends Controller
      */
     public function usageToday(): JsonResponse
     {
-        $dailyLimit   = $this->dailyLimit();
-        $monthlyLimit = $this->monthlyLimit();
-
-        // Free pakai kuota bulanan, Pro/Enterprise pakai kuota harian
-        $isDaily    = $dailyLimit !== null;
-        $limit      = $dailyLimit ?? $monthlyLimit;
-        $used       = $isDaily ? $this->todayUsage() : $this->currentUsage();
-        $remaining  = $limit === null ? null : max(0, $limit - $used);
-
-        $warningAt = $limit === null ? 0 : (int) ceil($limit * $this->warningThresholdPct() / 100);
-        $isWarning = $remaining !== null && $remaining > 0 && $remaining <= $warningAt;
-
-        return response()->json([
-            'used'      => $used,
-            'remaining' => $remaining,
-            'limit'     => $limit,
-            'warning'   => $isWarning,
-            'period'    => $isDaily ? 'daily' : 'monthly',
-        ]);
+        return response()->json($this->usagePayload());
     }
 
     // =============================================================
@@ -615,10 +597,12 @@ class AiController extends Controller
                         ->sum('count')
                     : (int) $u->count;
                 $userLimit   = $u->user ? $this->limitForUser($u->user) : null;
+                $used        = $userLimit === null ? $used : min($used, $userLimit);
                 $remaining   = $userLimit === null ? null : max(0, $userLimit - $used);
 
                 return [
                     'user'       => $u->user->name ?? 'Unknown',
+                    'period'     => $isDailyPlan ? 'daily' : 'monthly',
                     'used'       => $used,
                     'remaining'  => $remaining,
                     'limit'      => $userLimit,
@@ -743,6 +727,8 @@ class AiController extends Controller
         $dailyLimit = $this->dailyLimit();
         $limit      = $dailyLimit ?? $this->monthlyLimit();
         $used       = $dailyLimit !== null ? $this->todayUsage() : $this->currentUsage();
+        // Pemakaian bisa melebihi limit (mis. turun dari Pro ke Free): tampilkan maksimal limit
+        $used       = $limit === null ? $used : min($used, $limit);
         $remaining  = $limit === null ? null : max(0, $limit - $used);
         $warningAt  = $limit === null ? 0 : (int) ceil($limit * $this->warningThresholdPct() / 100);
 
@@ -765,9 +751,11 @@ class AiController extends Controller
     {
         $dailyLimit = $this->dailyLimit();
 
-        $message = $dailyLimit !== null
-            ? 'Kuota harian AI sudah habis. Coba lagi besok, atau upgrade paket Enterprise untuk jatah lebih besar.'
-            : 'Kuota AI bulanan untuk paket FREE sudah habis. Upgrade ke Pro untuk jatah AI lebih besar.';
+        $message = match (true) {
+            $dailyLimit === null => 'Kuota AI bulanan untuk paket FREE sudah habis. Upgrade ke Pro untuk jatah AI lebih besar.',
+            $this->getEffectivePlan(request()->user()) === 'enterprise' => 'Kuota harian AI sudah habis. Coba lagi besok.',
+            default => 'Kuota harian AI sudah habis. Coba lagi besok, atau upgrade paket Enterprise untuk jatah lebih besar.',
+        };
 
         return response()->json([
             'message'       => $message,

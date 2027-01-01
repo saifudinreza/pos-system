@@ -370,9 +370,9 @@ export default function AiMonitoringPage() {
       </Section>
 
       {/* ── Per-User Usage ── */}
-      <Section title="Penggunaan Per User, Bulan Ini" Icon={IcoUsers}>
+      <Section title="Penggunaan Per User, Hari Ini" Icon={IcoUsers}>
         {users_today.length === 0 ? (
-          <p className="text-xs text-brand-black/30 font-mono">Belum ada user yang memakai AI bulan ini.</p>
+          <p className="text-xs text-brand-black/30 font-mono">Belum ada user yang memakai AI hari ini.</p>
         ) : (
           <div className="space-y-2">
             {users_today.map((u, i) => (
@@ -399,7 +399,7 @@ export default function AiMonitoringPage() {
                       <span className="text-[9px] font-black bg-red-500 text-white px-1.5 py-0.5 font-mono rounded">LIMIT TERCAPAI</span>
                     )}
                   </div>
-                  <span className="text-[10px] font-mono text-brand-black/40">{u.pct}% terpakai</span>
+                  <span className="text-[10px] font-mono text-brand-black/40">{u.pct}% terpakai {u.period === "daily" ? "hari ini" : "bulan ini"}</span>
                 </div>
                 <UsageBar used={u.used} limit={u.limit} nearLimit={u.near_limit} />
               </div>

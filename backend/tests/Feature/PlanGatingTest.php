@@ -164,6 +164,19 @@ class PlanGatingTest extends TestCase
             ->assertJsonPath('period', 'daily');
     }
 
+    public function test_ai_usage_over_limit_is_shown_as_limit(): void
+    {
+        // Turun dari Pro ke Free: pemakaian bulan berjalan lebih dari 5
+        $tenant = $this->makeTenant('Toko Turun Paket');
+        $admin  = $this->makeUser($tenant, 'admin', 'free');
+        AiChatUsage::create(['user_id' => $admin->id, 'usage_date' => \App\Support\BusinessTime::today(), 'count' => 9]);
+        Sanctum::actingAs($admin);
+
+        $this->getJson('/api/ai/usage-today')
+            ->assertOk()
+            ->assertJson(['period' => 'monthly', 'used' => 5, 'limit' => 5, 'remaining' => 0]);
+    }
+
     public function test_ai_query_blocked_after_monthly_limit_reached(): void
     {
         $tenant = $this->makeTenant('Toko A');

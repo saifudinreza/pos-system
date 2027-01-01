@@ -29,7 +29,8 @@ class ShiftController extends Controller
     public function current(Request $request): JsonResponse
     {
         // Cek shift aktif milik tenant (bukan per-user), semua kasir share 1 shift
-        $shift = Shift::where('status', 'open')
+        $shift = Shift::with('user')
+            ->where('status', 'open')
             ->latest('opened_at')
             ->first();
 
@@ -112,7 +113,7 @@ class ShiftController extends Controller
 
         return response()->json([
             'message' => "Shift {$validated['shift_name']} berhasil dibuka.",
-            'data'    => $this->formatShift($shift),
+            'data'    => $this->formatShift($shift->load('user')),
         ], 201);
     }
 
@@ -351,6 +352,7 @@ class ShiftController extends Controller
             'start_time'      => $shift->start_time ? substr($shift->start_time, 0, 5) : null,
             'end_time'        => $shift->end_time   ? substr($shift->end_time, 0, 5)   : null,
             'status'          => $shift->status,
+            'is_stale'        => $shift->isStale(),
             'opened_at'       => $shift->opened_at->wib()->format('d M Y H:i'),
             'closed_at'       => $shift->closed_at?->wib()->format('d M Y H:i'),
             'opening_balance' => (float) $shift->opening_balance,

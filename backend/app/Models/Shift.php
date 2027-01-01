@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Scopes\TenantScope;
+use App\Support\BusinessTime;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -93,6 +94,38 @@ class Shift extends Model
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Lupa ditutup: jam tutupnya sudah lewat dan harinya sudah berganti, atau
+     * dibuka lebih dari 24 jam lalu (WIB). Shift malam yang masih berjalan
+     * melewati tengah malam tidak dianggap basi (#78).
+     */
+    public function isStale(): bool
+    {
+        if ($this->status !== 'open') {
+            return false;
+        }
+
+        $now = BusinessTime::now();
+        $opened = $this->opened_at->wib();
+
+        if ($opened->lt($now->copy()->subDay())) {
+            return true;
+        }
+
+        if (! $this->start_time || ! $this->end_time) {
+            return false;
+        }
+
+        $end = $opened->copy()->setTimeFromTimeString($this->end_time);
+
+        // Shift malam yang dibuka sebelum tengah malam selesai besoknya
+        if ($this->end_time < $this->start_time && $end->lt($opened)) {
+            $end->addDay();
+        }
+
+        return $now->gt($end) && $now->toDateString() > $opened->toDateString();
     }
 
     /**

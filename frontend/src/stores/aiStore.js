@@ -118,7 +118,7 @@ const useAiStore = create((set) => ({
         isLoading:       false,
         totalTokensUsed: state.totalTokensUsed + (data.tokens_used ?? 0),
         dailyUsage: usageUpdate
-          ? { used: usageUpdate.used, remaining: usageUpdate.remaining, limit: usageUpdate.limit }
+          ? usageUpdate
           : {
               ...state.dailyUsage,
               used:      state.dailyUsage.used + 1,
@@ -186,7 +186,7 @@ const useAiStore = create((set) => ({
         isLoading:       false,
         totalTokensUsed: state.totalTokensUsed + (data.tokens_used ?? 0),
         dailyUsage: usageUpdateStock
-          ? { used: usageUpdateStock.used, remaining: usageUpdateStock.remaining, limit: usageUpdateStock.limit }
+          ? usageUpdateStock
           : { ...state.dailyUsage, used: state.dailyUsage.used + 1, remaining: Math.max(0, state.dailyUsage.remaining - 1) },
         limitReached: usageUpdateStock ? usageUpdateStock.remaining === 0 : state.limitReached,
         usageWarning: usageUpdateStock ? (usageUpdateStock.warning === true) : state.usageWarning,
@@ -243,7 +243,7 @@ const useAiStore = create((set) => ({
         isLoading:       false,
         totalTokensUsed: state.totalTokensUsed + (data.tokens_used ?? 0),
         dailyUsage: usageUpdateRec
-          ? { used: usageUpdateRec.used, remaining: usageUpdateRec.remaining, limit: usageUpdateRec.limit }
+          ? usageUpdateRec
           : { ...state.dailyUsage, used: state.dailyUsage.used + 1, remaining: Math.max(0, state.dailyUsage.remaining - 1) },
         limitReached: usageUpdateRec ? usageUpdateRec.remaining === 0 : state.limitReached,
         usageWarning: usageUpdateRec ? (usageUpdateRec.warning === true) : state.usageWarning,

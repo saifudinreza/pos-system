@@ -36,9 +36,6 @@ export const PLANS = {
       ai_monthly_limit: 5,
       reports_download: false,
       analytics_charts: true,
-      multi_branch: false,
-      priority_support: false,
-      api_access: false,
     },
     limits: {
       products: "Maks. 50 produk",
@@ -59,9 +56,6 @@ export const PLANS = {
       ai_monthly_limit: null,
       reports_download: true,
       analytics_charts: true,
-      multi_branch: false,
-      priority_support: true,
-      api_access: false,
     },
     limits: {
       products: "Produk tidak terbatas",
@@ -82,9 +76,6 @@ export const PLANS = {
       ai_monthly_limit: null,
       reports_download: true,
       analytics_charts: true,
-      multi_branch: true,
-      priority_support: true,
-      api_access: true,
     },
     limits: {
       products: "Produk tidak terbatas",

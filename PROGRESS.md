@@ -658,3 +658,9 @@
 - **Queue**: `retry_after` 90 → 330 (harus lebih besar dari timeout worker 300), worker otomatis hidup lagi kalau berhenti.
 - **Seeder tidak lagi jalan tiap server start.** Untuk database baru: set env `RUN_SEEDER=true` sekali, lalu hapus.
 - Suite backend 424 tes lulus. Image Docker belum di-build di lokal (Docker tidak terpasang), jadi cek log build Render saat deploy.
+
+## 1 Januari 2027, Perbaikan QA: #76, #81, #83, #82, #89, #91, #95, #80
+
+- Delapan PR bertumpuk (#110 sampai PR validasi produk), dasar `main`. **Merge berurutan setelah #107.** Belum ada yang di-merge.
+- Isi: margin dari harga jual, filter stok menipis dari tautan, saran uang tunai, label kuota AI, detail Midtrans hanya untuk pembayaran digital, klaim paket yang belum ada dihapus, jumlah keranjang bisa diketik, validasi form produk berbahasa Indonesia.
+- Suite backend 474 tes lulus, `npm run build` lulus. **Belum dicek di browser**, lihat "Cek manual" di tiap PR.
