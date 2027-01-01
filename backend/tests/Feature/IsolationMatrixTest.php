@@ -375,7 +375,7 @@ class IsolationMatrixTest extends TestCase
         $b = $this->store('B', orders: 2);
 
         foreach ($fetch($a['admin']) as $uri => $response) {
-            $this->assertSame($before[$uri], $response, $uri);
+            $this->assertSame($this->unordered($before[$uri]), $this->unordered($response), $uri);
         }
         // Bukti data uji cukup peka: dilihat dari toko B, jawabannya berbeda
         $other = $fetch($b['admin']);
@@ -508,13 +508,31 @@ class IsolationMatrixTest extends TestCase
         $productB = $this->store('B', orders: 2)['product'];
         $after = $prompts();
 
-        $this->assertSame($before, $after);
+        $lines = fn (array $prompts) => array_map(
+            fn ($prompt) => $this->unordered(array_map(fn ($line) => rtrim($line, ','), explode("\n", $prompt))),
+            $prompts
+        );
+        $this->assertSame($lines($before), $lines($after));
         $this->assertStringContainsString('Produk-A', implode($after));
         $this->assertStringNotContainsString('RAHASIA-B', implode($after));
 
         $id = $this->postJson('/api/ai/recommend', ['query' => 'tanya', 'product_id' => $productB->id])
             ->assertStatus(202)->json('job_id');
         $this->assertStringNotContainsString('RAHASIA-B', AiJob::find($id)->prompt);
+    }
+
+    /** Abaikan urutan daftar: data seri (jumlah/waktu sama) tidak punya urutan pasti di MySQL. */
+    private function unordered(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $value = array_map(fn ($item) => $this->unordered($item), $value);
+        if (array_is_list($value)) {
+            usort($value, fn ($x, $y) => json_encode($x) <=> json_encode($y));
+        }
+
+        return $value;
     }
 
     /**
