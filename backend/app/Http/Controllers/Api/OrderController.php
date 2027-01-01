@@ -588,6 +588,7 @@ class OrderController extends Controller
     private function paidOnlyByDigitalBill(Order $order): bool
     {
         $settled = Transaction::where('order_id', $order->id)->where('status', 'settlement')
+            ->lockForUpdate() // baca data terbaru, bukan snapshot awal transaksi (TiDB)
             ->get(['snap_token', 'payment_method']);
 
         return $settled->isNotEmpty()
