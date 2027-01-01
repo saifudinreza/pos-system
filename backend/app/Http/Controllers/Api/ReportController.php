@@ -101,8 +101,7 @@ class ReportController extends Controller
             ")
             ->first();
 
-        $orderTotals = Order::where('status', 'paid')
-            ->whereBetween('created_at', $range)
+        $orderTotals = Order::where(Order::settledIn($range))
             // customer_id = pembeli (dari nomor HP). user_id adalah kasir.
             ->selectRaw('COUNT(*) as total_orders, COUNT(DISTINCT customer_id) as total_customers')
             ->first();
@@ -113,9 +112,8 @@ class ReportController extends Controller
         // Modal terjual = jumlah item × harga modal saat transaksi (snapshot).
         // Item tanpa cost (produk lama / belum diisi) dihitung 0.
         $itemTotals = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->where('orders.status', 'paid')
+            ->where(Order::settledIn($range))
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', $range)
             ->selectRaw('
                 COALESCE(SUM(order_items.quantity), 0) as items,
                 COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs
@@ -178,9 +176,8 @@ class ReportController extends Controller
         // ===== TOP PRODUCTS, produk terlaris =====
         $topProducts = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->where('orders.status', 'paid')
+            ->where(Order::settledIn($range))
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', $range)
             ->selectRaw('
                 products.id,
                 products.name,

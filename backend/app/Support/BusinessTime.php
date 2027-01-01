@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Waktu toko (WIB, config app.business_timezone). Database tetap menyimpan UTC;
@@ -26,6 +27,12 @@ class BusinessTime
     public static function range(string $from, string $to): array
     {
         $tz = config('app.business_timezone');
+
+        foreach ([$from, $to] as $date) {
+            if (! Carbon::hasFormat($date, 'Y-m-d')) {
+                throw ValidationException::withMessages(['date' => 'Format tanggal harus YYYY-MM-DD.']);
+            }
+        }
 
         return [
             Carbon::parse($from, $tz)->startOfDay()->utc(),

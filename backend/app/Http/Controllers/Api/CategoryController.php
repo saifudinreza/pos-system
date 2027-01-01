@@ -170,6 +170,8 @@ class CategoryController extends Controller
             'art'       => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
         ]);
 
+        $this->assertSlugFree($validated['name'], $request->user()->tenant_id);
+
         $category = Category::create(array_merge($validated, [
             'tenant_id' => $request->user()->tenant_id,
         ]));
@@ -216,6 +218,7 @@ class CategoryController extends Controller
 
         // Update slug kalau nama berubah
         if (isset($validated['name'])) {
+            $this->assertSlugFree($validated['name'], $category->tenant_id, $id);
             $validated['slug'] = Str::slug($validated['name']);
             // ↑ Generate ulang slug sesuai nama baru
         }
@@ -299,5 +302,20 @@ class CategoryController extends Controller
             // ↑ ?? 0 = fallback ke 0 kalau withCount() tidak dipakai
             'created_at'     => $category->created_at->wib()->format('d M Y'),
         ];
+    }
+
+    /** "Minuman" dan "Minuman!" punya slug sama → 422, bukan error 500 dari index unik. */
+    private function assertSlugFree(string $name, ?int $tenantId, ?int $ignoreId = null): void
+    {
+        $taken = Category::where('tenant_id', $tenantId)
+            ->where('slug', Str::slug($name))
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+
+        if ($taken) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'name' => 'Nama kategori ini terlalu mirip dengan kategori yang sudah ada.',
+            ]);
+        }
     }
 }

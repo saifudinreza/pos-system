@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Shift;
+use App\Models\Order;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -204,6 +206,11 @@ class UserController extends Controller
             ], ['tenant_id' => $validated['tenant_id']]);
         }
 
+        // Dinonaktifkan atau password diganti orang lain → sesi lama tidak berlaku
+        if (Auth::id() !== $user->id && (! $user->is_active || isset($validated['password']))) {
+            $user->tokens()->delete();
+        }
+
         return response()->json([
             'message' => 'Data user berhasil diupdate.',
             'data'    => $this->formatUser($user->fresh()),
@@ -232,6 +239,14 @@ class UserController extends Controller
 
         if ($user->role === 'developer') {
             return response()->json(['message' => 'Akun developer tidak bisa dihapus melalui panel ini.'], 422);
+        }
+
+        // orders & shifts ikut terhapus (cascade) bersama user, termasuk transaksinya
+        if (Order::withoutGlobalScopes()->where('user_id', $user->id)->exists()
+            || Shift::withoutGlobalScopes()->where('user_id', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'User ini punya riwayat penjualan atau shift, jadi tidak bisa dihapus. Nonaktifkan saja akunnya.',
+            ], 422);
         }
 
         $name = $user->name;
@@ -313,6 +328,9 @@ class UserController extends Controller
         }
 
         $user->update(['is_active' => ! $user->is_active]);
+        if (! $user->is_active) {
+            $user->tokens()->delete(); // langsung keluar dari semua perangkat
+        }
 
         \App\Services\AuditLogService::log($user->is_active ? 'activated' : 'deactivated', 'user', $user->id, null, [
             'is_active' => $user->is_active,

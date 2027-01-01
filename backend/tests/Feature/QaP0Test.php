@@ -179,7 +179,84 @@ class QaP0Test extends TestCase
         ]])->assertStatus(422);
     }
 
+    public function test_old_app_offline_order_without_rate_keeps_eleven_percent(): void
+    {
+        $this->tenant->update(['tax_enabled' => false]);
+        $this->postJson('/api/sync/orders', ['orders' => [[
+            'client_uuid' => (string) str()->uuid(), 'device_created_at' => now()->toIso8601String(), 'payment_method' => 'cash',
+            'items' => [['product_id' => $this->product->id, 'quantity' => 1, 'price_seen' => 4000]],
+        ]]])->assertOk();
+
+        $this->assertEquals(4440, Order::first()->total);
+    }
+
+    public function test_order_paid_after_midnight_keeps_profit_on_payment_day(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-04 23:50', 'Asia/Jakarta')->utc());
+        $id = $this->postJson('/api/orders', ['items' => [['product_id' => $this->product->id, 'quantity' => 1]]])->json('data.id');
+        $this->assertStringStartsWith('ORD-20261204-', Order::find($id)->order_number);
+        Carbon::setTestNow(Carbon::parse('2026-12-05 00:10', 'Asia/Jakarta')->utc());
+        $this->patchJson("/api/orders/{$id}/status", ['status' => 'paid'])->assertOk();
+
+        $this->assertEquals(0, $this->summary('2026-12-04')['gross_profit']);
+        $paid = $this->summary('2026-12-05');
+        $this->assertEquals(1500, $paid['gross_profit']);
+        $this->assertEquals(1, $paid['total_orders']);
+    }
+
+    public function test_invalid_date_filter_is_rejected(): void
+    {
+        $this->getJson('/api/orders?date_from=abc')->assertStatus(422);
+        $this->getJson('/api/transactions?date_to=2026-13-40')->assertStatus(422);
+        $this->getJson('/api/reports/sales?date_from=abc')->assertStatus(422);
+    }
+
+    public function test_stock_pdf_shows_cost_value(): void
+    {
+        $html = view('reports.stock', ['products' => Product::with('category')->get(), 'generated_at' => '-'])->render();
+        $this->assertStringContainsString('Rp 25.000', $html);
+    }
+
+    // ── #88 info teknis AI ──
+
+    public function test_ai_job_hides_provider_from_store_owner(): void
+    {
+        $job = \App\Models\AiJob::create([
+            'user_id' => $this->admin->id, 'type' => 'sales_analysis', 'status' => 'completed', 'query' => 'q', 'prompt' => 'p',
+            'response' => 'jawaban', 'provider' => 'groq', 'model' => 'm', 'tokens_used' => 9,
+        ]);
+        $data = $this->getJson("/api/ai/jobs/{$job->id}")->assertOk()->json('data.data');
+
+        $this->assertSame(['response' => 'jawaban'], $data);
+    }
+
     // ── #73 kelola user ──
+
+    public function test_cashier_with_sales_cannot_be_deleted(): void
+    {
+        $kasir = User::factory()->create(['tenant_id' => $this->tenant->id, 'role' => 'kasir']);
+        Sanctum::actingAs($kasir);
+        $this->sell();
+
+        Sanctum::actingAs($this->admin);
+        $this->deleteJson("/api/users/{$kasir->id}")->assertStatus(422);
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseCount('transactions', 1);
+    }
+
+    public function test_deactivating_cashier_revokes_tokens(): void
+    {
+        $kasir = User::factory()->create(['tenant_id' => $this->tenant->id, 'role' => 'kasir']);
+        $kasir->createToken('hp');
+        $this->patchJson("/api/users/{$kasir->id}/toggle")->assertOk();
+        $this->assertSame(0, $kasir->tokens()->count());
+    }
+
+    public function test_similar_category_name_is_rejected(): void
+    {
+        $this->postJson('/api/categories', ['name' => 'Minuman!'])->assertStatus(422);
+    }
+
 
     public function test_admin_manages_only_own_cashiers(): void
     {

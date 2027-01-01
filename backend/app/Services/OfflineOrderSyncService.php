@@ -176,7 +176,8 @@ class OfflineOrderSyncService
         // Uang sudah diterima memakai tarif di perangkat. Kalau admin mengubah
         // setelan PPN sesudahnya, order tetap mengikuti yang dibayar pelanggan.
         $tenantRate = Tax::rateFor($user->tenant);
-        $taxRate    = isset($data['tax_rate']) ? (float) $data['tax_rate'] : $tenantRate;
+        // Aplikasi kasir versi lama tidak mengirim tarif dan selalu memungut 11%.
+        $taxRate    = (float) ($data['tax_rate'] ?? Tax::RATE);
         if ($taxRate !== $tenantRate) {
             $flags[] = ['type' => 'tax_changed', 'tax_rate' => $taxRate];
         }

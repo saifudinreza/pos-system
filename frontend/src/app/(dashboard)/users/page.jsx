@@ -379,7 +379,7 @@ export default function UsersPage() {
             <Trash2 size={20} className="text-red-500 shrink-0" />
             <div>
               <p className="font-bold text-sm text-red-800">Tindakan ini tidak bisa dibatalkan!</p>
-              <p className="text-xs text-red-600 mt-0.5">Semua data terkait user ini akan ikut terhapus.</p>
+              <p className="text-xs text-red-600 mt-0.5">Kasir yang punya riwayat penjualan atau shift tidak bisa dihapus, nonaktifkan saja.</p>
             </div>
           </div>
           {deleteModal.data && (

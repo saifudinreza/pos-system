@@ -11,10 +11,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('categories', fn (Blueprint $t) => $t->unique(['tenant_id', 'slug']));
-        Schema::table('categories', fn (Blueprint $t) => $t->dropUnique(['slug']));
-        Schema::table('products', fn (Blueprint $t) => $t->unique(['tenant_id', 'sku']));
-        Schema::table('products', fn (Blueprint $t) => $t->dropUnique(['sku']));
+        // DDL di MySQL/TiDB tidak di-rollback: cek dulu supaya aman diulang kalau gagal di tengah
+        foreach (['categories' => 'slug', 'products' => 'sku'] as $table => $column) {
+            if (! Schema::hasIndex($table, ['tenant_id', $column], 'unique')) {
+                Schema::table($table, fn (Blueprint $t) => $t->unique(['tenant_id', $column]));
+            }
+            if (Schema::hasIndex($table, [$column], 'unique')) {
+                Schema::table($table, fn (Blueprint $t) => $t->dropUnique([$column]));
+            }
+        }
     }
 
     public function down(): void

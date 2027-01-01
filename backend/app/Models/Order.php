@@ -104,6 +104,22 @@ class Order extends Model
 
     // ===== HELPER =====
 
+    /**
+     * Syarat query: order lunas yang DIBAYAR dalam rentang UTC ini. Dipakai
+     * bersama pendapatan (transactions.paid_at) supaya modal dan laba jatuh di
+     * hari yang sama walau order dibuat sebelum tengah malam. whereExists: satu
+     * order tetap dihitung sekali. Pakai: ->where(Order::settledIn($range))
+     */
+    public static function settledIn(array $range): \Closure
+    {
+        return fn ($q) => $q->where('orders.status', 'paid')->whereExists(
+            fn ($t) => $t->selectRaw('1')->from('transactions')
+                ->whereColumn('transactions.order_id', 'orders.id')
+                ->where('transactions.status', 'settlement')
+                ->whereBetween('transactions.paid_at', $range)
+        );
+    }
+
     /** Nama pembeli untuk tampilan. Tanpa nomor HP = pelanggan umum. */
     public function customerLabel(): string
     {
@@ -125,7 +141,7 @@ class Order extends Model
         // ditambah cek lintas tenant (withoutGlobalScopes) untuk jaga-jaga.
         // Nomor format lama tetap valid, tidak ada data yang diubah.
         $alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-        $date     = now()->format('Ymd');
+        $date     = \App\Support\BusinessTime::now()->format('Ymd');
 
         do {
             $suffix = '';

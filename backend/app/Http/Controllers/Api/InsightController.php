@@ -40,7 +40,7 @@ class InsightController extends Controller
             'message'      => 'Data insight berhasil diambil.',
             'data'         => $insights->map(fn($i) => $this->format($i)),
             'generated_at' => $insights->first()?->created_at?->wib()->format('d M Y H:i'),
-            // Lebih dari 7 hari = angka minggu lama, frontend meminta diperbarui
+            // Lebih dari 7 hari = angka minggu lama (#101)
             'is_stale'     => (bool) $insights->first()?->created_at?->lt(now()->subDays(7)),
         ]);
     }

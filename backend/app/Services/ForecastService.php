@@ -106,7 +106,7 @@ class ForecastService
             'total'         => (int) round(array_sum(array_column($forecast, 'predicted'))),
             'confidence'    => $daysWithData >= 21 ? 'tinggi' : ($daysWithData >= 10 ? 'sedang' : 'rendah'),
             'based_on_days' => $daysWithData,
-            // Prediksi dari segelintir hari menyesatkan; frontend menyembunyikannya
+            // Prediksi dari segelintir hari menyesatkan (#90)
             'enough_data'   => $daysWithData >= self::MIN_DAYS,
             'min_days'      => self::MIN_DAYS,
         ];

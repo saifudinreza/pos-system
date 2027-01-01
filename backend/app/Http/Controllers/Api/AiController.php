@@ -199,17 +199,14 @@ class AiController extends Controller
             $revenue = (float) $sales->revenue;
 
             $items = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
-                ->where('orders.status', 'paid')
+                ->where(Order::settledIn([$start, $end]))
                 ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-                ->whereBetween('orders.created_at', [$start, $end])
                 ->selectRaw('COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs,
                     SUM(CASE WHEN order_items.cost IS NULL THEN 1 ELSE 0 END) as without_cost')
                 ->first();
             $profit = $revenue - (float) $items->cogs;
 
-            $orders = Order::where('status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
-                ->count();
+            $orders = Order::where(Order::settledIn([$start, $end]))->count();
             // ↑ Order punya TenantScope → filter tenant otomatis di global scope
             // (berbeda dengan Transaction yang harus di-whereHas manual di atas).
 
@@ -226,9 +223,8 @@ class AiController extends Controller
 
         $topProducts = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->where('orders.status', 'paid')
+            ->where(Order::settledIn($periods['bulan_ini']))
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', $periods['bulan_ini'])
             ->selectRaw('
                 products.name,
                 products.sku,
@@ -319,12 +315,15 @@ class AiController extends Controller
         ];
 
         if ($job->status === 'completed') {
-            $data['data'] = [
-                'response'    => $job->response,
-                'tokens_used' => $job->tokens_used,
-                'provider'    => $job->provider,
-                'model'       => $job->model,
-            ];
+            $data['data'] = ['response' => $job->response];
+            // Info teknis bukan urusan pemilik toko
+            if ($user->role === 'developer') {
+                $data['data'] += [
+                    'tokens_used' => $job->tokens_used,
+                    'provider'    => $job->provider,
+                    'model'       => $job->model,
+                ];
+            }
             $data['usage'] = $this->usagePayload();
         } elseif ($job->status === 'failed') {
             $data['error'] = 'AI sedang tidak tersedia. Coba beberapa saat lagi.';
@@ -564,7 +563,7 @@ class AiController extends Controller
             'today' => [
                 'requests'         => AiQueryLog::whereDate('created_at', $today)->tap($scopeFn)->count(),
                 'tokens'           => $todayTokens,
-                'active_users'     => AiChatUsage::whereDate('usage_date', $today)->tap($scopeFn)->count(),
+                'active_users'     => AiChatUsage::whereDate('usage_date', BusinessTime::today())->tap($scopeFn)->count(),
                 'high_token_usage' => $todayTokens >= $tokenAlert,
             ],
             'week' => [
@@ -602,7 +601,7 @@ class AiController extends Controller
         // Pro/Enterprise memakai kuota HARIAN → used = pemakaian hari ini;
         // Free memakai kuota BULANAN → used = total sejak awal bulan.
         $usersToday = AiChatUsage::with('user')
-            ->whereDate('usage_date', $today)
+            ->whereDate('usage_date', BusinessTime::today())
             ->tap($scopeFn)
             ->orderByDesc('count')
             ->get()

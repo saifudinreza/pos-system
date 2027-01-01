@@ -293,10 +293,10 @@ class SubscriptionController extends Controller
                     'user_email'   => $user->email,
                     'plan'         => $user->subscription_plan ?? 'free',
                     'status'       => $status,
-                    'started_at'   => $activeSub?->paid_at?->format('Y-m-d')
-                                   ?? $activeSub?->created_at?->format('Y-m-d')
-                                   ?? $user->created_at->format('Y-m-d'),
-                    'expires_at'   => $activeSub?->expires_at?->format('Y-m-d'),
+                    'started_at'   => $activeSub?->paid_at?->wib()->format('Y-m-d')
+                                   ?? $activeSub?->created_at?->wib()->format('Y-m-d')
+                                   ?? $user->created_at->wib()->format('Y-m-d'),
+                    'expires_at'   => $activeSub?->expires_at?->wib()->format('Y-m-d'),
                     'is_trial'     => false,
                     'is_developer' => false,
                     'is_active'    => $user->is_active,
