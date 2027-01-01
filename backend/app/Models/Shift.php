@@ -85,7 +85,8 @@ class Shift extends Model
      */
     public function user()
     {
-        return $this->belongsTo(User::class);
+        // Tanpa TenantScope: kasir yang sudah pindah toko tetap tampil di riwayat toko lama
+        return $this->belongsTo(User::class)->withoutGlobalScope(TenantScope::class);
     }
 
     /**

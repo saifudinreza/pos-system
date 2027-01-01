@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Exceptions\FonnteApiException;
+use App\Exceptions\FonnteLimitException;
 use App\Exceptions\FonnteNetworkException;
 use App\Exceptions\FonnteNotConfiguredException;
 use App\Models\Order;
@@ -72,6 +73,10 @@ class SendWhatsAppReceipt implements ShouldQueue
             // Token belum dikonfigurasi — non-retryable, jangan re-throw.
             // Job dianggap selesai (success) tapi struk tidak terkirim.
             Log::warning("WhatsApp struk tidak terkirim (token belum dikonfigurasi): order {$order->order_number}");
+            return;
+
+        } catch (FonnteLimitException $e) {
+            Log::warning("WhatsApp struk tidak terkirim: {$e->getMessage()} | order {$order->order_number}");
             return;
 
         } catch (FonnteApiException $e) {
