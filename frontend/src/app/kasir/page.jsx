@@ -51,6 +51,8 @@ import SwipeRow            from "@/components/mobile/SwipeRow";
 import ProductArt          from "@/components/ui/ProductArt";
 import ArtPicker           from "@/components/ui/ArtPicker";
 import CameraScanner       from "@/components/kasir/CameraScanner";
+import { ParkSheet, ParkedList } from "@/components/kasir/ParkedOrders";
+import { listParked, parkCart } from "@/lib/offline/parked";
 import { createKeyBuffer, findBySku } from "@/lib/barcode";
 import { neoButtonClass }  from "@/components/ui/NeoButton";
 import { toast }           from "@/stores/toastStore";
@@ -59,7 +61,7 @@ import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
-import { reconcileCart }  from "@/lib/cartStorage";
+import { EMPTY_CART, reconcileCart, saveCart } from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
 import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
@@ -1686,6 +1688,75 @@ export default function KasirPage() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
+  // ── Pesanan tersimpan (parkir) ──
+  const parkedOrders = useLiveQuery(() => listParked(user?.tenant_id), [user?.tenant_id], []);
+  const [parkOpen,   setParkOpen]   = useState(false);
+  const [parkedOpen, setParkedOpen] = useState(false);
+  const [parkBusy,   setParkBusy]   = useState(false);
+
+  /** parkOrder, Simpan keranjang aktif. Dikosongkan hanya kalau sudah tersimpan. */
+  const parkOrder = async (name) => {
+    const cart = useCartStore.getState();
+    if (parkBusy || !cart.items.length) return;
+    setParkBusy(true);
+    try {
+      await parkCart(user?.tenant_id, cart, name);
+      // Dialog sempat ditutup dan keranjang berubah: jangan dikosongkan
+      if (useCartStore.getState().items === cart.items) {
+        useCartStore.setState({ ...EMPTY_CART });
+        setMethod("cash");
+      }
+      setParkOpen(false);
+      toast("Pesanan disimpan.", "success");
+    } catch (err) {
+      toast("Gagal menyimpan pesanan, keranjang tidak diubah: " + (err?.message ?? err), "error");
+    } finally {
+      setParkBusy(false);
+    }
+  };
+
+  /**
+   * resumeOrder, Lanjutkan pesanan tersimpan. Harga & stok dicocokkan lagi;
+   * keranjang aktif disimpan dulu, tidak ditimpa.
+   */
+  const resumeOrder = async (id) => {
+    if (parkBusy) return;
+    if (useCartStore.getState().items.length
+        && !confirm("Keranjang masih berisi. Simpan dulu keranjang ini, lalu lanjutkan pesanan yang dipilih?")) return;
+    setParkBusy(true);
+    try {
+      await pullCatalog().catch(() => {});
+      const order = await db.parked.get(id);
+      if (!order || order.tenant_id !== user?.tenant_id) {
+        toast("Pesanan ini sudah tidak ada.", "error");
+        return;
+      }
+      let next = { items: order.items, notice: "" };
+      if ((await getMeta("tenant_id")) === user.tenant_id) next = reconcileCart(order.items, await db.products.toArray());
+      if (!next.items.length) {
+        toast(`${next.notice}\nPesanan tetap tersimpan.`, "error");
+        return;
+      }
+      const active = useCartStore.getState();
+      if (active.items.length) await parkCart(user.tenant_id, active);
+      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "" });
+      setParkedOpen(false);
+      if (next.notice) toast(next.notice, "error");
+      // Hapus dari daftar hanya kalau keranjang sudah benar-benar tersimpan
+      const restored = useCartStore.getState();
+      if (saveCart(restored.owner, restored)) await db.parked.delete(id);
+    } catch (err) {
+      toast("Gagal melanjutkan pesanan: " + (err?.message ?? err), "error");
+    } finally {
+      setParkBusy(false);
+    }
+  };
+
+  const deleteParked = (order) => {
+    if (!confirm("Hapus pesanan tersimpan ini?")) return;
+    db.parked.delete(order.id).catch(() => toast("Gagal menghapus pesanan.", "error"));
+  };
+
   // Total item di keranjang (jumlah unit, bukan jenis produk)
   // Dipakai untuk badge di tombol  mobile
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
@@ -1735,6 +1806,23 @@ export default function KasirPage() {
           </button>
         </div>
       </div>
+
+      {(items.length > 0 || parkedOrders.length > 0) && (
+        <div className="px-5 pb-2 flex gap-2 shrink-0">
+          {items.length > 0 && (
+            <button type="button" onClick={() => setParkOpen(true)}
+              className="flex-1 min-h-[44px] rounded-xl text-sm font-semibold ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream">
+              Simpan pesanan
+            </button>
+          )}
+          {parkedOrders.length > 0 && (
+            <button type="button" onClick={() => setParkedOpen(true)}
+              className="flex-1 min-h-[44px] rounded-xl text-sm font-semibold ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream">
+              Tersimpan ({parkedOrders.length})
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 scrollbar-thin">
         {items.length === 0 ? (
@@ -1937,6 +2025,14 @@ export default function KasirPage() {
           </div>
         </PullToRefresh>
 
+        {/* Keranjang kosong di HP: jalan ke daftar pesanan tersimpan */}
+        {totalItems === 0 && parkedOrders.length > 0 && (
+          <button type="button" onClick={() => setParkedOpen(true)}
+            className="lg:hidden absolute z-20 right-4 bottom-7 h-12 px-5 rounded-full bg-brand-black text-white text-sm font-semibold shadow-lift">
+            Tersimpan ({parkedOrders.length})
+          </button>
+        )}
+
         {/* Tombol keranjang mengambang, HP & tablet */}
         <AnimatePresence>
           {totalItems > 0 && (
@@ -1979,6 +2075,10 @@ export default function KasirPage() {
       </div>
     )}
     </div>
+
+    <ParkSheet isOpen={parkOpen} onClose={() => setParkOpen(false)} busy={parkBusy} onSave={parkOrder} />
+    <ParkedList isOpen={parkedOpen} onClose={() => setParkedOpen(false)} orders={parkedOrders}
+      busy={parkBusy} onResume={resumeOrder} onDelete={deleteParked} />
 
     {/* Scan barcode dengan kamera */}
     <BottomSheet isOpen={cameraOpen} onClose={() => setCameraOpen(false)} title="Scan barcode" size="sm">

@@ -14,11 +14,15 @@ export function loadCart(key) {
   return EMPTY_CART;
 }
 
+/** @returns {boolean} false = tidak tersimpan (penyimpanan penuh atau diblokir) */
 export function saveCart(key, { items, customerPhone, notes }) {
   try {
     if (!items.length && !customerPhone && !notes) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, JSON.stringify({ items, customerPhone, notes }));
-  } catch { /* penuh atau diblokir: keranjang tetap jalan di memori */ }
+    return true;
+  } catch {
+    return false; // penuh atau diblokir: keranjang tetap jalan di memori
+  }
 }
 
 export function removeCart(key) {
