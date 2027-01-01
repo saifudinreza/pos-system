@@ -205,7 +205,7 @@ class UserController extends Controller
             return $blocked;
         }
         $newTenantId = array_key_exists('tenant_id', $validated) ? $validated['tenant_id'] : $user->tenant_id;
-        if ((isset($validated['role']) || array_key_exists('tenant_id', $validated))
+        if (($newRole !== $user->role || $newTenantId != $user->tenant_id)
             && $blocked = $this->rejectMissingStore($newRole, $newTenantId)) {
             return $blocked;
         }

@@ -47,7 +47,7 @@ class AccountStoreTest extends TestCase
         $this->patchJson("/api/users/{$loose->id}/role", ['role' => 'admin'])->assertStatus(422);
 
         // Akun lama tanpa toko masih bisa diperbaiki
-        $this->putJson("/api/users/{$loose->id}", ['name' => 'Nama Baru'])->assertOk();
+        $this->putJson("/api/users/{$loose->id}", ['name' => 'Nama Baru', 'role' => 'user'])->assertOk();
         $this->putJson("/api/users/{$loose->id}", ['tenant_id' => $store->id])->assertOk();
     }
 

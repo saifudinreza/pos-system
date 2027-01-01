@@ -123,6 +123,7 @@ class SendReceiptTest extends TestCase
 
     public function test_daily_limits_count_only_delivered_receipts_and_reset_next_day(): void
     {
+        $this->travelTo('2027-01-05 16:59:00'); // 23.59 WIB
         config(['services.fonnte.daily_limit_per_order' => 2, 'services.fonnte.daily_limit_per_store' => 3]);
         Http::fake(['api.fonnte.com/*' => Http::sequence()
             ->push(['status' => false])->whenEmpty(Http::response(['status' => true]))]);
@@ -145,9 +146,24 @@ class SendReceiptTest extends TestCase
         Sanctum::actingAs($other);
         $this->postJson('/api/orders/' . $this->makeOrder($other)->id . '/receipt')->assertOk();
 
-        $this->travel(1)->days();
+        $this->travelTo('2027-01-05 17:01:00'); // 00.01 WIB, tanggal UTC belum berganti
         Sanctum::actingAs($this->kasir);
         $this->postJson("/api/orders/{$third->id}/receipt")->assertOk();
+    }
+
+    public function test_cache_failure_after_delivery_still_counts_as_sent(): void
+    {
+        Http::fake(['api.fonnte.com/*' => Http::response(['status' => true])]);
+        \Illuminate\Support\Facades\RateLimiter::swap(new class(app('cache')->store()) extends \Illuminate\Cache\RateLimiter {
+            public function hit($key, $decaySeconds = 60)
+            {
+                throw new \RuntimeException('cache mati');
+            }
+        });
+        $order = $this->makeOrder($this->kasir);
+
+        (new \App\Jobs\SendWhatsAppReceipt($order->id))->handle(app(\App\Services\WhatsAppService::class));
+        Http::assertSentCount(1);
     }
 
     public function test_rejected_message_is_reported_as_failed(): void

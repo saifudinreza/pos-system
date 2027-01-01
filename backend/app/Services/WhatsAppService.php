@@ -83,9 +83,12 @@ class WhatsAppService
 
         // Fonnte membalas 200 dengan status:false kalau pesan ditolak
         if ($response->successful() && $response->json('status') !== false) {
-            foreach (array_keys($limits) as $key) {
-                RateLimiter::hit($key, 86400);
-            }
+            // Struk sudah terkirim: gangguan cache tidak boleh memicu kirim ulang
+            rescue(function () use ($limits) {
+                foreach (array_keys($limits) as $key) {
+                    RateLimiter::hit($key, 86400);
+                }
+            });
             Log::info("Struk WA terkirim ke {$order->customer_phone} untuk order {$order->order_number}");
             return;
         }

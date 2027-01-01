@@ -4,15 +4,15 @@
 // Upgrade Success, Halaman setelah pembayaran Midtrans berhasil
 //
 // Aktivasi plan terjadi via WEBHOOK Midtrans di backend (bisa telat
-// beberapa detik). Halaman ini mem-poll fetchCurrentUser() tiap 5 detik
-// (maks 6×) sampai user.subscription_plan cocok dengan plan yang dibeli,
-// baru tombol "Ke Dashboard" aktif.
+// beberapa detik). Halaman ini mengecek GET /subscription tiap 5 detik
+// (maks 6×) sampai tagihannya lunas dan paketnya aktif, baru tombol "Ke Dashboard" aktif.
 // ============================================================
 
 import { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, PartyPopper, ArrowRight, Loader2 } from "lucide-react";
 import useAuthStore from "@/stores/authStore";
+import subscriptionService from "@/services/subscriptionService";
 import NeoButton from "@/components/ui/NeoButton";
 import { formatCurrency } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
@@ -39,17 +39,18 @@ function SuccessContent() {
 
   /**
    * Polling aktivasi: beri webhook Midtrans ~2 detik head start, lalu cek
-   * fetchCurrentUser() tiap 5 detik. Berhenti kalau paket sudah
+   * status langganan tiap 5 detik. Berhenti kalau paket sudah
    * aktif ATAU sudah 6 percobaan (~32 detik).
    */
   useEffect(() => {
     let timer;
 
     const poll = async () => {
-      await fetchCurrentUser();
-      const { user } = useAuthStore.getState();
-      const done = user?.subscription_plan === plan;
+      // Lihat tagihannya, bukan paket user: saat perpanjangan, paketnya sudah sama
+      const status = await subscriptionService.getStatus().catch(() => null);
+      const done = !!status && !status.pending && status.subscription?.plan === plan;
       if (done || attemptsRef.current >= 6) {
+        await fetchCurrentUser();
         setActive(done);
         setActivating(false);
         return;
