@@ -60,6 +60,7 @@ import useCartStore       from "@/stores/cartStore";
 import { reconcileCart }  from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
+import { goToLogin }      from "@/lib/session";
 import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
@@ -410,6 +411,8 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
       };
       // Jika tidak ada gambar baru → hapus key image agar tidak kirim null ke backend
       if (!form.image) delete payload.image;
+      // Stok yang tidak diubah tidak dikirim, supaya penjualan selagi form terbuka tidak tertimpa
+      if (editTarget?.id && payload.stock === Number(editTarget.stock)) delete payload.stock;
       // Pilih create atau update berdasarkan editTarget
       if (editTarget?.id) await productService.update(editTarget.id, payload);
       else                await productService.create(payload);
@@ -1328,6 +1331,8 @@ export default function KasirPage() {
     } catch (err) {
       setPaying(false);
       toast("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err), "error");
+      // Keranjang tetap tersimpan; kasir diarahkan masuk lagi
+      if (err?.code === "ERR_SESSION") goToLogin();
       return;
     }
 

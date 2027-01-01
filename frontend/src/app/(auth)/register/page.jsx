@@ -18,6 +18,7 @@ import Link from "next/link";
 import LogoMark from "@/components/brand/LogoMark";
 import { useSearchParams } from "next/navigation";
 import useAuthStore from "@/stores/authStore";
+import useGanti from "@/hooks/useGanti";
 import { getErrorMessage } from "@/lib/utils";
 import api from "@/lib/axios";
 import { warmUpBackend } from "@/lib/warmup";
@@ -115,6 +116,7 @@ function RegisterForm() {
 
   const [form, setForm]     = useState({ name: "", email: "", phone: "", store_name: "", password: "", password_confirmation: "" });
   const [errors, setErrors] = useState({});
+  const { withGanti } = useGanti();
   const [tenantStatus, setTenantStatus] = useState(null); // null | "checking" | "taken" | "new"
   const debounceRef = useRef(null);
 
@@ -260,7 +262,7 @@ function RegisterForm() {
 
           <p className="mt-5 text-sm text-center text-brand-black/60">
             Sudah punya akun?{" "}
-            <Link href="/login" className="font-black text-brand-black underline underline-offset-2">Masuk</Link>
+            <Link href={withGanti("/login")} className="font-black text-brand-black underline underline-offset-2">Masuk</Link>
           </p>
         </div>
 

@@ -31,8 +31,8 @@ export default function DevLayout({ children }) {
     setMounted(true);
   }, [hydrateFromStorage]);
 
-  // Cookie valid tapi data user belum ada di browser (mis. localStorage dibersihkan):
-  // muat ulang dari backend supaya halaman tidak kosong selamanya
+  // Data user belum ada di browser (mis. tab baru tanpa "Tetap masuk"): request
+  // ini mengarahkan ke /login supaya halaman tidak kosong selamanya
   useEffect(() => {
     if (mounted && !user) fetchCurrentUser();
   }, [mounted, user, fetchCurrentUser]);
