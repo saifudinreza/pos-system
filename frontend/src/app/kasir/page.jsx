@@ -1515,7 +1515,7 @@ export default function KasirPage() {
       if (Math.abs(saved - getTotal()) >= 0.01) toast(`Harga baru saja berubah. Kasbon tercatat ${formatCurrency(saved)}.`, "error");
       showReceipt(buildReceipt(res, 0, "KASBON"));
       void pullCatalog().catch(() => {});
-      loadCurrentShift({ silent: true });
+      void loadCurrentShift({ silent: true });
     } catch (err) {
       const status = err.response?.status;
       // 422 = pasti ditolak. 4xx lain di kiriman pertama juga belum tercatat.
