@@ -665,7 +665,7 @@ class TransactionController extends Controller
             // Update data transaksi
             $transaction->update([
                 'status'                   => $status,
-                'payment_method'           => $paymentType,
+                'payment_method'           => Transaction::methodFromMidtrans($paymentType),
                 'midtrans_transaction_id'  => $notification->transaction_id,
                 'paid_at'                  => $status === 'settlement' ? now() : null,
                 'midtrans_response'        => $notification->getResponse(),

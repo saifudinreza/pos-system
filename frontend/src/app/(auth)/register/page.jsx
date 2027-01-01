@@ -6,8 +6,8 @@
 // Alur:
 //   1. User isi form (nama, toko, email, HP, password)
 //   2. Saat mengetik "Nama Toko" → cek ke GET /api/check-tenant
-//      (debounce 500ms): nama toko sudah ada = "bergabung ke toko"
-//      (role Kasir), nama baru = "buat toko sendiri" (role Admin)
+//      (debounce 500ms): nama yang sudah dipakai ditolak,
+//      nama baru = buat toko sendiri (role Admin)
 //   3. POST /api/register via authStore.register()
 //   4. Kalau daftar dari landing dengan ?plan=pro|enterprise →
 //      redirect ke /upgrade, selain itu ke /dashboard
@@ -75,10 +75,10 @@ const Field = ({ name, label, type = "text", placeholder, value, onChange, error
 // ── Tenant status indicator ───────────────────────────────────
 /**
  * TenantStatus, Info real-time di bawah input Nama Toko:
- *   checking → "memeriksa..." · join → toko ditemukan (bergabung)
+ *   checking → "memeriksa..." · taken → nama sudah dipakai
  *   new      → nama baru (buat toko sendiri) · selain itu → null (kosong)
  */
-function TenantStatus({ status, tenantInfo }) {
+function TenantStatus({ status }) {
   if (status === "checking") return (
     <div className="flex items-center gap-1.5 text-[11px] text-brand-black/40 font-mono mt-1">
       <span className="w-1.5 h-1.5 bg-brand-black/30 rounded-full animate-pulse" />
@@ -86,19 +86,10 @@ function TenantStatus({ status, tenantInfo }) {
     </div>
   );
 
-  if (status === "join") return (
-    <div className="mt-1 px-3 py-2 rounded-md bg-blue-50 border-2 border-blue-400 flex items-start gap-2">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/>
-        <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
-      </svg>
-      <div>
-        <p className="text-xs font-black text-blue-700">Bergabung ke toko yang sudah ada</p>
-        <p className="text-[11px] text-blue-600 font-mono">
-          Toko <strong>"{tenantInfo?.name}"</strong> ditemukan · {tenantInfo?.member_count} anggota · Kamu masuk sebagai <strong>Kasir</strong>
-        </p>
-      </div>
-    </div>
+  if (status === "taken") return (
+    <p className="mt-1 text-xs text-red-500 font-semibold">
+      Nama toko ini sudah dipakai. Pakai nama lain, atau minta admin toko itu menambahkan akun kamu lewat menu Pengguna.
+    </p>
   );
 
   if (status === "new") return (
@@ -118,8 +109,7 @@ function TenantStatus({ status, tenantInfo }) {
 
 function RegisterForm() {
   // ── State ──
-  // tenantStatus: null | "checking" | "join" | "new", hasil cek nama toko
-  // tenantInfo: data tenant kalau nama toko ternyata sudah dipakai
+  // tenantStatus: null | "checking" | "taken" | "new", hasil cek nama toko
   const { register, isLoading } = useAuthStore();
   const searchParams = useSearchParams();
   const plan = searchParams.get("plan") ?? "free";
@@ -127,8 +117,7 @@ function RegisterForm() {
   const [form, setForm]     = useState({ name: "", email: "", phone: "", store_name: "", password: "", password_confirmation: "" });
   const [errors, setErrors] = useState({});
   const { withGanti } = useGanti();
-  const [tenantStatus, setTenantStatus] = useState(null); // null | "checking" | "join" | "new"
-  const [tenantInfo, setTenantInfo]     = useState(null);
+  const [tenantStatus, setTenantStatus] = useState(null); // null | "checking" | "taken" | "new"
   const debounceRef = useRef(null);
 
   /**
@@ -143,20 +132,14 @@ function RegisterForm() {
 
     if (name === "store_name") {
       const trimmed = value.trim();
-      if (trimmed.length < 2) { setTenantStatus(null); setTenantInfo(null); return; }
+      if (trimmed.length < 2) { clearTimeout(debounceRef.current); setTenantStatus(null); return; }
 
       setTenantStatus("checking");
       clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(async () => {
         try {
           const { data } = await api.get(`/check-tenant?name=${encodeURIComponent(trimmed)}`);
-          if (data.exists) {
-            setTenantStatus("join");
-            setTenantInfo(data.tenant);
-          } else {
-            setTenantStatus("new");
-            setTenantInfo(null);
-          }
+          setTenantStatus(data.exists ? "taken" : "new");
         } catch {
           setTenantStatus(null);
         }
@@ -249,16 +232,16 @@ function RegisterForm() {
                 placeholder="Maung Store, Warung Berkah, ..."
                 className={`w-full px-3 py-2.5 text-sm border-2 outline-none transition-colors rounded-md
                   ${errors.store_name ? "border-red-500"
-                    : tenantStatus === "join" ? "border-blue-400"
+                    : tenantStatus === "taken" ? "border-red-500"
                     : tenantStatus === "new"  ? "border-green-400"
                     : "border-brand-black focus:border-brand-yellow"}`}
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
               />
               {errors.store_name && <p className="text-xs text-red-500 font-semibold">{errors.store_name}</p>}
-              <TenantStatus status={tenantStatus} tenantInfo={tenantInfo} />
+              {!errors.store_name && <TenantStatus status={tenantStatus} />}
               {!tenantStatus && (
                 <p className="text-[11px] text-brand-black/35 font-mono mt-0.5">
-                  Nama toko sama = bergabung ke toko yang ada · Nama baru = buat toko sendiri
+                  Kasir? Minta admin toko menambahkan akun kamu lewat menu Pengguna.
                 </p>
               )}
             </div>
@@ -269,11 +252,11 @@ function RegisterForm() {
             <Field name="password_confirmation" label="Konfirmasi Password" type="password" placeholder="ulangi password" value={form.password_confirmation} onChange={handleChange} error={errors.password_confirmation} />
 
             <button
-              type="submit" disabled={isLoading || tenantStatus === "checking"}
+              type="submit" disabled={isLoading || tenantStatus === "checking" || tenantStatus === "taken"}
               className="w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base disabled:opacity-50 hover:bg-brand-black/85 transition-colors"
               style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
             >
-              {isLoading ? "Mendaftar..." : tenantStatus === "join" ? "Bergabung ke Toko →" : "Buat Toko & Daftar →"}
+              {isLoading ? "Mendaftar..." : "Buat Toko & Daftar →"}
             </button>
           </form>
 
