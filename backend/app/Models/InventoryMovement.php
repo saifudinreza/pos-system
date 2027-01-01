@@ -67,6 +67,7 @@ class InventoryMovement extends Model
      */
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Tanpa TenantScope: kasir yang sudah pindah toko tetap tampil di riwayat toko lama
+        return $this->belongsTo(User::class)->withoutGlobalScope(TenantScope::class);
     }
 }
