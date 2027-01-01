@@ -659,6 +659,17 @@
 - **Seeder tidak lagi jalan tiap server start.** Untuk database baru: set env `RUN_SEEDER=true` sekali, lalu hapus.
 - Suite backend 424 tes lulus. Image Docker belum di-build di lokal (Docker tidak terpasang), jadi cek log build Render saat deploy.
 
+## 1 Januari 2027, Audit UI: dashboard, wawasan AI, landing (#134, #135, #136)
+
+- **Live** lewat PR #143, #142, #144. Tanpa migration dan env baru.
+- Dashboard: angka hari ini di paling atas, kartu stok yang berulang dihapus. Grafik selalu 7 hari WIB lewat `lastDays()`/`fillDays()` di `lib/utils.js`.
+- Panel AI tertutup secara default. Halaman lain bisa membukanya dengan event `OPEN_AI_EVENT` (`lib/aiPanel.js`).
+- Wawasan: tren dan persentase hanya kalau kedua minggu punya minimal `InsightService::MIN_ORDERS` (10) transaksi, dibandingkan sampai hari dan jam yang sama. Jawaban AI yang melanggar dibuang.
+- Landing: kartu Free menyebut QRIS toko (manual), yang tidak termasuk hanya pembayaran otomatis Midtrans.
+- Test: 3 test baru di `ForecastInsightTest`. Tampilan dicek dengan API tiruan, belum dengan akun toko asli.
+- Sisa: #137 (kasir) dan #138 (kategori, produk, pelanggan, laporan). Foto produk bertulisan perlu diganti pemilik toko.
+- SonarCloud di `main` gagal sejak sebelum PR ini (rating reliability dan security), belum ditangani.
+
 ## 1 Januari 2027, Perbaikan QA: #76, #81, #83, #82, #89, #91, #95, #80
 
 - Delapan PR bertumpuk (#110 sampai PR validasi produk), dasar `main`. **Merge berurutan setelah #107.** Belum ada yang di-merge.

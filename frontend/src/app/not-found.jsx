@@ -7,14 +7,14 @@
 // ============================================================
 
 import Link from "next/link";
+import { neoButtonClass } from "@/components/ui/NeoButton";
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-brand-cream flex items-center justify-center px-4">
       <div className="text-center">
         <div
-          className="inline-block bg-brand-yellow border-3 border-brand-black px-6 py-4 mb-6"
-          style={{ boxShadow: "6px 6px 0 var(--shadow)" }}
+          className="inline-block bg-brand-yellow rounded-2xl px-6 py-4 mb-6"
         >
           <p className="font-black text-6xl font-mono">404</p>
         </div>
@@ -22,8 +22,7 @@ export default function NotFound() {
         <p className="text-brand-black/50 font-medium mb-6">Halaman yang kamu cari tidak ada atau telah dipindahkan.</p>
         <Link
           href="/"
-          className="inline-block px-5 py-2.5 bg-brand-yellow text-brand-black font-bold border-2 border-brand-black"
-          style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
+          className={neoButtonClass({ variant: "cta" })}
         >
           ← Kembali ke Beranda
         </Link>

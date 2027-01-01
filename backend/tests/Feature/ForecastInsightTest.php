@@ -287,6 +287,77 @@ class ForecastInsightTest extends TestCase
         $this->postJson('/api/insights/generate')->assertOk()->assertJsonPath('data.0.title', 'Baru');
     }
 
+    /** Rabu 12.00 WIB: minggu berjalan belum selesai. */
+    private function seedTwoWeeks(Tenant $tenant, int $thisWeek, int $lastWeek): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-30 12:00', 'Asia/Jakarta'));
+        for ($i = 0; $i < $thisWeek; $i++) {
+            $this->seedPaidOrder($tenant, 12000, now()->subHour(), now()->subHour());
+        }
+        for ($i = 0; $i < $lastWeek; $i++) {
+            $this->seedPaidOrder($tenant, 10000, now()->subWeek()->subHour(), now()->subWeek()->subHour());
+        }
+    }
+
+    private function generateWith(string $aiText): array
+    {
+        $prompt = '';
+        $this->mock(GroqService::class, function ($mock) use (&$prompt, $aiText) {
+            $mock->shouldReceive('ask')->once()->andReturnUsing(function ($system, $query) use (&$prompt, $aiText) {
+                $prompt = $query;
+                return ['text' => $aiText];
+            });
+        });
+        $data = $this->postJson('/api/insights/generate')->assertOk()->json('data');
+
+        return [$data, $prompt];
+    }
+
+    public function test_insight_drops_trend_claims_when_data_is_thin(): void
+    {
+        $tenant = $this->makeTenant('Toko Satu Transaksi');
+        Sanctum::actingAs($this->makeUser($tenant));
+        $this->seedTwoWeeks($tenant, 1, 10);
+
+        [$data, $prompt] = $this->generateWith('[{"type":"sales","title":"Revenue naik drastis","body":"Naik 300%."},{"type":"stock","title":"Stok turun","body":"Segera restok."}]');
+
+        $this->assertSame(['Stok turun'], array_column($data, 'title'));
+        $this->assertStringContainsString('"perubahan_persen":null', $prompt);
+        $this->assertStringContainsString('"revenue_minggu_lalu":null', $prompt);
+    }
+
+    public function test_insight_falls_back_to_plain_numbers_when_only_trend_claims(): void
+    {
+        $tenant = $this->makeTenant('Toko Klaim Saja');
+        Sanctum::actingAs($this->makeUser($tenant));
+        $this->seedTwoWeeks($tenant, 9, 10); // satu di bawah ambang
+
+        [$data] = $this->generateWith('[{"type":"sales","title":"Pendapatan melonjak","body":"Hebat."}]');
+
+        $this->assertSame('9 transaksi minggu ini', $data[0]['title']);
+    }
+
+    public function test_insight_compares_same_part_of_week_when_data_is_enough(): void
+    {
+        // Toko lain tidak ikut terhitung (dibuat sebelum login, TenantScope menyembunyikan user toko lain)
+        $other = $this->makeTenant('Toko Sebelah');
+        $this->makeUser($other);
+        $this->seedTwoWeeks($other, 10, 10);
+
+        $tenant = $this->makeTenant('Toko Ramai');
+        Sanctum::actingAs($this->makeUser($tenant));
+        $this->seedTwoWeeks($tenant, 10, 10);
+        // Jumat minggu lalu: setelah titik yang sama, tidak ikut dibandingkan
+        $this->seedPaidOrder($tenant, 900000, now()->subDays(5), now()->subDays(5));
+
+        [$data, $prompt] = $this->generateWith('[{"type":"sales","title":"Pendapatan naik 20%","body":"Dari 10 transaksi."}]');
+
+        $this->assertSame('Pendapatan naik 20%', $data[0]['title']);
+        $this->assertStringContainsString('"revenue_minggu_ini":120000', $prompt);
+        $this->assertStringContainsString('"revenue_minggu_lalu":100000', $prompt);
+        $this->assertMatchesRegularExpression('/"perubahan_persen":20(\.0)?[,}]/', $prompt);
+    }
+
     public function test_insights_only_returned_for_own_tenant(): void
     {
         $tenantA = $this->makeTenant('Toko A');

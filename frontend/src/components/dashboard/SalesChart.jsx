@@ -64,16 +64,16 @@ export default function SalesChart({ data = [] }) {
 
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+      <LineChart data={data} margin={{ top: 5, right: 24, left: 0, bottom: 5 }}>
         <CartesianGrid strokeDasharray="0" stroke="#D8C4AE" strokeOpacity={0.6} />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 11, fontFamily: "JetBrains Mono, monospace", fontWeight: 600 }}
+          tick={{ fontSize: 12, fontFamily: "JetBrains Mono, monospace", fontWeight: 600 }}
           axisLine={{ stroke: "#D8C4AE", strokeWidth: 2 }}
           tickLine={false}
         />
         <YAxis
-          tick={{ fontSize: 11, fontFamily: "JetBrains Mono, monospace" }}
+          tick={{ fontSize: 12, fontFamily: "JetBrains Mono, monospace" }}
           axisLine={false}
           tickLine={false}
           tickFormatter={formatAxisValue}

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /**
  * AuthController, autentikasi & profil: register, login, logout, reset
@@ -53,43 +54,18 @@ class AuthController extends Controller
 
         $storeName = trim($validated['store_name'] ?? ('Toko ' . $validated['name']));
 
-        // Ambil tenant yang punya paling banyak member (hindari tenant duplikat kosong)
-        $existingTenant = Tenant::where('name', $storeName)
-            ->withCount('users')
-            ->orderByDesc('users_count')
-            ->orderBy('id')
-            ->first();
-
-        if ($existingTenant) {
-            // Bergabung ke tenant yang sudah ada sebagai kasir
-            $tenant  = $existingTenant;
-            $role    = 'kasir';
-            $message = 'Berhasil bergabung dengan toko "' . $storeName . '"! Login sebagai kasir.';
-
-            // Batasi: maksimal 2 kasir per tenant
-            $kasirCount = User::where('tenant_id', $tenant->id)
-                ->where('role', 'kasir')
-                ->count();
-            if ($kasirCount >= 2) {
-                return response()->json([
-                    'message' => 'Toko "' . $storeName . '" sudah mencapai batas maksimal kasir (2).',
-                ], 422);
-            }
-
-            // Ambil plan dari admin tenant untuk disinkronkan ke user baru
-            $adminPlan = User::where('tenant_id', $tenant->id)
-                ->where('role', 'admin')
-                ->value('subscription_plan') ?? 'free';
-        } else {
-            // Buat tenant baru, pendaftar pertama jadi admin toko
-            $tenant  = Tenant::create([
-                'name' => $storeName,
-                'slug' => Str::slug($storeName . '-' . Str::random(6)),
+        // Nama toko tidak boleh jadi jalan masuk ke toko orang lain. Kasir
+        // ditambahkan admin toko lewat menu Pengguna.
+        if (Tenant::where('name', $storeName)->exists()) {
+            throw ValidationException::withMessages([
+                'store_name' => 'Nama toko "' . $storeName . '" sudah dipakai. Pakai nama lain, atau minta admin toko itu menambahkan akun kamu lewat menu Pengguna.',
             ]);
-            $role    = 'admin';
-            $message = 'Toko "' . $storeName . '" berhasil dibuat! Kamu terdaftar sebagai admin.';
-            $adminPlan = 'free';
         }
+
+        $tenant = Tenant::create([
+            'name' => $storeName,
+            'slug' => Str::slug($storeName . '-' . Str::random(6)),
+        ]);
 
         $user = User::create([
             'tenant_id'         => $tenant->id,
@@ -97,18 +73,18 @@ class AuthController extends Controller
             'email'             => $validated['email'],
             'password'          => Hash::make($validated['password']),
             'phone'             => $validated['phone'] ?? null,
-            'role'              => $role,
-            'subscription_plan' => $adminPlan,
+            'role'              => 'admin',
+            'subscription_plan' => 'free',
         ]);
 
         $token = $user->createToken('pos-token')->plainTextToken;
 
         return response()->json([
-            'message' => $message,
+            'message' => 'Toko "' . $storeName . '" berhasil dibuat! Kamu terdaftar sebagai admin.',
             'data'    => [
                 'user'       => $this->formatUser($user->load('tenant')),
                 'token'      => $token,
-                'is_new_store' => !$existingTenant,
+                'is_new_store' => true,
             ],
         ], 201);
     }
@@ -118,7 +94,7 @@ class AuthController extends Controller
      * GET /api/check-tenant?name=xxx
      *
      * @param Request $request Query param `name` (min 2 karakter)
-     * @return JsonResponse { exists, tenant: { name, member_count } | null }
+     * @return JsonResponse { exists, tenant: { name } | null }
      */
     public function checkTenant(Request $request): JsonResponse
     {
@@ -127,19 +103,12 @@ class AuthController extends Controller
             return response()->json(['exists' => false, 'tenant' => null]);
         }
 
-        // Ambil tenant yang punya paling banyak member supaya tidak ambil tenant duplikat kosong
-        $tenant = Tenant::where('name', $name)
-            ->withCount('users')
-            ->orderByDesc('users_count')
-            ->orderBy('id')
-            ->first();
+        // Tanpa jumlah anggota: endpoint ini publik
+        $tenant = Tenant::where('name', $name)->first();
 
         return response()->json([
             'exists' => (bool) $tenant,
-            'tenant' => $tenant ? [
-                'name'         => $tenant->name,
-                'member_count' => $tenant->users_count,
-            ] : null,
+            'tenant' => $tenant ? ['name' => $tenant->name] : null,
         ]);
     }
 
