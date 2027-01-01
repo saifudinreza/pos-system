@@ -12,7 +12,7 @@
 //   const { orders } = useOrders({ status: "pending" });
 // ============================================================
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import orderService from "@/services/orderService";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -30,27 +30,42 @@ export function useOrders(initialFilters = {}, myOrdersOnly = false) {
     ...initialFilters,
   });
 
+  // Filter terbaru, supaya refetch() sesudah aksi tidak memakai filter lama
+  const filtersRef = useRef(filters);
+  const lastRequest = useRef(0);
+
   const fetchOrders = useCallback(async () => {
+    // Jawaban permintaan lama diabaikan
+    const request = ++lastRequest.current;
+    const current = filtersRef.current;
     setIsLoading(true);
     setError(null);
     try {
       // Pilih endpoint berdasarkan mode: semua order (admin) atau order saya (pelanggan)
       const data = myOrdersOnly
-        ? await orderService.getMyOrders(filters)
-        : await orderService.getAll(filters);
+        ? await orderService.getMyOrders(current)
+        : await orderService.getAll(current);
+      if (request !== lastRequest.current) return;
+
+      // Halaman ini sudah kosong (mis. sesudah aksi): mundur ke halaman terakhir
+      if (data.meta && data.meta.current_page > data.meta.last_page) {
+        setFilters((prev) => ({ ...prev, page: data.meta.last_page }));
+        return;
+      }
 
       setOrders(data.data ?? data);
       setMeta(data.meta ?? null);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (request === lastRequest.current) setError(getErrorMessage(err));
     } finally {
-      setIsLoading(false);
+      if (request === lastRequest.current) setIsLoading(false);
     }
-  }, [filters, myOrdersOnly]);
+  }, [myOrdersOnly]);
 
   useEffect(() => {
+    filtersRef.current = filters;
     fetchOrders();
-  }, [fetchOrders]);
+  }, [filters, fetchOrders]);
 
   const updateFilters = (newFilters) => {
     setFilters((prev) => ({ ...prev, ...newFilters, page: 1 }));
@@ -62,19 +77,8 @@ export function useOrders(initialFilters = {}, myOrdersOnly = false) {
 
   // --- UPDATE STATUS ORDER ---
   // Analogi: kasir stamp "LUNAS" atau "BATAL" di buku pesanan
-  const updateStatus = async (id, status) => {
-    try {
-      const result = await orderService.updateStatus(id, status);
-      // Update data lokal tanpa refetch (optimistic update)
-      setOrders((prev) =>
-        prev.map((o) => (o.id === id ? { ...o, status } : o))
-      );
-      return result;
-    } catch (err) {
-      setError(getErrorMessage(err));
-      throw err;
-    }
-  };
+  // Gagal dilempar ke pemanggil (ditampilkan lewat toast); daftar dimuat ulang olehnya
+  const updateStatus = (id, status) => orderService.updateStatus(id, status);
 
   return {
     orders,

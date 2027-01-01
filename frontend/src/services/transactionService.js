@@ -12,13 +12,12 @@
 //   3. Gunakan snap_token → buka Midtrans Snap popup di frontend
 //   4. Pelanggan bayar (QRIS / transfer / dsb)
 //   5. Midtrans kirim webhook ke backend → status otomatis update
-//   6. Frontend poll GET /transactions/{id} untuk cek status terbaru
+//   6. Status dan riwayat pembayaran dibaca dari order (GET /orders)
 //
 // Relasi ke Backend:
-//   POST /api/transactions              → buat transaksi, dapat snap_token
-//   GET  /api/transactions             → semua transaksi (admin/kasir)
-//   GET  /api/transactions/{id}        → detail transaksi
-//   GET  /api/transactions/my/history  → transaksi milik user login
+//   POST  /api/transactions              → buat transaksi, dapat snap_token
+//   GET   /api/transactions/my/history   → transaksi milik user login
+//   PATCH /api/transactions/{id}/cancel  → batalkan transaksi pending
 //
 // Model Transaction fields:
 //   id, order_id, midtrans_order_id, midtrans_transaction_id,

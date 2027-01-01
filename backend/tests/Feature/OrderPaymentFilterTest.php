@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendWhatsAppReceipt;
+use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Shift;
 use App\Models\Tenant;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -123,6 +128,75 @@ class OrderPaymentFilterTest extends TestCase
         $this->assertSame([$mine->id], $this->ids('payment_method=qris'));
         $this->assertSame([$mine->id], $this->ids('payment_status=settlement'));
         $this->getJson("/api/orders/{$theirs->id}")->assertNotFound();
+    }
+
+    public function test_double_payment_and_leftover_pending_are_marked_in_the_list(): void
+    {
+        $twice     = $this->order([['cash', 'settlement'], ['qris', 'settlement']]);
+        $leftover  = $this->order([[null, 'pending'], ['cash', 'settlement']]);
+        $cancelled = $this->order([[null, 'pending']], ['status' => 'cancelled']);
+        // Biasa: menunggu bayar, lunas sekali, dan tanpa transaksi
+        $waiting = $this->order([[null, 'pending']], ['status' => 'pending']);
+        $paid    = $this->order([['qris', 'expire'], ['qris', 'settlement']]);
+        $none    = $this->order([], ['status' => 'pending']);
+
+        [, $other] = $this->makeStore('Toko B');
+        $this->order([['cash', 'settlement'], ['qris', 'settlement']], [], $other);
+        $this->order([[null, 'pending']], [], $other);
+
+        $this->assertSame([$twice->id, $leftover->id, $cancelled->id], $this->ids('payment_check=1'));
+        // Bisa digabung dengan filter lain
+        $this->assertSame([$cancelled->id], $this->ids('payment_check=1&status=cancelled'));
+
+        $rows = collect($this->getJson('/api/orders?per_page=20')->assertOk()->json('data'))->keyBy('id');
+        $this->assertCount(6, $rows);
+        $flags = fn (Order $o) => [$rows[$o->id]['settled_count'], $rows[$o->id]['leftover_pending']];
+        $this->assertSame([2, false], $flags($twice));
+        $this->assertSame([1, true], $flags($leftover));
+        $this->assertSame([0, true], $flags($cancelled));
+        $this->assertSame([0, false], $flags($waiting));
+        $this->assertSame([1, false], $flags($paid));
+        $this->assertSame([0, false], $flags($none));
+    }
+
+    public function test_shift_report_receipt_and_customer_history_use_the_paying_transaction(): void
+    {
+        $shift = Shift::create([
+            'tenant_id' => $this->tenant->id, 'user_id' => $this->admin->id, 'shift_number' => 1,
+            'shift_name' => 'Pagi', 'status' => 'open', 'opened_at' => now(), 'opening_balance' => 0,
+        ]);
+        $customer = Customer::create(['tenant_id' => $this->tenant->id, 'name' => 'Pelanggan Uji', 'phone' => '6281200000000']);
+        // Transaksi tertua (pending) bukan yang mewakili order
+        $cash = $this->order([[null, 'pending'], ['cash', 'settlement']],
+            ['shift_id' => $shift->id, 'customer_id' => $customer->id, 'customer_phone' => '6281200000000']);
+        $kasbon = $this->order([[null, 'pending'], ['kasbon', 'settlement']], ['customer_id' => $customer->id]);
+
+        $this->getJson("/api/shifts/{$shift->id}/report")->assertOk()
+            ->assertJsonCount(1, 'data.orders')
+            ->assertJsonPath('data.orders.0.payment_method', 'cash');
+
+        $history = collect($this->getJson("/api/customers/{$customer->id}")->assertOk()->json('data.orders'))->keyBy('id');
+        $this->assertNull($history[$cash->id]['kasbon']);
+        $this->assertEquals(1000, $history[$kasbon->id]['kasbon']['remaining']);
+
+        config(['services.fonnte.token' => 'token-uji']);
+        Http::fake(['api.fonnte.com/*' => Http::response(['status' => true])]);
+        (new SendWhatsAppReceipt($cash->id))->handle(app(WhatsAppService::class));
+        Http::assertSent(fn ($request) => str_contains($request['message'], 'Pembayaran  : Tunai (Lunas)'));
+    }
+
+    public function test_date_filter_follows_the_wib_day(): void
+    {
+        // 00.00 WIB = 17.00 UTC hari sebelumnya
+        $at = fn (string $utc) => $this->order([['cash', 'settlement']], ['created_at' => $utc])->id;
+        $before = $at('2026-03-09 16:59:59');
+        $first  = $at('2026-03-09 17:00:00');
+        $last   = $at('2026-03-10 16:59:59');
+        $after  = $at('2026-03-10 17:00:00');
+
+        $this->assertSame([$first, $last], $this->ids('date_from=2026-03-10&date_to=2026-03-10'));
+        $this->assertSame([$before], $this->ids('date_to=2026-03-09'));
+        $this->assertSame([$after], $this->ids('date_from=2026-03-11'));
     }
 
     public function test_unknown_payment_filter_is_rejected(): void

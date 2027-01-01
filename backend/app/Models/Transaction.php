@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Tabel: `transactions`. Menyimpan data pembayaran Midtrans (snap token,
  * status, respons webhook mentah) maupun pembayaran tunai. Satu order
- * berelasi hasOne ke satu transaction.
+ * bisa punya beberapa transaksi (Order::transactions);
+ * Order::transaction memilih satu yang mewakili (lihat scopeRepresentative).
  * Casts: amount → decimal:2, paid_at → datetime, midtrans_response → array
  * (JSON string di database otomatis jadi PHP array saat diakses).
  */
