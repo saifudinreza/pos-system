@@ -37,13 +37,13 @@ jobs:
           --health-cmd="mysqladmin ping -pci" --health-interval=5s
           --health-timeout=5s --health-retries=20
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: "8.4"
           extensions: pdo_sqlite, pdo_mysql, gd, zip, intl, bcmath
           coverage: none
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/composer
           key: composer-${{ hashFiles('backend/composer.lock') }}
@@ -55,7 +55,9 @@ jobs:
         run: php artisan test --parallel
       - name: Tes (mysql)
         if: matrix.db == 'mysql'
-        run: php artisan test
+        # Tes auth sengaja hanya jalan di sqlite (DisposableAuthUser menolak
+        # database lain supaya tidak pernah menyentuh database sungguhan).
+        run: php artisan test --filter='/^(?!.*\\Auth\\)/'
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
@@ -72,13 +74,13 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000/api

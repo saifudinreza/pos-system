@@ -9,5 +9,6 @@ dev.ps1
 testsprite_tests/
 
 **/package-lock.json
+!frontend/package-lock.json
 .gitignore
 materi.md
