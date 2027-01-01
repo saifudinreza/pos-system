@@ -28,7 +28,7 @@ const REQUEST_TIMEOUT   = 20 * 1000;       // Render bisa cold start, jangan ter
 
 const setStatus = (patch) => useOfflineStore.getState().setStatus(patch);
 
-/** Error tanpa response = jaringan putus / server tidak terjangkau. */
+/** Error tanpa response = jaringan putus / server tidak terjangkau (termasuk 502/504 proxy, lihat lib/axios.js). */
 export const isNetworkError = (err) => !!err && !err.response;
 
 function currentUser() {

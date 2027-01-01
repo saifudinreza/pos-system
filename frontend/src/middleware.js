@@ -12,9 +12,10 @@
 // Dia baca token dari COOKIE (yang dikirim otomatis browser ke server).
 //
 // Alur token:
-//   Browser login → authService simpan token ke localStorage + Cookie
-//   Browser minta halaman baru → browser kirim Cookie ke Next.js server
-//   Middleware baca Cookie → boleh masuk atau tidak
+//   Browser login → token diserahkan ke /api/session → cookie HttpOnly
+//   Browser minta halaman → middleware baca cookie → boleh masuk atau tidak
+//   Browser panggil /api/backend/* → middleware isi Authorization dari cookie,
+//   buang header Cookie, lalu teruskan ke NEXT_PUBLIC_API_URL
 //
 // KHUSUS /dev/* (Developer Portal): selain punya token, PERAN user diverifikasi
 // ke backend (GET /me) di sini, di server. Peran TIDAK dibaca dari cookie atau
@@ -23,12 +24,12 @@
 // semua endpoint API /dev/* tetap dikunci role:developer di backend.
 //
 // Relasi:
-//   - middleware.js ← membaca cookie "token" yang diset oleh authService.js
-//   - authService.js → setTokenCookie() setiap login/register
-//   - authService.js → clearTokenCookie() setiap logout
+//   - lib/sessionServer.js ← nama cookie dan aturan anti-CSRF
+//   - app/api/session/route.js ← membuat dan menghapus cookie
 // ============================================================
 
 import { NextResponse } from "next/server";
+import { readToken, isForged, forbidden } from "@/lib/sessionServer";
 
 // Halaman yang bisa diakses TANPA login
 // "/" = landing page, "/login" = form login, "/register" = form daftar,
@@ -68,14 +69,39 @@ async function isDeveloper(token) {
   }
 }
 
+/**
+ * proxyToBackend, teruskan /api/backend/<sisa> ke API_URL/<sisa>. Tidak pernah
+ * redirect: tanpa cookie, backend yang menjawab 401 JSON.
+ */
+function proxyToBackend(request) {
+  if (isForged(request)) return forbidden();
+
+  const { pathname, search } = request.nextUrl;
+  const rest = pathname.slice("/api/backend".length);
+  const base = API_URL?.replace(/\/+$/, "");
+  const target = base ? new URL(base + rest + search) : null;
+  // Tolak jalur yang bisa keluar dari /api backend
+  if (!target || /\\|\/\/|%2f|%5c|%2e/i.test(rest) || !target.href.startsWith(base + "/")) {
+    return Response.json({ message: "Alamat tidak ditemukan." }, { status: 404 });
+  }
+
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("authorization"); // hanya cookie yang menentukan
+  const token = readToken(request);
+  if (token) headers.set("authorization", `Bearer ${token}`);
+
+  return NextResponse.rewrite(target, { request: { headers } });
+}
+
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
 
-  // Baca cookie "token", ini yang diset saat login di authService.js
-  const raw = request.cookies.get("token")?.value;
-  // Sanitasi: anggap tidak ada token kalau nilainya "undefined" atau "null" (string)
-  // Ini bisa terjadi kalau ada bug saat simpan token sebelumnya
-  const token = raw && raw !== "undefined" && raw !== "null" ? raw : null;
+  // API dijawab lebih dulu, di luar aturan redirect halaman
+  if (pathname === "/api/session") return NextResponse.next();
+  if (pathname.startsWith("/api/backend/")) return proxyToBackend(request);
+
+  const token = readToken(request);
 
   // Halaman hukum selalu lolos tanpa pengecekan token
   if (OPEN_ROUTES.some((r) => pathname === r || pathname.startsWith(r + "/"))) {
@@ -104,6 +130,12 @@ export async function middleware(request) {
   // Non-developer dialihkan ke /dashboard (bukan ke halaman yang membocorkan adanya portal).
   if (isDev && !(await isDeveloper(token))) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  // Tab yang akunnya diganti lewat tab lain (lib/axios.js) boleh melihat form
+  // login tanpa menghapus cookie akun yang sedang aktif
+  if (pathname === "/login" && request.nextUrl.searchParams.has("ganti")) {
+    return NextResponse.next();
   }
 
   // Kasus 2: sudah punya token DAN minta halaman publik
