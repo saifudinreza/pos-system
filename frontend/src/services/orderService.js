@@ -86,6 +86,12 @@ const orderService = {
     return data;
   },
 
+  // --- KIRIM STRUK WHATSAPP (ke nomor HP yang tersimpan di order) ---
+  sendReceipt: async (id) => {
+    const { data } = await api.post(`/orders/${id}/receipt`);
+    return data;
+  },
+
   // --- VOID ORDER LUNAS (admin/kasir, wajib PIN toko) ---
   void: async (id, pin, reason) => {
     const { data } = await api.post(`/orders/${id}/void`, { pin, reason });
