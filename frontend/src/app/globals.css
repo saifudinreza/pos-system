@@ -252,11 +252,11 @@ h1, h2, h3,
   75%       { transform: rotate(8deg); }
 }
 
-/* Sweep kilau pada tombol CTA saat hover */
 @keyframes blink {
   50% { opacity: 0; }
 }
 
+/* Sweep kilau pada tombol CTA saat hover */
 @keyframes shineSweep {
   from { left: -130%; }
   to   { left: 130%; }
