@@ -1273,7 +1273,7 @@ export default function KasirPage() {
   useEffect(() => {
     if (!currentShift || new URLSearchParams(window.location.search).get("tutup") !== "1") return;
     window.history.replaceState(null, "", "/kasir");
-    openCloseModal();
+    void openCloseModal();
   }, [currentShift]);
 
 
