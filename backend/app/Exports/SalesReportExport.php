@@ -2,7 +2,10 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\BindsTextNotFormulas;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -16,8 +19,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * di bawah data. Implements: FromCollection, WithHeadings, WithTitle,
  * WithStyles.
  */
-class SalesReportExport implements FromCollection, WithHeadings, WithTitle, WithStyles
+class SalesReportExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithTitle, WithStyles, WithCustomValueBinder
 {
+    use BindsTextNotFormulas;
+
     /**
      * @param \Illuminate\Support\Collection $transactions data transaksi (sudah di-enrich
      *        dengan cogs/profit/margin oleh ReportController)

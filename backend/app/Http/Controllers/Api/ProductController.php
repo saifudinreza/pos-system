@@ -9,6 +9,7 @@ use App\Services\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 // Disk yang dipakai untuk upload gambar produk.
@@ -329,7 +330,31 @@ class ProductController extends Controller
             $validated['image'] = null;
         }
 
-        $product->update($validated);
+        // Stok dibaca ulang dengan kunci baris: penjualan bisa terjadi di antara
+        // form dibuka dan disimpan, jadi selisih dihitung dari stok terbaru.
+        $product = DB::transaction(function () use ($request, $id, $validated) {
+            $product = Product::lockForUpdate()->findOrFail($id);
+            $before  = $product->stock;
+
+            $product->update($validated);
+
+            if ($product->stock !== $before) {
+                InventoryService::record(
+                    $product->id,
+                    $product->tenant_id,
+                    'adjust',
+                    abs($product->stock - $before),
+                    $before,
+                    $product->stock,
+                    null,
+                    null,
+                    $request->user()->id,
+                    'Diubah lewat form produk'
+                );
+            }
+
+            return $product;
+        });
 
         if ($oldPhoto) {
             Storage::disk(PRODUCT_DISK)->delete($oldPhoto);
@@ -430,23 +455,32 @@ class ProductController extends Controller
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'note'     => ['nullable', 'string', 'max:255'],
+        ], [
+            'quantity.required' => 'Jumlah stok masuk wajib diisi.',
+            'quantity.integer'  => 'Jumlah stok masuk harus bilangan bulat.',
+            'quantity.min'      => 'Jumlah stok masuk minimal :min.',
+            'quantity.max'      => 'Jumlah stok masuk maksimal :max.',
+            'note.max'          => 'Catatan maksimal :max karakter.',
         ]);
 
-        $beforeStock = $product->stock;
-        $product->increment('stock', $validated['quantity']);
+        DB::transaction(function () use ($request, $id, $validated) {
+            $locked = Product::lockForUpdate()->findOrFail($id);
+            $before = $locked->stock;
+            $locked->increment('stock', $validated['quantity']);
 
-        InventoryService::record(
-            $product->id,
-            $product->tenant_id,
-            'restock',
-            $validated['quantity'],
-            $beforeStock,
-            $beforeStock + $validated['quantity'],
-            null,
-            null,
-            $request->user()->id,
-            $validated['note'] ?? null
-        );
+            InventoryService::record(
+                $locked->id,
+                $locked->tenant_id,
+                'restock',
+                $validated['quantity'],
+                $before,
+                $before + $validated['quantity'],
+                null,
+                null,
+                $request->user()->id,
+                $validated['note'] ?? null
+            );
+        });
 
         \App\Services\AuditLogService::log('restock', 'product', $product->id, null, [
             'stock' => $product->fresh()->stock,
@@ -455,6 +489,76 @@ class ProductController extends Controller
         return response()->json([
             'message' => 'Stok berhasil ditambahkan.',
             'data'    => $this->formatProduct($product->fresh()->load('category')),
+        ], 200);
+    }
+
+    // =============================================================
+    // OPNAME, samakan stok sistem dengan hasil hitung fisik
+    // POST /api/products/{id}/opname
+    // Body: { "actual_stock": 18, "note": "Hitung akhir bulan" }
+    // Role: admin & kasir
+    // =============================================================
+    /**
+     * Stock opname: stok diganti dengan jumlah fisik, selisihnya dicatat ke
+     * inventory ledger (type 'adjust'). Selisih nol tetap dicatat sebagai bukti
+     * stok sudah dihitung.
+     *
+     * @param Request $request Body: { actual_stock: int >= 0, note }
+     * @param int     $id      ID produk
+     * @return JsonResponse 200 / 404 / 422
+     */
+    public function opname(Request $request, int $id): JsonResponse
+    {
+        if (! Product::whereKey($id)->exists()) {
+            return response()->json(['message' => 'Produk tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'actual_stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'note'         => ['required', 'string', 'max:255'],
+        ], [
+            'actual_stock.required' => 'Stok fisik wajib diisi.',
+            'actual_stock.integer'  => 'Stok fisik harus bilangan bulat.',
+            'actual_stock.min'      => 'Stok fisik tidak boleh negatif.',
+            'actual_stock.max'      => 'Stok fisik maksimal :max.',
+            'note.required'         => 'Catatan wajib diisi.',
+            'note.max'              => 'Catatan maksimal :max karakter.',
+        ]);
+
+        [$product, $before] = DB::transaction(function () use ($request, $id, $validated) {
+            $product = Product::lockForUpdate()->findOrFail($id);
+            $before  = $product->stock;
+            $actual  = (int) $validated['actual_stock'];
+
+            $product->update(['stock' => $actual]);
+
+            InventoryService::record(
+                $product->id,
+                $product->tenant_id,
+                'adjust',
+                abs($actual - $before),
+                $before,
+                $actual,
+                null,
+                null,
+                $request->user()->id,
+                $validated['note']
+            );
+
+            return [$product, $before];
+        });
+
+        \App\Services\AuditLogService::log('opname', 'product', $product->id, [
+            'stock' => $before,
+        ], [
+            'stock' => $product->stock,
+        ]);
+
+        Cache::forget('products_all');
+
+        return response()->json([
+            'message' => 'Stock opname berhasil disimpan.',
+            'data'    => $this->formatProduct($product->load('category')),
         ], 200);
     }
 
@@ -481,6 +585,7 @@ class ProductController extends Controller
         $movements = InventoryMovement::where('product_id', $product->id)
             ->with('user:id,name')
             ->latest()
+            ->orderByDesc('id')
             ->paginate(20);
 
         return response()->json([
