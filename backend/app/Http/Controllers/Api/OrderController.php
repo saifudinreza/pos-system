@@ -17,6 +17,7 @@ use App\Models\Shift;
 use App\Models\Transaction;
 use App\Services\AuditLogService;
 use App\Services\InventoryService;
+use App\Services\MidtransBillService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -353,14 +354,17 @@ class OrderController extends Controller
      * - cancelled: hanya untuk order pending (lihat cancelOrder()).
      * - paid: tandai paid, buat Transaction settlement untuk tunai kalau
      *   belum ada settlement, lalu dispatch struk WhatsApp (async).
+     *   Tagihan digital yang masih aktif ditutup; kalau ternyata sudah
+     *   dibayar, dijawab 409 `already_paid_digital` tanpa transaksi tunai.
+     *   `warning` berisi peringatan untuk kasir (null kalau aman).
      * Order lunas hanya bisa dibatalkan lewat void() (wajib PIN), dan order
      * yang sudah dibatalkan tidak bisa diubah lagi.
      *
      * @param Request $request Body: { status, payment_method? }
      * @param int     $id      ID order
-     * @return JsonResponse 200 / 404 / 422
+     * @return JsonResponse 200 / 404 / 409 / 422
      */
-    public function updateStatus(Request $request, int $id): JsonResponse
+    public function updateStatus(Request $request, MidtransBillService $bills, int $id): JsonResponse
     {
         if (! Order::whereKey($id)->exists()) {
             return response()->json([
@@ -373,8 +377,22 @@ class OrderController extends Controller
             'payment_method' => ['nullable', 'string', 'in:cash,qris,bank_transfer,credit_card,other'],
         ]);
 
+        // Cek tagihan digital dulu, di luar kunci database (panggilan jaringan).
+        if ($validated['status'] === 'paid') {
+            $pending = Order::where('status', 'pending')->find($id);
+
+            if ($pending && $bills->settleIfPaid($pending)) {
+                return response()->json([
+                    'message' => 'Pelanggan sudah membayar lewat pembayaran digital. Pesanan sudah dicatat lunas, jangan terima uang lagi.',
+                    'already_paid_digital' => true,
+                    'data'    => $this->formatOrder($pending->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
+                ], 409);
+            }
+        }
+
         // Baris order dikunci supaya status yang dicek tidak berubah di tengah jalan.
-        [$order, $error] = DB::transaction(function () use ($id, $validated) {
+        $justPaid = false;
+        [$order, $error] = DB::transaction(function () use ($id, $validated, &$justPaid) {
             $order = Order::with('items.product')->lockForUpdate()->find($id);
 
             if ($order->status === 'cancelled') {
@@ -387,6 +405,7 @@ class OrderController extends Controller
             if ($validated['status'] === 'cancelled') {
                 $this->cancelOrder($order);
             } elseif ($validated['status'] === 'paid' && $order->status !== 'paid') {
+                $justPaid = $order->status === 'pending';
                 $order->update(['status' => 'paid']);
 
                 // Buat Transaction record untuk pembayaran tunai jika belum ada settlement
@@ -416,6 +435,9 @@ class OrderController extends Controller
             return response()->json(['message' => $error], 422);
         }
 
+        // Baru ditutup setelah pesanan lunas tersimpan
+        $warning = $justPaid ? $bills->closePending($order) : null;
+
         $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction']);
 
         if ($validated['status'] === 'paid') {
@@ -425,6 +447,7 @@ class OrderController extends Controller
         return response()->json([
             'message' => 'Status order berhasil diupdate.',
             'data'    => $this->formatOrder($order),
+            'warning' => $warning,
         ], 200);
     }
 

@@ -117,11 +117,14 @@ class Order extends Model
     }
 
     /**
-     * Relasi: satu order maksimal punya satu pembayaran (transaction).
+     * Relasi: pembayaran utama order. Bisa ada beberapa baris (tagihan digital
+     * yang ditutup + tunai): yang lunas didahulukan, lalu yang terbaru.
      */
     public function transaction(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Transaction::class);
+        return $this->hasOne(Transaction::class)
+            ->orderByRaw("CASE WHEN status = 'settlement' THEN 0 ELSE 1 END")
+            ->orderByDesc('id');
     }
 
     // ===== HELPER =====
