@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AiInsight;
 use App\Services\InsightService;
+use App\Support\BusinessTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * InsightController, Wawasan AI (AI Business Insight) yang tersimpan.
@@ -51,11 +53,19 @@ class InsightController extends Controller
      * memanggil LLM = biaya token.
      * POST /api/insights/generate
      *
+     * Body `auto: true` = pembaruan otomatis dari dashboard: hanya jalan kalau
+     * insight sudah basi, paling sering sekali per toko per hari (#101).
+     * Tidak memakai kuota AI chat pengguna.
+     *
      * @param Request $request Request ber-autentikasi
      * @return JsonResponse { message, data, generated_at }
      */
     public function generate(Request $request): JsonResponse
     {
+        if ($request->boolean('auto') && ! $this->claimAutoRefresh($request->user()->tenant_id)) {
+            return $this->index($request);
+        }
+
         $insights = app(InsightService::class)->generateForTenant($request->user()->tenant_id);
 
         return response()->json([
@@ -65,6 +75,20 @@ class InsightController extends Controller
             'data'         => collect($insights)->map(fn($i) => $this->format($i)),
             'generated_at' => now()->wib()->format('d M Y H:i'),
         ]);
+    }
+
+    /** True hanya untuk permintaan pertama hari ini dari toko yang insight-nya basi. */
+    private function claimAutoRefresh(?int $tenantId): bool
+    {
+        if (! $tenantId) {
+            return false;
+        }
+
+        $latest = AiInsight::where('tenant_id', $tenantId)->latest()->first();
+
+        // Cache::add atomik: dua dashboard yang dibuka bersamaan tetap satu panggilan
+        return $latest?->created_at?->lt(now()->subDays(7))
+            && Cache::add("insight_auto:{$tenantId}:" . BusinessTime::today(), true, now()->addDay());
     }
 
     /**

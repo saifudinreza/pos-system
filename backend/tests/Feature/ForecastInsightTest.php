@@ -200,6 +200,93 @@ class ForecastInsightTest extends TestCase
         $this->assertDatabaseMissing('ai_insights', ['tenant_id' => $tenant->id]);
     }
 
+    private function seedInsight(Tenant $tenant, int $daysAgo): void
+    {
+        $insight = new AiInsight(['tenant_id' => $tenant->id, 'type' => 'sales', 'title' => 'Lama', 'body' => 'Lama.']);
+        $insight->created_at = now()->subDays($daysAgo);
+        $insight->save();
+    }
+
+    private function mockInsightAi(int $times): void
+    {
+        $this->mock(GroqService::class, function ($mock) use ($times) {
+            $mock->shouldReceive('ask')->times($times)->andReturn([
+                'text' => '[{"type":"sales","title":"Baru","body":"Baru."}]',
+            ]);
+        });
+    }
+
+    public function test_auto_refresh_replaces_stale_insight_without_using_chat_quota(): void
+    {
+        $tenant = $this->makeTenant('Toko Basi');
+        Sanctum::actingAs($this->makeUser($tenant));
+        $this->seedOrders($tenant, 3, 10000);
+        $this->seedInsight($tenant, 8);
+        $this->mockInsightAi(1);
+
+        $this->getJson('/api/insights')->assertJsonPath('is_stale', true);
+        $this->postJson('/api/insights/generate', ['auto' => true])
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Baru');
+
+        $this->assertDatabaseCount('ai_chat_usage', 0);
+    }
+
+    public function test_auto_refresh_skips_fresh_insight(): void
+    {
+        $tenant = $this->makeTenant('Toko Segar');
+        Sanctum::actingAs($this->makeUser($tenant));
+        $this->seedOrders($tenant, 3, 10000);
+        $this->seedInsight($tenant, 2);
+        $this->mockInsightAi(0);
+
+        $this->postJson('/api/insights/generate', ['auto' => true])
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Lama');
+    }
+
+    public function test_auto_refresh_runs_once_per_store_per_day(): void
+    {
+        $tenantA = $this->makeTenant('Toko Sekali A');
+        $tenantB = $this->makeTenant('Toko Sekali B');
+        $adminA  = $this->makeUser($tenantA);
+        $adminA2 = $this->makeUser($tenantA);
+        $adminB  = $this->makeUser($tenantB);
+        $this->seedOrders($tenantA, 3, 10000);
+        $this->seedOrders($tenantB, 3, 10000);
+        $this->seedInsight($tenantA, 8);
+        $this->seedInsight($tenantB, 8);
+        $this->mockInsightAi(2); // satu per toko
+
+        Sanctum::actingAs($adminA);
+        $this->postJson('/api/insights/generate', ['auto' => true])->assertOk();
+
+        // Dibuat basi lagi: admin lain di toko yang sama tetap tidak memanggil AI hari ini
+        AiInsight::withoutGlobalScopes()->where('tenant_id', $tenantA->id)->update(['created_at' => now()->subDays(8)]);
+        Sanctum::actingAs($adminA2);
+        $this->postJson('/api/insights/generate', ['auto' => true])->assertOk();
+
+        Sanctum::actingAs($adminB);
+        $this->getJson('/api/insights')->assertJsonPath('data.0.title', 'Lama');
+        $this->postJson('/api/insights/generate', ['auto' => true])->assertJsonPath('data.0.title', 'Baru');
+    }
+
+    public function test_insight_week_follows_payment_day(): void
+    {
+        $tenant = $this->makeTenant('Toko Bayar Minggu Ini');
+        Sanctum::actingAs($this->makeUser($tenant));
+        // Dibuat dua bulan lalu, baru dibayar sekarang
+        $this->seedPaidOrder($tenant, 50000, now()->subDays(60), now());
+
+        $this->mock(GroqService::class, function ($mock) {
+            $mock->shouldReceive('ask')->once()
+                ->withArgs(fn($system, $query) => str_contains($query, '"revenue_minggu_ini":50000'))
+                ->andReturn(['text' => '[{"type":"sales","title":"Baru","body":"Baru."}]']);
+        });
+
+        $this->postJson('/api/insights/generate')->assertOk()->assertJsonPath('data.0.title', 'Baru');
+    }
+
     public function test_insights_only_returned_for_own_tenant(): void
     {
         $tenantA = $this->makeTenant('Toko A');

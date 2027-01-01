@@ -23,9 +23,10 @@ const insightService = {
   // --- GENERATE WAWASAN BARU ---
   // Minta AI (Groq/OpenRouter) menulis ulang wawasan dari data terkini.
   // Dipanggil manual oleh admin, throttle 5 request/menit di backend.
+  // auto: true = pembaruan otomatis insight basi, server membatasi sekali per hari.
   // @returns { data: { insight, ... } }
-  generateInsights: async () => {
-    const { data } = await api.post("/insights/generate");
+  generateInsights: async ({ auto = false } = {}) => {
+    const { data } = await api.post("/insights/generate", auto ? { auto } : undefined);
     return data;
   },
 };

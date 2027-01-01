@@ -53,11 +53,18 @@ export default function DashboardPage() {
   const [insights,     setInsights]     = useState([]);
   const [insightsLoading, setInsightsLoading] = useState(true);
   const [insightsGeneratedAt, setInsightsGeneratedAt] = useState(null);
+  const [insightsStale, setInsightsStale] = useState(false);
   const [generatingInsights, setGeneratingInsights] = useState(false);
   // Data untuk checklist onboarding: pernah buka shift? pernah tanya AI?
   const [hasShift, setHasShift] = useState(false);
   const [aiUsed,   setAiUsed]   = useState(false);
   const user = useAuthStore((s) => s.user);
+
+  const showInsights = (res) => {
+    setInsights(res?.data ?? []);
+    setInsightsGeneratedAt(res?.generated_at ?? null);
+    setInsightsStale(Boolean(res?.is_stale));
+  };
 
   useEffect(() => {
     /**
@@ -128,8 +135,11 @@ export default function DashboardPage() {
 
     insightService.getInsights()
       .then((res) => {
-        setInsights(res?.data ?? []);
-        setInsightsGeneratedAt(res?.generated_at ?? null);
+        showInsights(res);
+        // Insight lama diperbarui diam-diam; kalau gagal, tanda "Data lama" tetap ada
+        if (res?.is_stale) {
+          insightService.generateInsights({ auto: true }).then(showInsights).catch(() => {});
+        }
       })
       .catch(() => {})
       .finally(() => setInsightsLoading(false));
@@ -144,9 +154,7 @@ export default function DashboardPage() {
   const handleGenerateInsights = async () => {
     setGeneratingInsights(true);
     try {
-      const res = await insightService.generateInsights();
-      setInsights(res?.data ?? []);
-      setInsightsGeneratedAt(res?.generated_at ?? null);
+      showInsights(await insightService.generateInsights());
     } catch (err) {
       toast("Gagal membuat wawasan AI. Coba lagi sebentar.", "error");
     } finally {
@@ -248,6 +256,9 @@ export default function DashboardPage() {
                 Insight otomatis dari data bisnismu
                 {insightsGeneratedAt && `, diperbarui ${insightsGeneratedAt}`}
               </p>
+              {insightsStale && !noSales && (
+                <NeoBadge color="yellow">Data lama, dibuat {insightsGeneratedAt}</NeoBadge>
+              )}
             </div>
           </div>
           {!noSales && (
