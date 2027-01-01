@@ -71,7 +71,8 @@ class WhatsAppService
             throw new FonnteNetworkException('Gagal terhubung ke Fonnte API: ' . $e->getMessage(), 0, $e);
         }
 
-        if ($response->successful()) {
+        // Fonnte membalas 200 dengan status:false kalau pesan ditolak
+        if ($response->successful() && $response->json('status') !== false) {
             Log::info("Struk WA terkirim ke {$order->customer_phone} untuk order {$order->order_number}");
             return;
         }
@@ -79,7 +80,7 @@ class WhatsAppService
         // Fonnte API return error response (4xx/5xx)
         $responseBody = $response->json() ?? ['raw' => $response->body()];
         throw new FonnteApiException(
-            "Gagal kirim struk WA: " . ($responseBody['message'] ?? $response->body()),
+            "Gagal kirim struk WA: " . ($responseBody['message'] ?? $responseBody['reason'] ?? $response->body()),
             $response->status(),
             $responseBody
         );
