@@ -10,6 +10,12 @@ import { formatCurrency } from "@/lib/utils";
 
 const BTN_MAIN = neoButtonClass({ variant: "primary", size: "lg", className: "w-full disabled:opacity-40" });
 
+// Total dengan PPN, harga saat disimpan (dicocokkan lagi saat dilanjutkan)
+const totalWithTax = (order, taxRate) => {
+  const subtotal = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  return subtotal + Math.round(subtotal * taxRate);
+};
+
 const defaultName = (order) =>
   order.name || `Pesanan ${new Date(order.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
 
@@ -38,7 +44,7 @@ export function ParkSheet({ isOpen, onClose, busy, onSave }) {
   );
 }
 
-export function ParkedList({ isOpen, onClose, orders, busy, onResume, onDelete }) {
+export function ParkedList({ isOpen, onClose, orders, taxRate, busy, onResume, onDelete }) {
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Pesanan tersimpan" size="md" zIndex={60}>
       {orders.length === 0 ? (
@@ -53,7 +59,7 @@ export function ParkedList({ isOpen, onClose, orders, busy, onResume, onDelete }
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                 </p>
                 <p className="text-sm font-mono font-bold text-brand-rust">
-                  {formatCurrency(order.items.reduce((s, i) => s + i.price * i.quantity, 0))}
+                  {formatCurrency(totalWithTax(order, taxRate))}
                 </p>
               </div>
               <button type="button" onClick={() => onDelete(order)} disabled={busy}

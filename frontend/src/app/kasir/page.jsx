@@ -53,7 +53,8 @@ import ArtPicker           from "@/components/ui/ArtPicker";
 import CameraScanner       from "@/components/kasir/CameraScanner";
 import { ParkSheet, ParkedList } from "@/components/kasir/ParkedOrders";
 import { listParked, parkCart } from "@/lib/offline/parked";
-import { createKeyBuffer, findBySku } from "@/lib/barcode";
+import { createKeyBuffer, findBySku, pickScan } from "@/lib/barcode";
+import { NOTES_MAX, PHONE_MAX, customerError } from "@/lib/customer";
 import { neoButtonClass }  from "@/components/ui/NeoButton";
 import { toast }           from "@/stores/toastStore";
 import productService     from "@/services/productService";
@@ -75,6 +76,13 @@ import {
   enqueueOrder, pushOutbox, pullCatalog, getOutboxEntry,
   isNetworkError, isWithinShiftWindow,
 } from "@/lib/offline/sync";
+
+/** Kembalikan isi kolom sebelum diketik scanner, lewat event agar React ikut berubah. */
+function restoreValue(field, value) {
+  const proto = field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value").set.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
 
 // ============================================================
 // QuickProductPanel, Panel slide-over untuk kelola produk
@@ -499,7 +507,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
         {editTarget === null && (
           <>
             <div className="px-5 pb-3 border-b-2 border-brand-black flex gap-2 shrink-0">
-              <input value={search} onChange={(e) => setSearch(e.target.value)}
+              <input value={search} onChange={(e) => setSearch(e.target.value)} data-scan="keep"
                 placeholder="Cari produk..." className="flex-1 px-3 py-2 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow" style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
               <button onClick={openNew}
                 className={neoButtonClass({ variant: "primary" })}>
@@ -558,7 +566,7 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
 
             <div className="flex flex-col gap-1">
               <label className="text-sm font-bold">Kode / SKU *</label>
-              <input required value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
+              <input required value={form.sku} data-scan="keep" onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))}
                 placeholder="ETM-001"
                 className="w-full px-3 py-2.5 text-sm border-2 border-brand-black outline-none focus:border-brand-yellow font-mono"
                 style={{ boxShadow: "2px 2px 0 var(--shadow)" }} />
@@ -673,13 +681,15 @@ const ProductCard = ({ product, qty, onAdd }) => {
 // ============================================================
 const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
   const [draft, setDraft] = useState(null); // null = tidak sedang mengetik
+  // Jumlah berubah selagi kolom fokus (mis. scan): angka yang diketik ikut diperbarui
+  useEffect(() => { setDraft((d) => (d === null ? null : String(item.quantity))); }, [item.quantity]);
 
-  /** Selesai mengetik: kosong = kembali ke angka lama, 0 = hapus, dibatasi stok. */
+  /** Selesai mengetik: kosong = angka lama, 0 = hapus, melebihi stok = ditolak. */
   const commit = () => {
     setDraft(null);
     if (!draft) return;
     const qty = Number(draft);
-    if (qty > item.stock) toast(`Stok ${item.name} hanya ${item.stock}.`, "error");
+    if (qty > item.stock) return toast(`Stok ${item.name} hanya ${item.stock}. Jumlah tidak diubah.`, "error");
     onSetQty(qty);
   };
 
@@ -1667,25 +1677,38 @@ export default function KasirPage() {
     setSearch("");
   };
 
-  // Scan saat fokus tidak di kolom isian mana pun
+  // Scanner, di mana pun fokusnya. Selain di keranjang HP, dialog menolak scan.
   const scanRef = useRef(null);
-  scanRef.current = (code) => {
-    const blocked = locked || shiftLoading || paying || snapOpen.current
-      || document.querySelector('[role="dialog"][aria-modal="true"]');
-    if (!blocked) addByCode(code);
+  scanRef.current = {
+    inDialog: () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+      .some((d) => !d.querySelector("[data-cart-panel]")),
+    isKnown: (code) => !!findBySku(allProducts, code),
+    add: (code, inDialog) => {
+      if (paying || snapOpen.current) return;
+      if (inDialog) return toast("Tutup dialog dulu untuk scan.", "error");
+      if (!locked && !shiftLoading) addByCode(code);
+    },
   };
 
   useEffect(() => {
     const buffer = createKeyBuffer();
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target.closest?.('textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"])')) return;
+      const field = e.target.closest?.('textarea,input:not([type="checkbox"]):not([type="radio"])') ?? null;
       // Spasi di tengah kode jangan sampai menekan tombol yang sedang fokus
-      if (e.key === " " && buffer.active()) e.preventDefault();
-      const code = buffer.push(e.key, e.timeStamp);
-      if (!code) return;
-      e.preventDefault(); // Enter dari scanner jangan menekan tombol
-      scanRef.current(code);
+      if (e.key === " " && !field && buffer.active()) e.preventDefault();
+      const hit = buffer.push(e.key, e.timeStamp, e.target, field?.value ?? "");
+      if (!hit) return;
+      const inDialog = scanRef.current.inDialog();
+      const scan = pickScan(hit, { inField: !!field, inDialog, isKnown: scanRef.current.isKnown });
+      if (!scan) return;
+      // Enter dari scanner jangan menekan tombol atau mengirim form
+      e.preventDefault();
+      e.stopPropagation();
+      // Kolom SKU dan cari produk di Kelola produk memang untuk diisi scanner
+      if (field?.dataset.scan === "keep") return;
+      if (field) restoreValue(field, scan.before);
+      scanRef.current.add(scan.code, inDialog);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -1734,17 +1757,21 @@ export default function KasirPage() {
         toast("Pesanan ini sudah tidak ada.", "error");
         return;
       }
-      let next = { items: order.items, notice: "" };
+      let next = { items: order.items, removed: [], notice: "" };
       if ((await getMeta("tenant_id")) === user.tenant_id) next = reconcileCart(order.items, await db.products.toArray());
+      const gone = next.removed.join(", ");
       if (!next.items.length) {
-        toast(`${next.notice}\nPesanan tetap tersimpan.`, "error");
+        toast(`Semua produk di pesanan ini habis atau tidak dijual: ${gone}. Pesanan tetap tersimpan.`, "error");
         return;
       }
       const active = useCartStore.getState();
       if (active.items.length) await parkCart(user.tenant_id, active);
       useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "" });
       setParkedOpen(false);
-      if (next.notice) toast(next.notice, "error");
+      if (gone) toast(`TIDAK ikut dilanjutkan karena habis atau tidak dijual: ${gone}.`, "error");
+      // Perubahan jumlah & harga (tanpa baris produk yang dibuang, sudah disebut di atas)
+      const changes = next.notice.split("\n").filter((line) => line && !line.startsWith("Dibuang")).join("\n");
+      if (changes) toast(changes, "error");
       // Hapus dari daftar hanya kalau keranjang sudah benar-benar tersimpan
       const restored = useCartStore.getState();
       if (saveCart(restored.owner, restored)) await db.parked.delete(id);
@@ -1781,6 +1808,8 @@ export default function KasirPage() {
   /** handlePay, Tombol "Bayar": buka alur sesuai metode yang dipilih. */
   const handlePay = () => {
     if (items.length === 0) return;
+    const invalid = customerError(customerPhone, notes);
+    if (invalid) return toast(invalid, "error");
     if (activeMethod === "cash") setCashModal(true);
     else if (activeMethod === "qris") setQrisModal(true);
     else handleDigitalCheckout().catch(() => toast("Pembayaran digital gagal dibuka. Cek daftar pesanan sebelum mencoba lagi.", "error"));
@@ -1795,7 +1824,7 @@ export default function KasirPage() {
   // ── Isi keranjang, dipakai panel kanan (desktop) & lembar bawah (HP) ──
   const cartPanel = (
     <>
-      <div className="px-5 lg:pt-5 pb-2 flex items-center justify-between shrink-0">
+      <div data-cart-panel className="px-5 lg:pt-5 pb-2 flex items-center justify-between shrink-0">
         <h2 className="text-3xl">Keranjang</h2>
         <div className="flex items-center">
           {items.length > 0 && (
@@ -1853,12 +1882,12 @@ export default function KasirPage() {
 
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
         <input
-          type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)}
+          type="tel" value={customerPhone} maxLength={PHONE_MAX} onChange={(e) => setCustomerPhone(e.target.value)}
           placeholder="No. HP pelanggan (struk WA)" aria-label="Nomor HP pelanggan"
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
         <input
-          type="text" value={notes} onChange={(e) => setNotes(e.target.value)}
+          type="text" value={notes} maxLength={NOTES_MAX} onChange={(e) => setNotes(e.target.value)}
           placeholder="Catatan pesanan (opsional)" aria-label="Catatan pesanan"
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
@@ -2081,7 +2110,7 @@ export default function KasirPage() {
 
     <ParkSheet isOpen={parkOpen} onClose={() => setParkOpen(false)} busy={parkBusy} onSave={parkOrder} />
     <ParkedList isOpen={parkedOpen} onClose={() => setParkedOpen(false)} orders={parkedOrders}
-      busy={parkBusy} onResume={resumeOrder} onDelete={deleteParked} />
+      taxRate={getTaxRate()} busy={parkBusy} onResume={resumeOrder} onDelete={deleteParked} />
 
     {/* Scan barcode dengan kamera */}
     <BottomSheet isOpen={cameraOpen} onClose={() => setCameraOpen(false)} title="Scan barcode" size="sm">
