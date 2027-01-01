@@ -86,6 +86,26 @@ export function toLocalDate(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// --- N HARI TERAKHIR (WIB) ---
+// Laporan backend memakai tanggal WIB, jadi zona waktu perangkat tidak dipakai.
+// lastDays(7) → ["2026-12-26", ..., "2027-01-01"], hari ini paling akhir
+export function lastDays(n, now = Date.now()) {
+  const DAY = 86400000;
+  const wib = now + 7 * 3600000;
+  return Array.from({ length: n }, (_, i) => new Date(wib - (n - 1 - i) * DAY).toISOString().slice(0, 10));
+}
+
+/** Lengkapi chart_data laporan harian: hari tanpa penjualan bernilai 0. */
+export function fillDays(chartData, n, now) {
+  const byDay = new Map((chartData ?? []).map((d) => [d.period, d]));
+  return lastDays(n, now).map((period) => ({
+    period,
+    total_transactions: byDay.get(period)?.total_transactions ?? 0,
+    total_revenue: byDay.get(period)?.total_revenue ?? 0,
+    label: new Date(period).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }),
+  }));
+}
+
 // --- GABUNG CLASS TAILWIND ---
 // Analogi: seperti tukang jahit yang pilih bahan, ambil yang ada, buang yang kosong
 // Contoh: cn("text-red", isActive && "font-bold") → "text-red font-bold"
