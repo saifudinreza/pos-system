@@ -55,7 +55,7 @@ class SubscriptionReminderMail extends Mailable implements ShouldQueue
             with: [
                 'user'       => $this->subscription->user,
                 'planName'   => ucfirst($this->subscription->plan),
-                'expiresAt'  => $this->subscription->expires_at?->timezone('Asia/Jakarta')->translatedFormat('d F Y'),
+                'expiresAt'  => $this->subscription->expires_at?->wib()->format('d F Y'),
                 'daysLeft'   => $this->daysLeft,
                 'graceDays'  => $this->graceDays,
                 'renewUrl'   => rtrim((string) config('services.frontend_url'), '/') . '/upgrade?plan=' . $this->subscription->plan,

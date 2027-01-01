@@ -15,7 +15,7 @@
 // ============================================================
 import { useState, useEffect } from "react";
 import { toast } from "@/stores/toastStore";
-import { Search, RefreshCw, UsersRound } from "lucide-react";
+import { Search, UserRound, UsersRound } from "lucide-react";
 import customerService from "@/services/customerService";
 import NeoButton from "@/components/ui/NeoButton";
 import NeoTable  from "@/components/ui/NeoTable";
@@ -81,7 +81,7 @@ export default function CustomersPage() {
       render: (v, row) => (
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-brand-yellow border-2 border-brand-black flex items-center justify-center font-black text-xs shrink-0">
-            {(v ?? formatPhone(row.phone) ?? "?")[0]?.toUpperCase() ?? "?"}
+            {v?.trim() ? v.trim()[0].toUpperCase() : <UserRound size={16} aria-hidden="true" />}
           </div>
           <div>
             <p className="font-bold text-sm leading-tight">{v ?? "Tanpa nama"}</p>
@@ -135,7 +135,7 @@ export default function CustomersPage() {
             />
           </div>
           <NeoButton onClick={fetchCustomers} disabled={isLoading}>
-            <RefreshCw size={14} className={`${isLoading ? "animate-spin" : ""} inline mr-1`} />
+            <Search size={14} aria-hidden="true" />
             Cari
           </NeoButton>
         </div>

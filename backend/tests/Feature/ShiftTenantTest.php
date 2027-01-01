@@ -127,7 +127,7 @@ class ShiftTenantTest extends TestCase
         $this->getJson('/api/shifts/current')
             ->assertOk()
             ->assertJsonPath('within_window', true)
-            ->assertJsonPath('data.opened_at', '12 Dec 2026 23:00');
+            ->assertJsonPath('data.opened_at', '12 Des 2026 23:00');
 
         // 01:00 UTC = 08:00 WIB → di luar shift Malam
         $this->travelTo(\Carbon\Carbon::parse('2026-12-13 01:00:00', 'UTC'));

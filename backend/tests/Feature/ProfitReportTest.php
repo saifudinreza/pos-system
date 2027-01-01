@@ -203,7 +203,7 @@ class ProfitReportTest extends TestCase
             'generated_at' => now()->format('d M Y H:i'),
         ])->render();
 
-        $this->assertStringContainsString('Total COGS', $html);
+        $this->assertStringContainsString('Total Modal', $html);
         $this->assertStringContainsString('Laba Kotor', $html);
         $this->assertStringContainsString('Margin: 30%', $html);
         $this->assertStringContainsString('Rp 21.000', $html);
@@ -242,12 +242,12 @@ class ProfitReportTest extends TestCase
             'profit_margin' => 30,
         ]);
 
-        $this->assertContains('COGS (Rp)', $export->headings());
+        $this->assertContains('Modal (Rp)', $export->headings());
         $this->assertContains('Laba (Rp)', $export->headings());
 
         $rows = $export->collection();
         $this->assertTrue($rows->contains(fn($row) => in_array('RINGKASAN', $row, true)));
-        $this->assertTrue($rows->contains(fn($row) => in_array('Total COGS', $row, true)));
+        $this->assertTrue($rows->contains(fn($row) => in_array('Total Modal', $row, true)));
         $this->assertTrue($rows->contains(fn($row) => in_array(21000, $row, true)));
         $this->assertTrue($rows->contains(fn($row) => in_array('30%', $row, true)));
     }
