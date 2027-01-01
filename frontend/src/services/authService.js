@@ -16,7 +16,10 @@
 // ============================================================
 
 import api from "@/lib/axios";
-import { saveSession, endSession, getStoredUserRaw, setStoredUser } from "@/lib/session";
+import {
+  saveSession, endSession, revokeToken, goToLogin, sessionState, migrateLegacySession,
+  getStoredUserRaw, setStoredUser,
+} from "@/lib/session";
 
 const authService = {
 
@@ -69,13 +72,16 @@ const authService = {
 
   // --- LOGOUT ---
   // Batalkan token di server (Sanctum hapus token dari DB), lalu hapus sesi.
-  // Gagal atau offline tetap keluar: lib/session.js mengulanginya saat online.
+  // Pencabutan tidak ditunggu (server bisa sedang bangun). Offline tetap
+  // keluar: lib/session.js mengulanginya saat online.
   logout: async () => {
-    try {
-      await api.post("/logout");
-    } catch {
-      // sesi lokal tetap dihapus
+    // Akun di perangkat sudah diganti lewat tab lain: keluarkan tab ini saja
+    if (sessionState() === "other") {
+      goToLogin();
+      return new Promise(() => {}); // halaman sedang berpindah
     }
+    await migrateLegacySession();
+    revokeToken();
     await endSession();
   },
 

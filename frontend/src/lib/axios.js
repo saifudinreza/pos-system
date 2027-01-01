@@ -13,7 +13,9 @@
 // ============================================================
 
 import axios from "axios";
-import { endSession, dropTabSession, sessionState, migrateLegacySession } from "@/lib/session";
+import {
+  endSession, goToLogin, pendingLogout, sessionState, getTabUserId, adoptSession, migrateLegacySession,
+} from "@/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL; // → http://localhost:8000/api
 
@@ -54,16 +56,25 @@ api.interceptors.request.use(
       return config;
     }
     if (typeof window !== "undefined") {
-      config.headers["X-Requested-With"] = "XMLHttpRequest"; // anti-CSRF
+      config.headers["X-SiKasir"] = "1"; // anti-CSRF
       await migrateLegacySession();
-      // Tanpa data user di perangkat = belum login, walau cookie masih ada
+      // Tanpa data user di perangkat = belum login, walau cookie masih ada.
+      // Tab baru boleh ikut sesi tab lain yang masih terbuka, lalu dimuat ulang.
+      if (sessionState() === "none" && (await adoptSession())) {
+        window.location.reload();
+        return new Promise(() => {});
+      }
       const state = sessionState();
       if (state !== "ok") {
-        const error = new axios.AxiosError("Sesi berakhir. Silakan masuk lagi.", "ERR_SESSION", config);
-        error.response = { status: 401, data: { message: error.message }, headers: {}, config };
-        error.otherAccount = state === "other";
+        const message = state === "other"
+          ? "Akun lain sudah masuk di perangkat ini. Silakan masuk lagi."
+          : "Sesi berakhir. Silakan masuk lagi.";
+        const error = new axios.AxiosError(message, "ERR_SESSION", config);
+        error.response = { status: 401, data: { message }, headers: {}, config };
         throw error;
       }
+      // Middleware menolak kalau cookie ternyata milik akun lain
+      config.headers["X-SiKasir-User"] = String(getTabUserId());
     }
     return config;
   },
@@ -75,16 +86,15 @@ api.interceptors.request.use(
 let leaving = null;
 function leave(error) {
   if (leaving) return;
-  if (error.otherAccount) {
-    // Cookie milik akun lain yang masih dipakai: jangan dihapus
-    dropTabSession();
-    leaving = Promise.resolve();
-    window.location.href = "/login?ganti=1";
+  // Tab ini belum login atau akunnya sudah diganti: cookie jangan disentuh
+  if (error.code === "ERR_SESSION" || error.response.status === 409) {
+    leaving = pendingLogout().then(goToLogin);
     return;
   }
-  // ERR_SESSION: tab ini memang belum login, sesi tab lain tidak perlu dicabut
-  leaving = endSession({ retry: error.code !== "ERR_SESSION" })
-    .finally(() => { window.location.href = "/login"; });
+  leaving = endSession().then((deleted) => {
+    if (deleted) window.location.href = "/login";
+    else goToLogin(); // cookie masih ada: jangan sampai /login dan /dashboard berputar
+  });
 }
 
 // 5xx tanpa pesan JSON dari Laravel (proxy gagal) = server tidak terjangkau
@@ -125,12 +135,17 @@ api.interceptors.response.use(
     // Samakan dengan "jaringan putus" (tanpa response) supaya kasir offline,
     // antrian sinkron, dan pesan error berlaku seperti biasa
     if (isGatewayError(error.response)) {
+      error.gatewayStatus = error.response.status;
       error.response = undefined;
       error.code = "ERR_NETWORK";
     }
     if (typeof window !== "undefined") {
       // 401 = sesi tidak valid atau sudah expired. Dari /login = sandi salah.
-      if (error.response?.status === 401 && !isDirect(error.config)) leave(error);
+      // 409 akun_berbeda = cookie milik akun lain (lihat middleware.js)
+      const { status, data } = error.response ?? {};
+      if (!isDirect(error.config) && (status === 401 || (status === 409 && data?.code === "akun_berbeda"))) {
+        leave(error);
+      }
 
       if (error.response?.status === 403) {
         // 403 = Forbidden: token valid tapi tidak punya izin (role tidak cukup)

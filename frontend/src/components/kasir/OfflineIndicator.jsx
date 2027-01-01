@@ -34,8 +34,8 @@ export default function OfflineIndicator() {
   const tenantId = authService.getStoredUser()?.tenant_id;
   const entries = useLiveQuery(
     () => (open && tenantId
-      ? db.outbox.where("tenant_id").equals(tenantId)
-          .filter((o) => o.status !== "done").reverse().sortBy("created_at")
+      ? db.outbox.orderBy("created_at").reverse()
+          .filter((o) => (o.tenant_id === tenantId || !o.tenant_id) && o.status !== "done").toArray()
       : []),
     [open, tenantId],
     []
@@ -75,7 +75,7 @@ export default function OfflineIndicator() {
         <span className="hidden sm:inline">{label}</span>
         {!online && pendingCount > 0 && <span className="sm:hidden font-mono">{pendingCount}</span>}
         {rejectedCount > 0 && (
-          <span className="flex items-center gap-0.5 text-danger" title={`${rejectedCount} transaksi ditolak`}>
+          <span className="flex items-center gap-0.5 text-danger" title={`${rejectedCount} transaksi perlu dicek`}>
             <AlertTriangle size={13} aria-hidden />{rejectedCount}
           </span>
         )}
@@ -112,13 +112,15 @@ export default function OfflineIndicator() {
                 </div>
                 <div className="flex items-center justify-between gap-2 text-brand-black/60">
                   <span>{fmtTime(e.created_at)}, {e.payload.payment_method === "qris" ? "QRIS" : "Tunai"}</span>
-                  <span className={e.status === "rejected" ? "font-bold text-red-600" : "font-bold text-orange-600"}>
-                    {e.status === "rejected" ? "Ditolak" : "Menunggu"}
+                  <span className={e.status === "rejected" || !e.tenant_id ? "font-bold text-red-600" : "font-bold text-orange-600"}>
+                    {e.status === "rejected" ? "Ditolak" : e.tenant_id ? "Menunggu" : "Belum terkirim"}
                   </span>
                 </div>
-                {e.status === "rejected" && (
+                {(e.status === "rejected" || !e.tenant_id) && (
                   <div className="mt-1 flex items-start justify-between gap-2">
-                    <p className="text-red-700">{e.reason}</p>
+                    <p className="text-red-700">
+                      {e.reason ?? "Toko transaksi ini tidak dikenali. Catat ulang secara manual, lalu hapus."}
+                    </p>
                     <button type="button" onClick={() => removeRejected(e)} className="shrink-0 underline font-bold">
                       Hapus
                     </button>
