@@ -40,6 +40,14 @@ class UserController extends Controller
         return null;
     }
 
+    /** Hanya developer yang boleh tanpa toko. */
+    private function rejectMissingStore(string $role, int|string|null $tenantId): ?JsonResponse
+    {
+        return $role === 'developer' || $tenantId
+            ? null
+            : response()->json(['message' => 'Akun selain developer wajib terhubung ke toko. Kasir ditambahkan admin toko lewat menu Pengguna.'], 422);
+    }
+
     // =============================================================
     // INDEX, ambil semua user
     // Developer: lihat semua user lintas tenant
@@ -135,6 +143,10 @@ class UserController extends Controller
             return $blocked;
         }
 
+        if ($blocked = $this->rejectMissingStore($validated['role'], $validated['tenant_id'] ?? null)) {
+            return $blocked;
+        }
+
         $validated['password'] = Hash::make($validated['password']);
 
         // Akun baru mengikuti paket tokonya
@@ -190,6 +202,11 @@ class UserController extends Controller
         $newRole  = $validated['role']  ?? $user->role;
         $newEmail = $validated['email'] ?? $user->email;
         if ($blocked = $this->rejectInvalidDeveloperRole($newRole, $newEmail)) {
+            return $blocked;
+        }
+        $newTenantId = array_key_exists('tenant_id', $validated) ? $validated['tenant_id'] : $user->tenant_id;
+        if (($newRole !== $user->role || $newTenantId != $user->tenant_id)
+            && $blocked = $this->rejectMissingStore($newRole, $newTenantId)) {
             return $blocked;
         }
         if (User::isDeveloperEmail($user->email)) {
@@ -298,6 +315,10 @@ class UserController extends Controller
         }
         // Peran developer hanya untuk satu email resmi (config/kasirai.php)
         if ($blocked = $this->rejectInvalidDeveloperRole($validated['role'], $user->email)) {
+            return $blocked;
+        }
+
+        if ($blocked = $this->rejectMissingStore($validated['role'], $user->tenant_id)) {
             return $blocked;
         }
 
