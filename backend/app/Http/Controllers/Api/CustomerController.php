@@ -83,7 +83,7 @@ class CustomerController extends Controller
             'order_number' => $o->order_number,
             'status'       => $o->status,
             'total'        => (float) $o->total,
-            'created_at'   => $o->created_at->format('d M Y H:i'),
+            'created_at'   => $o->created_at->wib()->format('d M Y H:i'),
         ]);
 
         return response()->json([
@@ -93,7 +93,7 @@ class CustomerController extends Controller
                 'name'       => $customer->name,
                 'phone'      => $customer->phone,
                 'notes'      => $customer->notes,
-                'created_at' => $customer->created_at->format('d M Y'),
+                'created_at' => $customer->created_at->wib()->format('d M Y'),
                 'summary'    => [
                     'orders_count' => $customer->orders_count ?? 0,
                     'total_spent'  => (float) ($customer->total_spent ?? 0),
@@ -121,9 +121,9 @@ class CustomerController extends Controller
             'orders_count'  => $customer->orders_count ?? 0,
             'total_spent'   => (float) ($customer->total_spent ?? 0),
             'last_order_at' => $customer->last_order_at
-                ? \Carbon\Carbon::parse($customer->last_order_at)->format('d M Y')
+                ? \Carbon\Carbon::parse($customer->last_order_at)->wib()->format('d M Y')
                 : null,
-            'created_at'    => $customer->created_at->format('d M Y'),
+            'created_at'    => $customer->created_at->wib()->format('d M Y'),
         ];
     }
 }

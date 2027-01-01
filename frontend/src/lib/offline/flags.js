@@ -21,6 +21,10 @@ export function describeSyncFlag(flag, productName = (id) => `#${id}`) {
       return `Harga ${productName(flag.product_id)} di kasir ${formatCurrency(flag.price_seen)}, harga sistem ${formatCurrency(flag.price)}. Order memakai harga sistem.`;
     case "product_inactive":
       return `${productName(flag.product_id)} sudah dinonaktifkan saat order ini masuk.`;
+    case "tax_changed":
+      return Number(flag.tax_rate) > 0
+        ? "Order ini memungut PPN 11% di kasir, padahal setelan toko saat sinkron tidak memungut PPN. Order mengikuti yang dibayar pelanggan."
+        : "Order ini tanpa PPN di kasir, padahal setelan toko saat sinkron memungut PPN. Order mengikuti yang dibayar pelanggan.";
     case "clock_skew":
       return "Jam perangkat kasir tidak wajar, waktu order memakai jam server saat sinkron.";
     case "late_sync":

@@ -26,6 +26,8 @@
                 <th>Kategori</th>
                 <th>Stok</th>
                 <th>Alert</th>
+                <th>Modal</th>
+                <th>Nilai Stok</th>
                 <th>Status</th>
             </tr>
         </thead>
@@ -38,6 +40,8 @@
                 <td>{{ $p->category->name }}</td>
                 <td>{{ $p->stock }}</td>
                 <td>{{ $p->stock_alert }}</td>
+                <td>{{ $p->cost === null ? '-' : 'Rp ' . number_format($p->cost, 0, ',', '.') }}</td>
+                <td>{{ $p->cost === null ? '-' : 'Rp ' . number_format(max(0, $p->stock) * $p->cost, 0, ',', '.') }}</td>
                 <td class="{{ $p->stock <= $p->stock_alert ? 'low' : '' }}">
                     {{ $p->stock <= $p->stock_alert ? 'Stok Menipis' : 'Normal' }}
                 </td>
@@ -45,6 +49,8 @@
             @endforeach
         </tbody>
     </table>
+
+    <p><strong>Total nilai stok (harga modal): Rp {{ number_format($products->sum(fn($p) => max(0, $p->stock) * (float) $p->cost), 0, ',', '.') }}</strong></p>
 
     <p class="footer">Digenerate pada: {{ $generated_at }}</p>
 </body>

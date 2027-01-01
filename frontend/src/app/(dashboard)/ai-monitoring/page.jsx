@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================
-// AI Monitoring, Dashboard penggunaan LLM (admin/developer)
+// AI Monitoring, Dashboard penggunaan LLM (developer only)
 //
 // Data yang diambil: aiService.getStats() → GET /api/ai/stats
 //   - summary: requests/tokens hari ini, minggu, bulan
@@ -16,6 +16,8 @@
 
 import { useEffect, useState } from "react";
 import aiService from "@/services/aiService";
+import useAuthStore from "@/stores/authStore";
+import { toLocalDate } from "@/lib/utils";
 
 // ── Type & Provider maps ─────────────────────────────────────
 const TYPE_LABEL = {
@@ -166,7 +168,14 @@ export default function AiMonitoringPage() {
     }
   };
 
-  useEffect(() => { fetchStats(); }, []);
+  // Hanya developer: endpoint /ai/stats menolak peran lain
+  const role = useAuthStore((s) => s.user?.role);
+
+  useEffect(() => { if (role === "developer") void fetchStats(); }, [role]);
+
+  if (role && role !== "developer") return (
+    <p className="py-24 text-center font-black">Halaman ini hanya untuk Developer.</p>
+  );
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -331,7 +340,7 @@ export default function AiMonitoringPage() {
             {daily_trend.map((d) => {
               const maxReq = Math.max(...daily_trend.map((x) => x.requests), 1);
               const barW   = Math.max(4, Math.round(d.requests / maxReq * 100));
-              const isToday = d.date === new Date().toISOString().split("T")[0];
+              const isToday = d.date === toLocalDate();
               return (
                 <div key={d.date} className="flex items-center gap-3">
                   <span className={`text-[10px] font-mono w-24 shrink-0 ${isToday ? "font-black text-brand-black" : "text-brand-black/40"}`}>

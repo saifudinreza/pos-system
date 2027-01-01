@@ -42,20 +42,22 @@ class SalesReportExport implements FromCollection, WithHeadings, WithTitle, With
         $rows = $this->transactions->map(fn($transaction, $i) => [
             'no'             => $i + 1,
             'order_number'   => $transaction->order->order_number,
-            'customer'       => $transaction->order->user->name,
+            'customer'       => $transaction->order->customerLabel(),
             'payment_method' => $transaction->payment_method ?? '-',
             'amount'         => $transaction->amount,
+            'tax'            => $transaction->order->tax,
             'cogs'           => $transaction->cogs,
             'profit'         => $transaction->profit,
             'margin'         => $transaction->margin . '%',
-            'paid_at'        => $transaction->paid_at->format('d M Y H:i'),
+            'paid_at'        => $transaction->paid_at->wib()->format('d M Y H:i'),
         ])->values();
 
         // Baris ringkasan di bawah data transaksi
         $summary = $this->summary;
-        $rows->push([null, null, null, null, null, null, null, null, null]);
+        $rows->push([null]);
         $rows->push(['RINGKASAN', null, null, null, null, null, null, null, null]);
-        $rows->push(['Total Revenue', null, null, null, $summary['total_revenue'] ?? 0, null, null, null, null]);
+        $rows->push(['Pendapatan (tanpa PPN)', null, null, null, $summary['total_revenue'] ?? 0, null, null, null, null]);
+        $rows->push(['PPN dipungut', null, null, null, $summary['total_tax'] ?? 0, null, null, null, null]);
         $rows->push(['Total COGS', null, null, null, $summary['total_cogs'] ?? 0, null, null, null, null]);
         $rows->push(['Laba Kotor', null, null, null, $summary['gross_profit'] ?? 0, null, null, null, null]);
         $rows->push(['Margin', null, null, null, ($summary['profit_margin'] ?? 0) . '%', null, null, null, null]);
@@ -68,7 +70,7 @@ class SalesReportExport implements FromCollection, WithHeadings, WithTitle, With
      */
     public function headings(): array
     {
-        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal'];
+        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal'];
     }
 
     /**

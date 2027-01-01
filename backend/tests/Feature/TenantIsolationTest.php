@@ -101,7 +101,7 @@ class TenantIsolationTest extends TestCase
 
     // ── AI LOGS, admin tenant hanya lihat log user tenant sendiri ──
 
-    public function test_ai_logs_only_show_own_tenant(): void
+    public function test_ai_logs_only_for_developer(): void
     {
         $tenantA = $this->makeTenant('Toko A');
         $tenantB = $this->makeTenant('Toko B');
@@ -123,17 +123,17 @@ class TenantIsolationTest extends TestCase
             'tokens_used' => 5,
         ]);
 
+        // Log AI tidak lagi terbuka untuk admin toko, hanya developer
         Sanctum::actingAs($adminA);
+        $this->getJson('/api/ai/logs')->assertForbidden();
 
-        $response = $this->getJson('/api/ai/logs');
-
-        $response->assertOk()->assertJsonCount(1, 'data');
-        $response->assertJsonPath('data.0.query', 'pertanyaan toko A');
+        Sanctum::actingAs(User::factory()->create(['tenant_id' => null, 'role' => 'developer', 'email' => User::developerEmail()]));
+        $this->getJson('/api/ai/logs')->assertOk()->assertJsonCount(2, 'data');
     }
 
     // ── AI STATS, summary hanya hitung user dalam tenant sendiri ──
 
-    public function test_ai_stats_only_count_own_tenant_usage(): void
+    public function test_ai_stats_only_for_developer(): void
     {
         $tenantA = $this->makeTenant('Toko A');
         $tenantB = $this->makeTenant('Toko B');
@@ -145,11 +145,10 @@ class TenantIsolationTest extends TestCase
         AiQueryLog::create(['user_id' => $adminB->id, 'type' => 'sales_analysis', 'query' => 'q', 'response' => 'r', 'tokens_used' => 5]);
 
         Sanctum::actingAs($adminA);
+        $this->getJson('/api/ai/stats')->assertForbidden();
 
-        $response = $this->getJson('/api/ai/stats');
-
-        $response->assertOk();
-        $response->assertJsonPath('summary.today.requests', 2);
+        Sanctum::actingAs(User::factory()->create(['tenant_id' => null, 'role' => 'developer', 'email' => User::developerEmail()]));
+        $this->getJson('/api/ai/stats')->assertOk()->assertJsonPath('summary.today.requests', 3);
     }
 
     // ── REPORT SALES, transaksi tenant lain tidak masuk summary ──

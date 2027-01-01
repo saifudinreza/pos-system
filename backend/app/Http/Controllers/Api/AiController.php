@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\OrderItem;
+use App\Support\BusinessTime;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessAiJob;
 use App\Models\AiChatUsage;
 use App\Models\AiJob;
 use App\Models\AiQueryLog;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
@@ -180,35 +181,50 @@ class AiController extends Controller
         // CATATAN: Transaction tidak punya tenant_id, isolasi tenant wajib manual
         // via whereHas('order', tenant_id), sama seperti di ReportController.
         $periods = [
-            'hari_ini'   => [now()->startOfDay(), now()->endOfDay()],
-            'minggu_ini' => [now()->startOfWeek(), now()->endOfWeek()],
-            'bulan_ini'  => [now()->startOfMonth(), now()->endOfMonth()],
+            'hari_ini'   => [BusinessTime::now()->startOfDay()->utc(), BusinessTime::now()->endOfDay()->utc()],
+            'minggu_ini' => [BusinessTime::now()->startOfWeek()->utc(), BusinessTime::now()->endOfWeek()->utc()],
+            'bulan_ini'  => [BusinessTime::now()->startOfMonth()->utc(), BusinessTime::now()->endOfMonth()->utc()],
         ];
 
         $penjualanPerPeriode = [];
         foreach ($periods as $label => [$start, $end]) {
-            $revenue = Transaction::where('status', 'settlement')
-                ->whereBetween('paid_at', [$start, $end])
-                ->when($tenantId, fn($q) => $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId)))
-                ->sum('amount');
+            // Sama dengan ReportController::sales(): tanpa PPN, tanpa order void
+            $sales = Transaction::join('orders', 'transactions.order_id', '=', 'orders.id')
+                ->where('transactions.status', 'settlement')
+                ->where('orders.status', 'paid')
+                ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
+                ->whereBetween('transactions.paid_at', [$start, $end])
+                ->selectRaw('COALESCE(SUM(orders.total - orders.tax), 0) as revenue, COALESCE(SUM(orders.tax), 0) as tax')
+                ->first();
+            $revenue = (float) $sales->revenue;
 
-            $orders = Order::where('status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
-                ->count();
+            $items = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->where(Order::settledIn([$start, $end]))
+                ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
+                ->selectRaw('COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs,
+                    SUM(CASE WHEN order_items.cost IS NULL THEN 1 ELSE 0 END) as without_cost')
+                ->first();
+            $profit = $revenue - (float) $items->cogs;
+
+            $orders = Order::where(Order::settledIn([$start, $end]))->count();
             // ↑ Order punya TenantScope → filter tenant otomatis di global scope
             // (berbeda dengan Transaction yang harus di-whereHas manual di atas).
 
             $penjualanPerPeriode[$label] = [
                 'total_revenue' => 'Rp ' . number_format($revenue, 0, ',', '.'),
                 'total_orders'  => $orders,
+                'ppn_dipungut'  => 'Rp ' . number_format((float) $sales->tax, 0, ',', '.'),
+                'total_modal'   => 'Rp ' . number_format((float) $items->cogs, 0, ',', '.'),
+                'laba_kotor'    => 'Rp ' . number_format($profit, 0, ',', '.'),
+                'margin_persen' => $revenue > 0 ? round($profit / $revenue * 100, 1) : 0,
+                'item_tanpa_data_modal' => (int) $items->without_cost,
             ];
         }
 
         $topProducts = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->where('orders.status', 'paid')
+            ->where(Order::settledIn($periods['bulan_ini']))
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', $periods['bulan_ini'])
             ->selectRaw('
                 products.name,
                 products.sku,
@@ -235,7 +251,7 @@ class AiController extends Controller
             ]);
 
         $salesData = [
-            'tanggal_sekarang'          => now()->format('l, d F Y'),
+            'tanggal_sekarang'          => BusinessTime::now()->format('l, d F Y'),
             'penjualan_per_periode'     => $penjualanPerPeriode,
             'produk_terlaris_bulan_ini' => $topProducts->toArray(),
             'katalog_dan_stok_produk'   => $catalog->toArray(),
@@ -299,12 +315,15 @@ class AiController extends Controller
         ];
 
         if ($job->status === 'completed') {
-            $data['data'] = [
-                'response'    => $job->response,
-                'tokens_used' => $job->tokens_used,
-                'provider'    => $job->provider,
-                'model'       => $job->model,
-            ];
+            $data['data'] = ['response' => $job->response];
+            // Info teknis bukan urusan pemilik toko
+            if ($user->role === 'developer') {
+                $data['data'] += [
+                    'tokens_used' => $job->tokens_used,
+                    'provider'    => $job->provider,
+                    'model'       => $job->model,
+                ];
+            }
             $data['usage'] = $this->usagePayload();
         } elseif ($job->status === 'failed') {
             $data['error'] = 'AI sedang tidak tersedia. Coba beberapa saat lagi.';
@@ -361,7 +380,7 @@ class AiController extends Controller
             ]);
 
         $stockData = [
-            'tanggal_analisis' => now()->format('d M Y'),
+            'tanggal_analisis' => now()->wib()->format('d M Y'),
             'data_produk'      => $products->toArray(),
         ];
 
@@ -437,7 +456,7 @@ class AiController extends Controller
             ->get();
 
         $transactionData = [
-            'tanggal_analisis' => now()->format('d M Y'),
+            'tanggal_analisis' => now()->wib()->format('d M Y'),
             'pola_pembelian'   => $patterns->toArray(),
             'keterangan'       => 'frekuensi = berapa kali kedua produk dibeli dalam order yang sama',
         ];
@@ -496,7 +515,7 @@ class AiController extends Controller
                 'tokens_used' => $log->tokens_used,
                 'provider'    => $log->provider,
                 'user'        => $log->user->name,
-                'created_at'  => $log->created_at->format('d M Y H:i'),
+                'created_at'  => $log->created_at->wib()->format('d M Y H:i'),
             ]),
             'meta' => [
                 'current_page' => $logs->currentPage(),
@@ -544,7 +563,7 @@ class AiController extends Controller
             'today' => [
                 'requests'         => AiQueryLog::whereDate('created_at', $today)->tap($scopeFn)->count(),
                 'tokens'           => $todayTokens,
-                'active_users'     => AiChatUsage::whereDate('usage_date', $today)->tap($scopeFn)->count(),
+                'active_users'     => AiChatUsage::whereDate('usage_date', BusinessTime::today())->tap($scopeFn)->count(),
                 'high_token_usage' => $todayTokens >= $tokenAlert,
             ],
             'week' => [
@@ -582,7 +601,7 @@ class AiController extends Controller
         // Pro/Enterprise memakai kuota HARIAN → used = pemakaian hari ini;
         // Free memakai kuota BULANAN → used = total sejak awal bulan.
         $usersToday = AiChatUsage::with('user')
-            ->whereDate('usage_date', $today)
+            ->whereDate('usage_date', BusinessTime::today())
             ->tap($scopeFn)
             ->orderByDesc('count')
             ->get()
@@ -592,7 +611,7 @@ class AiController extends Controller
                 $isDailyPlan = $u->user && $this->dailyLimitFor($u->user) !== null;
                 $used        = $u->user && ! $isDailyPlan
                     ? (int) AiChatUsage::where('user_id', $u->user_id)
-                        ->whereDate('usage_date', '>=', now()->startOfMonth())
+                        ->whereDate('usage_date', '>=', BusinessTime::now()->startOfMonth()->toDateString())
                         ->sum('count')
                     : (int) $u->count;
                 $userLimit   = $u->user ? $this->limitForUser($u->user) : null;
@@ -661,7 +680,7 @@ class AiController extends Controller
         // dan kadang kena error unique violation saat bikin baris bersamaan).
         return DB::transaction(function () use ($userId, $dailyLimit, $monthlyLimit) {
             $usage = AiChatUsage::where('user_id', $userId)
-                ->whereDate('usage_date', today())
+                ->whereDate('usage_date', BusinessTime::today())
                 ->lockForUpdate()
                 ->first();
 
@@ -669,13 +688,13 @@ class AiController extends Controller
                 try {
                     $usage = AiChatUsage::create([
                         'user_id'    => $userId,
-                        'usage_date' => today()->toDateString(),
+                        'usage_date' => BusinessTime::today(),
                         'count'      => 0,
                     ]);
                 } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
                     // Request paralel lebih dulu bikin barisnya → ambil & lock lagi
                     $usage = AiChatUsage::where('user_id', $userId)
-                        ->whereDate('usage_date', today())
+                        ->whereDate('usage_date', BusinessTime::today())
                         ->lockForUpdate()
                         ->firstOrFail();
                 }
@@ -684,7 +703,7 @@ class AiController extends Controller
             // Baca ulang setelah lock, pemakaian paling baru ikut terhitung
             $todayUsed = (int) $usage->count;
             $monthUsed = (int) AiChatUsage::where('user_id', $userId)
-                ->whereDate('usage_date', '>=', now()->startOfMonth())
+                ->whereDate('usage_date', '>=', BusinessTime::now()->startOfMonth()->toDateString())
                 ->sum('count');
 
             // Lapis 1: kuota HARIAN (Pro/Enterprise). Free tidak dibatasi per hari.
@@ -706,7 +725,7 @@ class AiController extends Controller
     private function currentUsage(): int
     {
         return (int) (AiChatUsage::where('user_id', request()->user()->id)
-            ->whereDate('usage_date', '>=', now()->startOfMonth())
+            ->whereDate('usage_date', '>=', BusinessTime::now()->startOfMonth()->toDateString())
             ->sum('count') ?? 0);
     }
 
@@ -714,7 +733,7 @@ class AiController extends Controller
     private function todayUsage(): int
     {
         return (int) (AiChatUsage::where('user_id', request()->user()->id)
-            ->whereDate('usage_date', today())
+            ->whereDate('usage_date', BusinessTime::today())
             ->sum('count') ?? 0);
     }
 
@@ -728,6 +747,7 @@ class AiController extends Controller
         $warningAt  = $limit === null ? 0 : (int) ceil($limit * $this->warningThresholdPct() / 100);
 
         return [
+            'period'    => $dailyLimit !== null ? 'daily' : 'monthly',
             'used'      => $used,
             'remaining' => $remaining,
             'limit'     => $limit,

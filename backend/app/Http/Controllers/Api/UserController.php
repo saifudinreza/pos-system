@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Shift;
+use App\Models\Order;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -13,6 +15,31 @@ use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
+    /**
+     * Batas admin toko: hanya akun kasir/user di tokonya sendiri. Toko lain
+     * sudah tersaring TenantScope (jadi 404); di sini dicegah menyentuh sesama
+     * admin dan memberi peran di atas kasir. Developer tidak dibatasi.
+     *
+     * @param User|null   $target akun yang diubah (null = membuat baru)
+     * @param string|null $role   peran yang akan diberikan
+     */
+    private function guardAdmin(?User $target, ?string $role = null): ?JsonResponse
+    {
+        $actor = Auth::user();
+        if ($actor->role === 'developer') {
+            return null;
+        }
+
+        $allowed = ['kasir', 'user'];
+        if (! $actor->tenant_id
+            || ($target && ($target->tenant_id !== $actor->tenant_id || ! in_array($target->role, $allowed, true)))
+            || ($role !== null && ! in_array($role, $allowed, true))) {
+            return response()->json(['message' => 'Admin hanya bisa mengelola akun kasir di tokonya sendiri.'], 403);
+        }
+
+        return null;
+    }
+
     // =============================================================
     // INDEX, ambil semua user
     // Developer: lihat semua user lintas tenant
@@ -21,6 +48,12 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = User::query();
+
+        // Admin tanpa toko tidak tersaring TenantScope → jangan tampilkan apa pun
+        $actor = $request->user();
+        if ($actor->role !== 'developer') {
+            $query->where('tenant_id', $actor->tenant_id ?? 0);
+        }
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
@@ -63,6 +96,10 @@ class UserController extends Controller
             return response()->json(['message' => 'User tidak ditemukan.'], 404);
         }
 
+        if (Auth::id() !== $user->id && ($blocked = $this->guardAdmin($user))) {
+            return $blocked;
+        }
+
         return response()->json([
             'message' => 'Detail user berhasil diambil.',
             'data'    => $this->formatUser($user),
@@ -85,6 +122,13 @@ class UserController extends Controller
             'is_active'             => ['sometimes', 'boolean'],
             'tenant_id'             => ['nullable', 'exists:tenants,id'],
         ]);
+
+        if ($blocked = $this->guardAdmin(null, $validated['role'])) {
+            return $blocked;
+        }
+        if ($request->user()->role !== 'developer') {
+            $validated['tenant_id'] = $request->user()->tenant_id; // abaikan input
+        }
 
         // Peran developer hanya untuk satu email resmi (config/kasirai.php)
         if ($blocked = $this->rejectInvalidDeveloperRole($validated['role'], $validated['email'])) {
@@ -124,6 +168,16 @@ class UserController extends Controller
             'tenant_id' => ['sometimes', 'nullable', 'exists:tenants,id'],
         ]);
 
+        // Guard: tenant_id tidak boleh diubah oleh non-developer
+        if (array_key_exists('tenant_id', $validated) && Auth::user()->role !== 'developer') {
+            return response()->json([
+                'message' => 'Hanya developer yang bisa memindahkan user antar tenant.',
+            ], 403);
+        }
+        if ($blocked = $this->guardAdmin($user, $validated['role'] ?? null)) {
+            return $blocked;
+        }
+
         // Peran developer hanya untuk satu email resmi, dan akun resmi itu tidak
         // boleh diturunkan perannya atau dinonaktifkan (supaya tidak terkunci sendiri)
         $newRole  = $validated['role']  ?? $user->role;
@@ -139,13 +193,6 @@ class UserController extends Controller
             }
         }
 
-        // Guard: tenant_id tidak boleh diubah oleh non-developer
-        if (array_key_exists('tenant_id', $validated) && Auth::user()->role !== 'developer') {
-            return response()->json([
-                'message' => 'Hanya developer yang bisa memindahkan user antar tenant.',
-            ], 403);
-        }
-
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         }
@@ -157,6 +204,11 @@ class UserController extends Controller
             \App\Services\AuditLogService::log('tenant_moved', 'user', $user->id, [
                 'tenant_id' => $oldTenantId,
             ], ['tenant_id' => $validated['tenant_id']]);
+        }
+
+        // Dinonaktifkan atau password diganti orang lain → sesi lama tidak berlaku
+        if (Auth::id() !== $user->id && (! $user->is_active || isset($validated['password']))) {
+            $user->tokens()->delete();
         }
 
         return response()->json([
@@ -181,8 +233,20 @@ class UserController extends Controller
             return response()->json(['message' => 'Kamu tidak bisa menghapus akun sendiri.'], 422);
         }
 
+        if ($blocked = $this->guardAdmin($user)) {
+            return $blocked;
+        }
+
         if ($user->role === 'developer') {
             return response()->json(['message' => 'Akun developer tidak bisa dihapus melalui panel ini.'], 422);
+        }
+
+        // orders & shifts ikut terhapus (cascade) bersama user, termasuk transaksinya
+        if (Order::withoutGlobalScopes()->where('user_id', $user->id)->exists()
+            || Shift::withoutGlobalScopes()->where('user_id', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'User ini punya riwayat penjualan atau shift, jadi tidak bisa dihapus. Nonaktifkan saja akunnya.',
+            ], 422);
         }
 
         $name = $user->name;
@@ -221,6 +285,7 @@ class UserController extends Controller
         $user = User::find($id);
         if (! $user) return response()->json(['message' => 'User tidak ditemukan.'], 404);
         if (Auth::id() === $user->id) return response()->json(['message' => 'Tidak bisa mengubah role sendiri.'], 422);
+        if ($blocked = $this->guardAdmin($user, $validated['role'])) return $blocked;
         if ($user->role === 'developer' && $validated['role'] !== 'developer') {
             return response()->json(['message' => 'Role developer tidak bisa diturunkan melalui panel ini.'], 422);
         }
@@ -258,7 +323,14 @@ class UserController extends Controller
             ], 422);
         }
 
+        if ($blocked = $this->guardAdmin($user)) {
+            return $blocked;
+        }
+
         $user->update(['is_active' => ! $user->is_active]);
+        if (! $user->is_active) {
+            $user->tokens()->delete(); // langsung keluar dari semua perangkat
+        }
 
         \App\Services\AuditLogService::log($user->is_active ? 'activated' : 'deactivated', 'user', $user->id, null, [
             'is_active' => $user->is_active,
@@ -285,7 +357,7 @@ class UserController extends Controller
             'role'        => $user->role,
             'phone'       => $user->phone,
             'is_active'   => $user->is_active,
-            'created_at'  => $user->created_at->format('d M Y'),
+            'created_at'  => $user->created_at->wib()->format('d M Y'),
         ];
     }
 }

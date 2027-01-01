@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\BusinessTime;
+use App\Support\Tax;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
@@ -43,7 +45,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Order::with(['user', 'items.product', 'transaction'])
+        $query = Order::with(['user', 'customer', 'items.product', 'transaction'])
                       ->latest();
         // ↑ with() = eager load semua relasi sekaligus
         // items.product = load items dulu, lalu tiap item load productnya
@@ -69,13 +71,13 @@ class OrderController extends Controller
 
         // ----- FILTER TANGGAL -----
         if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
+            $query->where('created_at', '>=', BusinessTime::range($request->date_from, $request->date_from)[0]);
             // ↑ whereDate() = compare hanya bagian tanggalnya saja
             // Tidak terpengaruh jam/menit/detik
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
+            $query->where('created_at', '<=', BusinessTime::range($request->date_to, $request->date_to)[1]);
         }
 
         $perPage = min($request->get('per_page', 10), 100);
@@ -136,7 +138,7 @@ class OrderController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $order = Order::with(['user', 'items.product', 'transaction'])->find($id);
+        $order = Order::with(['user', 'customer', 'items.product', 'transaction'])->find($id);
 
         if (! $order) {
             return response()->json([
@@ -271,8 +273,8 @@ class OrderController extends Controller
             }
 
             // ----- HITUNG TAX & TOTAL -----
-            $tax   = $subtotal * 0.11;
-            // ↑ PPN 11%
+            $tax   = Tax::amount($subtotal, Tax::rateFor($request->user()->tenant));
+            // ↑ PPN 11%, atau 0 kalau toko mematikan PPN
             $total = $subtotal + $tax;
 
             // ----- CARI / BUAT PELANGGAN -----
@@ -323,7 +325,7 @@ class OrderController extends Controller
         });
 
         // Load relasi setelah transaction selesai
-        $order->load(['user', 'items.product', 'transaction']);
+        $order->load(['user', 'customer', 'items.product', 'transaction']);
 
         return response()->json([
             'message' => 'Order berhasil dibuat. Lanjutkan ke pembayaran.',
@@ -414,7 +416,7 @@ class OrderController extends Controller
             $order->update(['status' => $validated['status']]);
         }
 
-        $order = $order->fresh()->load(['user', 'items.product', 'transaction']);
+        $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction']);
 
         if ($validated['status'] === 'paid') {
             \App\Jobs\SendWhatsAppReceipt::dispatch($order->id);
@@ -447,6 +449,8 @@ class OrderController extends Controller
             'total'        => $order->total,
             'notes'          => $order->notes,
             'customer_phone' => $order->customer_phone,
+            // Pembeli. 'user' di bawah adalah KASIR yang membuat order.
+            'customer_name'  => $order->customerLabel(),
             'user'           => $order->relationLoaded('user') ? [
                 'id'   => $order->user->id,
                 'name' => $order->user->name,
@@ -466,10 +470,10 @@ class OrderController extends Controller
                 ? [
                     'status'         => $order->transaction->status,
                     'payment_method' => $order->transaction->payment_method,
-                    'paid_at'        => $order->transaction->paid_at?->format('d M Y H:i'),
+                    'paid_at'        => $order->transaction->paid_at?->wib()->format('d M Y H:i'),
                 ]
                 : null,
-            'created_at'   => $order->created_at->format('d M Y H:i'),
+            'created_at'   => $order->created_at->wib()->format('d M Y H:i'),
             // Order hasil sync kasir offline + catatan konflik untuk dicek admin
             'source'       => $order->source ?? 'online',
             'sync_flags'   => $order->sync_flags ?? [],

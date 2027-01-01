@@ -33,6 +33,8 @@ class StockReportExport implements FromCollection, WithHeadings, WithStyles
             'category'    => $product->category->name,
             'stock'       => $product->stock,
             'stock_alert' => $product->stock_alert,
+            'cost'        => $product->cost,
+            'stock_value' => $product->cost === null ? null : max(0, $product->stock) * (float) $product->cost,
             // Stok menipis kalau stok <= batas alert
             'status'      => $product->stock <= $product->stock_alert ? 'Stok Menipis' : 'Normal',
         ]);
@@ -43,7 +45,7 @@ class StockReportExport implements FromCollection, WithHeadings, WithStyles
      */
     public function headings(): array
     {
-        return ['No', 'SKU', 'Nama Produk', 'Kategori', 'Stok', 'Alert', 'Status'];
+        return ['No', 'SKU', 'Nama Produk', 'Kategori', 'Stok', 'Alert', 'Modal (Rp)', 'Nilai Stok (Rp)', 'Status'];
     }
 
     /**

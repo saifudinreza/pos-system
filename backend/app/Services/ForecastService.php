@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BusinessTime;
 use App\Models\Order;
 use Carbon\Carbon;
 
@@ -15,6 +16,9 @@ use Carbon\Carbon;
  */
 class ForecastService
 {
+    /** Minimal hari yang punya penjualan sebelum prediksi layak ditampilkan. */
+    public const MIN_DAYS = 14;
+
     /**
      * Prediksi pendapatan untuk N hari ke depan untuk satu tenant.
      *
@@ -31,14 +35,15 @@ class ForecastService
     public static function forecastForTenant(?int $tenantId, int $days = 7): array
     {
         // Jendela data: 35 hari terakhir (hari ini + 34 hari ke belakang)
-        $start = now()->subDays(34)->startOfDay();
+        $today = BusinessTime::now()->startOfDay();
+        $start = $today->copy()->subDays(34)->utc();
 
         // Revenue per tanggal (hanya order berstatus paid), key = tanggal 'Y-m-d'
         $revenueByDate = Order::query()
             ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
             ->where('status', 'paid')
             ->where('created_at', '>=', $start)
-            ->selectRaw('DATE(created_at) as d, SUM(total) as revenue')
+            ->selectRaw(BusinessTime::dateSql('created_at') . ' as d, SUM(total - tax) as revenue')
             ->groupBy('d')
             ->pluck('revenue', 'd');
 
@@ -48,14 +53,14 @@ class ForecastService
             ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
             ->where('status', 'paid')
             ->min('created_at');
-        $daysActive = $firstOrder ? max(1, (int) Carbon::parse($firstOrder)->startOfDay()->diffInDays(now()->startOfDay()) + 1) : 1;
+        $daysActive = $firstOrder ? max(1, (int) Carbon::parse($firstOrder)->setTimezone($today->getTimezone())->startOfDay()->diffInDays($today) + 1) : 1;
         $daysActive = min(35, $daysActive);
 
         // Jumlah hari tiap day-of-week di dalam jendela aktif
         // (Carbon: 0 = Minggu .. 6 = Sabtu), penyebut rata-rata per hari-of-week
         $weekdayCount = array_fill(0, 7, 0);
         for ($i = 0; $i < $daysActive; $i++) {
-            $weekday = now()->subDays($i)->dayOfWeek;
+            $weekday = $today->copy()->subDays($i)->dayOfWeek;
             $weekdayCount[$weekday]++;
         }
 
@@ -80,7 +85,7 @@ class ForecastService
         // Prediksi: day-of-week dengan rata-rata dipakai avg-nya, sisanya overall avg
         $forecast = [];
         for ($i = 1; $i <= $days; $i++) {
-            $date      = now()->addDays($i);
+            $date      = $today->copy()->addDays($i);
             $weekday   = (int) $date->dayOfWeek;
             $predicted = $weekdayAvg[$weekday] > 0 ? $weekdayAvg[$weekday] : $overallAvg;
 
@@ -95,12 +100,15 @@ class ForecastService
         $daysWithData = count($revenueByDate);
 
         return [
-            'period_start'  => now()->addDays(1)->toDateString(),
-            'period_end'    => now()->addDays($days)->toDateString(),
+            'period_start'  => $today->copy()->addDays(1)->toDateString(),
+            'period_end'    => $today->copy()->addDays($days)->toDateString(),
             'days'          => $forecast,
             'total'         => (int) round(array_sum(array_column($forecast, 'predicted'))),
             'confidence'    => $daysWithData >= 21 ? 'tinggi' : ($daysWithData >= 10 ? 'sedang' : 'rendah'),
             'based_on_days' => $daysWithData,
+            // Prediksi dari segelintir hari menyesatkan (#90)
+            'enough_data'   => $daysWithData >= self::MIN_DAYS,
+            'min_days'      => self::MIN_DAYS,
         ];
     }
 }

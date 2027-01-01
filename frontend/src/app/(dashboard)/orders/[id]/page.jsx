@@ -43,6 +43,10 @@ export default function OrderDetailPage() {
         <div className="space-y-3">
           <div className="flex justify-between text-sm">
             <span className="font-semibold text-brand-black/60">Pelanggan</span>
+            <span className="font-bold">{order.customer_name ?? "-"}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="font-semibold text-brand-black/60">Kasir</span>
             <span className="font-bold">{order.user?.name ?? "-"}</span>
           </div>
           <div className="flex justify-between text-sm">
@@ -78,9 +82,11 @@ export default function OrderDetailPage() {
           <div className="flex justify-between text-sm font-semibold">
             <span>Subtotal</span><span className="font-mono">{formatCurrency(order.subtotal)}</span>
           </div>
-          <div className="flex justify-between text-sm font-semibold text-brand-black/60">
-            <span>PPN 11%</span><span className="font-mono">{formatCurrency(order.tax)}</span>
-          </div>
+          {Number(order.tax) > 0 && (
+            <div className="flex justify-between text-sm font-semibold text-brand-black/60">
+              <span>PPN 11%</span><span className="font-mono">{formatCurrency(order.tax)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-base font-black border-t-2 border-brand-black pt-2 mt-2">
             <span>TOTAL</span><span className="font-mono">{formatCurrency(order.total)}</span>
           </div>

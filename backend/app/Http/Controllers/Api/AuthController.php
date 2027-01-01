@@ -352,6 +352,7 @@ class AuthController extends Controller
             'midtrans_server_key'  => ['nullable', 'string', 'max:500'],
             'midtrans_client_key'  => ['nullable', 'string', 'max:255'],
             'midtrans_is_production' => ['nullable', 'boolean'],
+            'tax_enabled'          => ['sometimes', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -366,9 +367,11 @@ class AuthController extends Controller
             $tenantData = [];
             if (isset($validated['store_name']))           $tenantData['name']                = $validated['store_name'];
             if (array_key_exists('store_description', $validated)) $tenantData['description'] = $validated['store_description'];
-            if (array_key_exists('midtrans_server_key', $validated)) $tenantData['midtrans_server_key'] = $validated['midtrans_server_key'];
+            // Form tidak pernah menerima server key, jadi kosong = tidak diubah (bukan dihapus)
+            if (! empty($validated['midtrans_server_key'])) $tenantData['midtrans_server_key'] = $validated['midtrans_server_key'];
             if (array_key_exists('midtrans_client_key', $validated)) $tenantData['midtrans_client_key'] = $validated['midtrans_client_key'];
             if (array_key_exists('midtrans_is_production', $validated)) $tenantData['midtrans_is_production'] = $validated['midtrans_is_production'];
+            if (isset($validated['tax_enabled'])) $tenantData['tax_enabled'] = $validated['tax_enabled'];
             if (!empty($tenantData)) $user->tenant->update($tenantData);
         }
 
@@ -400,6 +403,8 @@ class AuthController extends Controller
             'midtrans_is_production' => $user->tenant?->midtrans_is_production,
             'midtrans_configured'   => !empty($user->tenant?->midtrans_server_key) && !empty($user->tenant?->midtrans_client_key),
             'qris_image_url'        => $user->tenant?->qris_image ? url('/api/media/' . $user->tenant->qris_image) : null,
+            'tax_enabled'           => $user->tenant?->tax_enabled ?? true,
+            'tax_rate'              => \App\Support\Tax::rateFor($user->tenant),
             'name'                  => $user->name,
             'email'                 => $user->email,
             'role'                  => $user->role,
@@ -408,7 +413,7 @@ class AuthController extends Controller
             'subscription_plan'     => $user->subscription_plan ?? 'free',
             // Plan efektif, kasir mengikuti plan admin tenant-nya
             'effective_plan'        => $this->getEffectivePlan($user),
-            'created_at'            => $user->created_at->format('d M Y'),
+            'created_at'            => $user->created_at->wib()->format('d M Y'),
         ];
     }
 }

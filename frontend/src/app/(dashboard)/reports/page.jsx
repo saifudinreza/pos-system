@@ -35,14 +35,14 @@ import NeoButton from "@/components/ui/NeoButton";
 import NeoCard   from "@/components/ui/NeoCard";
 import NeoTable  from "@/components/ui/NeoTable";
 import NeoBadge  from "@/components/ui/NeoBadge";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, toLocalDate } from "@/lib/utils";
 
 // ── Helpers ─────────────────────────────────────────────────────
 // Format tanggal ke string YYYY-MM-DD (untuk query param date_from/date_to)
-const fmtDate = (d) => d.toISOString().split("T")[0];
-const todayStr = () => fmtDate(new Date());
+// (tanggal lokal perangkat, bukan UTC)
+const todayStr = () => toLocalDate();
 // n hari kebelakang, +1 supaya "7 hari" berarti 7 entri termasuk hari ini
-const daysAgo  = (n) => { const d = new Date(); d.setDate(d.getDate() - n + 1); return fmtDate(d); };
+const daysAgo  = (n) => { const d = new Date(); d.setDate(d.getDate() - n + 1); return toLocalDate(d); };
 
 const PRESETS = [
   { id: "today",   label: "Hari Ini" },
@@ -176,7 +176,7 @@ export default function ReportsPage() {
   // ── Definisi kolom tabel (per jenis data) ──
   const salesChartCols = [
     { key: "label",              label: "Periode" },
-    { key: "total_revenue",      label: "Pendapatan",  render: (v) => <span className="font-mono font-bold">{formatCurrency(v)}</span> },
+    { key: "total_revenue",      label: "Pendapatan (tanpa PPN)",  render: (v) => <span className="font-mono font-bold">{formatCurrency(v)}</span> },
     { key: "total_transactions", label: "Transaksi",   render: (v) => <span className="font-mono">{v ?? 0}</span> },
   ];
 
@@ -214,7 +214,7 @@ export default function ReportsPage() {
       </span>
     )},
     { key: "stock_alert", label: "Min. Stok", render: (v) => <span className="font-mono text-brand-black/50">{v}</span> },
-    { key: "stock_value", label: "Nilai Stok", render: (v) => <span className="font-mono font-bold">{formatCurrency(v ?? 0)}</span> },
+    { key: "stock_value", label: "Nilai stok (harga modal)", render: (v) => <span className="font-mono font-bold">{v == null ? "-" : formatCurrency(v)}</span> },
     { key: "is_low_stock", label: "Status",   render: (v, row) => {
       if (row.stock === 0)    return <NeoBadge color="red">Habis</NeoBadge>;
       if (v)                  return <NeoBadge color="orange">Menipis</NeoBadge>;
@@ -335,7 +335,7 @@ export default function ReportsPage() {
           {sales?.summary && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatCard
-                label="Total Pendapatan"
+                label="Pendapatan (tanpa PPN)"
                 value={formatCurrency(sales.summary.total_revenue ?? 0)}
                 icon={<Banknote size={20} />}
                 color="yellow"
@@ -362,6 +362,26 @@ export default function ReportsPage() {
             </div>
           )}
 
+          {/* PPN dipisah: titipan negara, bukan pendapatan toko */}
+          {Number(sales?.summary?.total_tax) > 0 && (
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard
+                label="PPN Dipungut"
+                value={formatCurrency(sales.summary.total_tax)}
+                icon={<Receipt size={20} />}
+                color="white"
+                sub="disetor ke negara"
+              />
+              <StatCard
+                label="Total Diterima"
+                value={formatCurrency(sales.summary.total_received ?? 0)}
+                icon={<Banknote size={20} />}
+                color="white"
+                sub="pendapatan + PPN"
+              />
+            </div>
+          )}
+
           {/* Profit Cards, COGS, Laba Kotor, Margin (produk harus punya Harga Modal) */}
           {sales?.summary && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -377,7 +397,7 @@ export default function ReportsPage() {
                 value={formatCurrency(sales.summary.gross_profit ?? 0)}
                 icon={<TrendingUp size={20} />}
                 color="green"
-                sub="revenue − COGS"
+                sub="pendapatan tanpa PPN − COGS"
               />
               <StatCard
                 label="Margin Laba"
@@ -394,7 +414,7 @@ export default function ReportsPage() {
             <NeoCard noPad>
               <div className="px-5 py-4 border-b-2 border-brand-black">
                 <h3 className="font-black text-sm font-grotesk">Tren Penjualan</h3>
-                <p className="text-xs text-brand-black/40">Pendapatan per periode</p>
+                <p className="text-xs text-brand-black/40">Pendapatan per periode (tanpa PPN)</p>
               </div>
               <div className="px-3 py-4">
                 <ResponsiveContainer width="100%" height={250}>
@@ -511,10 +531,13 @@ export default function ReportsPage() {
               color={(stockSummary?.out_of_stock_count ?? 0) > 0 ? "yellow" : "white"}
             />
             <StatCard
-              label="Nilai Total Stok"
+              label="Nilai stok (harga modal)"
               value={formatCurrency(stockSummary?.total_stock_value ?? stock.reduce((s, p) => s + (p.stock_value ?? 0), 0))}
               icon={<Banknote size={20} />}
               color="yellow"
+              sub={stockSummary?.without_cost_count > 0
+                ? `${stockSummary.without_cost_count} produk belum diisi harga modal, belum terhitung`
+                : undefined}
             />
           </div>
 

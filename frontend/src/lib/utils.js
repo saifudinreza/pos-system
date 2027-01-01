@@ -32,16 +32,27 @@ export function formatDate(dateString) {
 }
 
 // --- FORMAT TANGGAL + JAM ---
-// Contoh: "2024-01-15T10:30:00Z" → "15 Jan 2024, 17.30"
+// Contoh: "2024-01-15T10:30:00Z" → "15 Jan 2024, 17.30" (WIB)
+// Backend juga mengirim teks yang SUDAH WIB ("05 Dec 2026 02:30" atau tanpa jam):
+// angkanya tidak boleh digeser, jadi dibaca dan ditulis sama-sama sebagai UTC.
 export function formatDateTime(dateString) {
   if (!dateString) return "-";
+  const wib = /^\d{1,2} [A-Za-z]{3} \d{4}( \d{2}:\d{2})?$/.exec(dateString);
+  const hasTime = !wib || !!wib[1];
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(dateString));
+    ...(hasTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+    timeZone: wib ? "UTC" : "Asia/Jakarta",
+  }).format(new Date(wib ? `${dateString} UTC` : dateString));
+}
+
+// --- TANGGAL LOKAL "YYYY-MM-DD" ---
+// toISOString() memakai UTC: sebelum jam 07.00 WIB hasilnya masih kemarin.
+export function toLocalDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // --- GABUNG CLASS TAILWIND ---

@@ -293,10 +293,10 @@ class SubscriptionController extends Controller
                     'user_email'   => $user->email,
                     'plan'         => $user->subscription_plan ?? 'free',
                     'status'       => $status,
-                    'started_at'   => $activeSub?->paid_at?->format('Y-m-d')
-                                   ?? $activeSub?->created_at?->format('Y-m-d')
-                                   ?? $user->created_at->format('Y-m-d'),
-                    'expires_at'   => $activeSub?->expires_at?->format('Y-m-d'),
+                    'started_at'   => $activeSub?->paid_at?->wib()->format('Y-m-d')
+                                   ?? $activeSub?->created_at?->wib()->format('Y-m-d')
+                                   ?? $user->created_at->wib()->format('Y-m-d'),
+                    'expires_at'   => $activeSub?->expires_at?->wib()->format('Y-m-d'),
                     'is_trial'     => false,
                     'is_developer' => false,
                     'is_active'    => $user->is_active,
@@ -408,8 +408,8 @@ class SubscriptionController extends Controller
             'billing_cycle' => $subscription->billing_cycle,
             'amount'       => $subscription->amount,
             'status'       => $subscription->status,
-            'paid_at'      => $subscription->paid_at?->format('d M Y'),
-            'expires_at'   => $subscription->expires_at?->format('d M Y'),
+            'paid_at'      => $subscription->paid_at?->wib()->format('d M Y'),
+            'expires_at'   => $subscription->expires_at?->wib()->format('d M Y'),
         ];
     }
 }
