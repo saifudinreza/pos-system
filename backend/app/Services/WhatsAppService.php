@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Exceptions\FonnteApiException;
+use App\Exceptions\FonnteLimitException;
 use App\Exceptions\FonnteNetworkException;
 use App\Exceptions\FonnteNotConfiguredException;
 use App\Models\Order;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Pengiriman struk digital ke WhatsApp customer lewat Fonnte API.
@@ -41,6 +43,7 @@ class WhatsAppService
      *
      * @param Order $order Order yang sudah lunas (dengan relasi items.product)
      * @throws FonnteNotConfiguredException Token Fonnte belum diset (non-retryable)
+     * @throws FonnteLimitException Batas kirim harian tercapai (non-retryable)
      * @throws FonnteApiException Fonnte API error 4xx/5xx (retry kalau 429/5xx)
      * @throws FonnteNetworkException Network error timeout/DNS/TLS (retryable)
      */
@@ -54,6 +57,13 @@ class WhatsAppService
         // Token tidak dikonfigurasi = error non-transient, jangan retry
         if (! $this->token) {
             throw new FonnteNotConfiguredException();
+        }
+
+        $limits = $this->dailyLimits($order);
+        foreach ($limits as $key => [$max, $reason]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw new FonnteLimitException($reason);
+            }
         }
 
         $message = $this->buildReceiptMessage($order);
@@ -73,6 +83,9 @@ class WhatsAppService
 
         // Fonnte membalas 200 dengan status:false kalau pesan ditolak
         if ($response->successful() && $response->json('status') !== false) {
+            foreach (array_keys($limits) as $key) {
+                RateLimiter::hit($key, 86400);
+            }
             Log::info("Struk WA terkirim ke {$order->customer_phone} untuk order {$order->order_number}");
             return;
         }
@@ -84,6 +97,30 @@ class WhatsAppService
             $response->status(),
             $responseBody
         );
+    }
+
+    /**
+     * Batas kirim hari ini (WIB) untuk order dan tokonya. Hanya kiriman yang
+     * berhasil yang dihitung.
+     *
+     * @return array<string, array{0: int, 1: string}> kunci => [batas, pesan]
+     */
+    private function dailyLimits(Order $order): array
+    {
+        $day    = now()->wib()->toDateString();
+        $limits = ["struk:order:{$order->id}:{$day}" => [
+            config('services.fonnte.daily_limit_per_order'),
+            'Struk ini sudah dikirim beberapa kali hari ini.',
+        ]];
+
+        if ($order->tenant_id) {
+            $limits["struk:toko:{$order->tenant_id}:{$day}"] = [
+                config('services.fonnte.daily_limit_per_store'),
+                'Batas kirim struk WhatsApp toko hari ini sudah habis.',
+            ];
+        }
+
+        return $limits;
     }
 
     /**
