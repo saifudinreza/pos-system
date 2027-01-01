@@ -4,15 +4,15 @@
 // Upgrade Success, Halaman setelah pembayaran Midtrans berhasil
 //
 // Aktivasi plan terjadi via WEBHOOK Midtrans di backend (bisa telat
-// beberapa detik). Halaman ini mem-poll fetchCurrentUser() tiap 5 detik
-// (maks 6×) sampai user.subscription_plan cocok dengan plan yang dibeli,
-// baru tombol "Ke Dashboard" aktif.
+// beberapa detik). Halaman ini mengecek GET /subscription tiap 5 detik
+// (maks 6×) sampai tagihannya lunas dan paketnya aktif, baru tombol "Ke Dashboard" aktif.
 // ============================================================
 
 import { useEffect, useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, PartyPopper, ArrowRight, Loader2 } from "lucide-react";
 import useAuthStore from "@/stores/authStore";
+import subscriptionService from "@/services/subscriptionService";
 import NeoButton from "@/components/ui/NeoButton";
 import { formatCurrency } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
@@ -27,8 +27,9 @@ function SuccessContent() {
   const amount = Number(searchParams.get("amount") ?? 0);
 
   // ── State: polling aktivasi ──
-  // activating: true selama webhook belum meng-update plan user
+  // activating: masih menunggu webhook · active: paket sudah benar-benar aktif
   const [activating, setActivating] = useState(true);
+  const [active, setActive] = useState(false);
   const attemptsRef = useRef(0);
 
   // Event funnel: pembayaran langganan berhasil
@@ -38,17 +39,19 @@ function SuccessContent() {
 
   /**
    * Polling aktivasi: beri webhook Midtrans ~2 detik head start, lalu cek
-   * fetchCurrentUser() tiap 5 detik. Berhenti kalau plan/role sudah
-   * ter-upgrade ATAU sudah 6 percobaan (~32 detik).
+   * status langganan tiap 5 detik. Berhenti kalau paket sudah
+   * aktif ATAU sudah 6 percobaan (~32 detik).
    */
   useEffect(() => {
     let timer;
 
     const poll = async () => {
-      await fetchCurrentUser();
-      const { user } = useAuthStore.getState();
-      // Activation confirmed when plan or role is upgraded
-      if (user?.subscription_plan === plan || user?.role === "admin" || attemptsRef.current >= 6) {
+      // Lihat tagihannya, bukan paket user: saat perpanjangan, paketnya sudah sama
+      const status = await subscriptionService.getStatus().catch(() => null);
+      const done = !!status && !status.pending && status.subscription?.plan === plan;
+      if (done || attemptsRef.current >= 6) {
+        await fetchCurrentUser();
+        setActive(done);
         setActivating(false);
         return;
       }
@@ -77,9 +80,9 @@ function SuccessContent() {
         </div>
 
         <p className="text-brand-black/60 text-sm mb-6">
-          Selamat! Akun kamu kini sudah aktif sebagai pengguna{" "}
-          <span className="font-black capitalize text-brand-black">KasirAI {plan}</span>.
-          Nikmati semua fitur premium sekarang.
+          Terima kasih! Pembayaran paket{" "}
+          <span className="font-black capitalize text-brand-black">SiKasirAI {plan}</span>{" "}
+          sudah kami terima.
         </p>
 
         {/* Ringkasan */}
@@ -96,7 +99,7 @@ function SuccessContent() {
           )}
           <div className="flex justify-between text-sm font-semibold">
             <span className="text-brand-black/60">Status</span>
-            <span className="font-black text-green-700"> Aktif</span>
+            <span className={`font-black ${active ? "text-green-700" : ""}`}>{active ? "Aktif" : "Diproses"}</span>
           </div>
         </div>
 
@@ -106,6 +109,10 @@ function SuccessContent() {
             <Loader2 size={15} className="animate-spin" />
             Mengaktifkan fitur langganan...
           </div>
+        ) : !active ? (
+          <p className="text-sm font-semibold mb-4 p-3 bg-brand-yellow/30 border-2 border-brand-black/20">
+            Aktivasi butuh waktu lebih lama dari biasanya. Paket akan aktif otomatis, cek lagi di Profil beberapa menit lagi.
+          </p>
         ) : (
           <div className="flex items-center justify-center gap-2 text-sm text-green-700 font-bold mb-4 p-3 bg-green-50 border-2 border-green-300">
             <CheckCircle2 size={15} />
