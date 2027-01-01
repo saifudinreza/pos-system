@@ -143,6 +143,7 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         Route::put('/products/{id}',       [ProductController::class, 'update']);
         Route::delete('/products/{id}',    [ProductController::class, 'destroy']);
         Route::post('/products/{id}/restock',   [ProductController::class, 'restock']);
+        Route::post('/products/{id}/opname',    [ProductController::class, 'opname']);
         Route::get('/products/{id}/movements',  [ProductController::class, 'movements']);
         // ↑ movements = riwayat ledger pergerakan stok produk
 

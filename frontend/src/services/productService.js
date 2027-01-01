@@ -120,6 +120,22 @@ const productService = {
     return data;
   },
 
+  // --- STOK: masuk, opname, dan riwayat perubahan ---
+  restock: async (id, payload) => {
+    const { data } = await api.post(`/products/${id}/restock`, payload);
+    return data;
+  },
+
+  opname: async (id, payload) => {
+    const { data } = await api.post(`/products/${id}/opname`, payload);
+    return data;
+  },
+
+  getMovements: async (id, params = {}) => {
+    const { data } = await api.get(`/products/${id}/movements${buildQueryString(params)}`);
+    return data;
+  },
+
   // --- HAPUS PRODUK (admin only) ---
   // Backend menolak hapus jika produk sudah pernah ada di order
   // Analogi: tidak boleh hapus catatan barang yang sudah pernah terjual

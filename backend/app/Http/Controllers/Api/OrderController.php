@@ -557,8 +557,9 @@ class OrderController extends Controller
     private function cancelOrder(Order $order): void
     {
         foreach ($order->items as $item) {
-            $beforeStock = $item->product->stock;
-            $item->product->increment('stock', $item->quantity);
+            $product     = $item->product()->lockForUpdate()->first();
+            $beforeStock = $product->stock;
+            $product->increment('stock', $item->quantity);
             InventoryService::record(
                 $item->product_id,
                 $order->tenant_id,

@@ -22,6 +22,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import useAuthStore from "@/stores/authStore";
+import useGanti from "@/hooks/useGanti";
 import { getErrorMessage } from "@/lib/utils";
 import { warmUpBackend } from "@/lib/warmup";
 import LogoMark from "@/components/brand/LogoMark";
@@ -264,6 +265,7 @@ export default function LoginPage() {
   // serverWarm: indikator backend sudah siap dijawab (anti cold start Render)
   const { login, isLoading } = useAuthStore();
 
+  const { ganti, withGanti } = useGanti();
   const [form, setForm]         = useState({ email: "", password: "" });
   const [error, setError]       = useState("");
   const [serverWarm, setServerWarm] = useState(false);
@@ -367,6 +369,12 @@ export default function LoginPage() {
               Masukkan akun kamu untuk melanjutkan
             </p>
 
+            {ganti && !error && (
+              <div role="status" className="mb-4 px-4 py-3 bg-brand-sand border-2 border-brand-black text-sm font-semibold">
+                Sesi di tab ini berakhir atau akun lain sudah masuk di perangkat ini. Silakan masuk lagi.
+              </div>
+            )}
+
             {/* Error global */}
             {error && (
               <div className="mb-4 px-4 py-3 bg-red-50 border-2 border-red-400 text-red-700 text-sm font-semibold">
@@ -426,7 +434,7 @@ export default function LoginPage() {
                     <span className="block text-[11px] font-medium text-brand-black/50">Untuk kasir offline. Jangan dicentang di perangkat umum.</span>
                   </span>
                 </label>
-                <Link href="/forgot-password" className="shrink-0 text-xs font-bold text-brand-black/60 hover:text-brand-black underline underline-offset-2 transition-colors">
+                <Link href={withGanti("/forgot-password")} className="shrink-0 text-xs font-bold text-brand-black/60 hover:text-brand-black underline underline-offset-2 transition-colors">
                   Lupa password?
                 </Link>
               </div>
@@ -464,7 +472,7 @@ export default function LoginPage() {
 
             <p className="mt-5 text-sm text-center text-brand-black/60">
               Belum punya akun?{" "}
-              <Link href="/register" className="font-black text-brand-black underline underline-offset-2">
+              <Link href={withGanti("/register")} className="font-black text-brand-black underline underline-offset-2">
                 Daftar sekarang
               </Link>
             </p>
