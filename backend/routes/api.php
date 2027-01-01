@@ -68,7 +68,8 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
     // ============ SUBSCRIPTION ============
     // Kelola langganan plan (status, initiate pembayaran Midtrans, batal pending)
     Route::get('/subscription',          [SubscriptionController::class, 'status']);
-    Route::post('/subscription/initiate', [SubscriptionController::class, 'initiate']);
+    Route::post('/subscription/initiate', [SubscriptionController::class, 'initiate'])
+        ->middleware('role:admin');
     Route::post('/subscription/cancel-pending', [SubscriptionController::class, 'cancelPending']);
 
 
@@ -113,6 +114,9 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         // ↓ prefix 'void' supaya hitungannya tidak bercampur dengan throttle route lain
         Route::post('/orders/{id}/void',                  [OrderController::class, 'void'])
             ->middleware('throttle:5,1,void');
+        Route::post('/orders/{id}/receipt',               [OrderController::class, 'sendReceipt'])
+            ->middleware('throttle:10,1,receipt');
+        // ↑ Kirim struk WhatsApp ke nomor yang tersimpan di order
         Route::get('/transactions',                       [TransactionController::class, 'index']);
         Route::patch('/transactions/{id}/cancel',         [TransactionController::class, 'cancelTransaction']);
         Route::post('/transactions/cash',                 [TransactionController::class, 'payCash']);

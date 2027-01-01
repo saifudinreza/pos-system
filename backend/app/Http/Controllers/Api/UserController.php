@@ -137,6 +137,13 @@ class UserController extends Controller
 
         $validated['password'] = Hash::make($validated['password']);
 
+        // Akun baru mengikuti paket tokonya
+        if ($validated['tenant_id'] ?? null) {
+            $validated['subscription_plan'] = User::where('tenant_id', $validated['tenant_id'])
+                ->where('role', 'admin')
+                ->value('subscription_plan') ?? 'free';
+        }
+
         $user = User::create($validated);
 
         return response()->json([
