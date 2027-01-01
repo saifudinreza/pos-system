@@ -132,6 +132,10 @@ class SyncController extends Controller
                     'qris_image_url' => $tenant?->qris_image ? url('/api/media/' . $tenant->qris_image) : null,
                 ],
                 'plan'           => $plan,
+                // Kasir baru menampilkan kolom diskon kalau server mengenalnya
+                'discount_supported' => true,
+                // Tombol Kasbon hanya tampil kalau server (dan migrasinya) siap
+                'kasbon_supported' => \App\Models\DebtPayment::available(),
                 'tax_rate'       => Tax::rateFor($tenant),
                 'max_offline_days' => OfflineOrderSyncService::MAX_OFFLINE_DAYS,
                 'server_time'    => now()->toIso8601String(),
@@ -156,6 +160,9 @@ class SyncController extends Controller
             // ↑ Hanya pembayaran yang dikonfirmasi kasir. Midtrans butuh internet,
             //   jadi tidak pernah lewat jalur offline.
             'orders.*.shift_id'           => ['nullable', 'integer'],
+            'orders.*.discount'           => ['nullable', 'integer', 'min:0'],
+            'orders.*.total_seen'         => ['nullable', 'numeric', 'min:0'],
+            'orders.*.created_by'         => ['nullable', 'integer'],
             'orders.*.amount_tendered'    => ['nullable', 'numeric', 'min:0'],
             'orders.*.customer_phone'     => ['nullable', 'string', 'max:20'],
             'orders.*.notes'              => ['nullable', 'string', 'max:500'],

@@ -2,7 +2,10 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\BindsTextNotFormulas;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -16,8 +19,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * di bawah data. Implements: FromCollection, WithHeadings, WithTitle,
  * WithStyles.
  */
-class SalesReportExport implements FromCollection, WithHeadings, WithTitle, WithStyles
+class SalesReportExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithTitle, WithStyles, WithCustomValueBinder
 {
+    use BindsTextNotFormulas;
+
     /**
      * @param \Illuminate\Support\Collection $transactions data transaksi (sudah di-enrich
      *        dengan cogs/profit/margin oleh ReportController)
@@ -50,6 +55,7 @@ class SalesReportExport implements FromCollection, WithHeadings, WithTitle, With
             'profit'         => $transaction->profit,
             'margin'         => $transaction->margin . '%',
             'paid_at'        => $transaction->paid_at->wib()->format('d M Y H:i'),
+            'discount'       => $transaction->order->discount,
         ])->values();
 
         // Baris ringkasan di bawah data transaksi
@@ -58,6 +64,7 @@ class SalesReportExport implements FromCollection, WithHeadings, WithTitle, With
         $rows->push(['RINGKASAN', null, null, null, null, null, null, null, null]);
         $rows->push(['Pendapatan (tanpa PPN)', null, null, null, $summary['total_revenue'] ?? 0, null, null, null, null]);
         $rows->push(['PPN dipungut', null, null, null, $summary['total_tax'] ?? 0, null, null, null, null]);
+        $rows->push(['Diskon diberikan (sudah dipotong)', null, null, null, $summary['total_discount'] ?? 0, null, null, null, null]);
         $rows->push(['Total COGS', null, null, null, $summary['total_cogs'] ?? 0, null, null, null, null]);
         $rows->push(['Laba Kotor', null, null, null, $summary['gross_profit'] ?? 0, null, null, null, null]);
         $rows->push(['Margin', null, null, null, ($summary['profit_margin'] ?? 0) . '%', null, null, null, null]);
@@ -70,7 +77,7 @@ class SalesReportExport implements FromCollection, WithHeadings, WithTitle, With
      */
     public function headings(): array
     {
-        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal'];
+        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal', 'Diskon (Rp)'];
     }
 
     /**

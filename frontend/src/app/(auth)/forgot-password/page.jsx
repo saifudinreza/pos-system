@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import LogoMark from "@/components/brand/LogoMark";
 import authService from "@/services/authService";
+import useGanti from "@/hooks/useGanti";
 import { getErrorMessage } from "@/lib/utils";
 import { warmUpBackend } from "@/lib/warmup";
 
@@ -31,6 +32,7 @@ const primaryBtn =
   "w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base disabled:opacity-50 hover:bg-brand-black/85 transition-colors";
 
 export default function ForgotPasswordPage() {
+  const { withGanti } = useGanti();
   const [step, setStep] = useState("email"); // email | verify | done
   const [email, setEmail] = useState("");
   const [form, setForm] = useState({ otp: "", password: "", password_confirmation: "" });
@@ -124,7 +126,7 @@ export default function ForgotPasswordPage() {
                 password baru kamu.
               </p>
               <Link
-                href="/login"
+                href={withGanti("/login")}
                 className="flex items-center justify-center w-full min-h-[52px] rounded-full bg-brand-black text-white font-semibold text-base hover:bg-brand-black/85 transition-colors"
                 style={{ boxShadow: "3px 3px 0 var(--shadow)" }}
               >
@@ -166,7 +168,7 @@ export default function ForgotPasswordPage() {
 
               <p className="mt-5 text-sm text-center text-brand-black/60">
                 Baru ingat passwordnya?{" "}
-                <Link href="/login" className="font-black text-brand-black underline underline-offset-2">
+                <Link href={withGanti("/login")} className="font-black text-brand-black underline underline-offset-2">
                   Masuk
                 </Link>
               </p>
@@ -256,7 +258,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <p className="text-center mt-4">
-          <Link href="/login" className="text-xs font-semibold text-brand-black/40 hover:text-brand-black transition-colors">
+          <Link href={withGanti("/login")} className="text-xs font-semibold text-brand-black/40 hover:text-brand-black transition-colors">
             ← Kembali ke halaman masuk
           </Link>
         </p>

@@ -190,7 +190,7 @@ export default function CustomersPage() {
               ) : (
                 <div className="divide-y-2 divide-brand-black/10 border-2 border-brand-black/15 rounded-md overflow-hidden">
                   {detail.orders?.map((o) => {
-                    const st = getOrderStatusConfig(o.status);
+                    const st = getOrderStatusConfig(o.status, o.kasbon);
                     return (
                       <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-brand-yellow/10 transition-colors">
                         <div className="min-w-0">

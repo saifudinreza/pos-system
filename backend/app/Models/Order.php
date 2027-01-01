@@ -27,6 +27,7 @@ class Order extends Model
         'order_number',
         'status',
         'subtotal',
+        'discount',
         'tax',
         'total',
         'notes',
@@ -49,6 +50,7 @@ class Order extends Model
     {
         return [
             'subtotal' => 'decimal:2',
+            'discount' => 'decimal:2',
             'tax'      => 'decimal:2',
             'total'    => 'decimal:2',
             'device_created_at' => 'datetime',
@@ -122,6 +124,60 @@ class Order extends Model
     public function transaction(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Transaction::class);
+    }
+
+    /**
+     * Relasi: cicilan kasbon untuk order ini.
+     */
+    public function debtPayments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DebtPayment::class);
+    }
+
+    // ===== KASBON =====
+
+    /** Penjualan kasbon yang berlaku (order yang di-void tidak ikut). */
+    public function scopeKasbon($query): void
+    {
+        $query->where('orders.status', 'paid')
+            ->whereHas('transaction', fn ($t) => $t->where('payment_method', 'kasbon'));
+    }
+
+    /** Yang utangnya belum lunas. */
+    public function scopeOutstanding($query): void
+    {
+        $query->whereRaw('orders.total > (SELECT COALESCE(SUM(amount), 0) FROM debt_payments WHERE debt_payments.order_id = orders.id)');
+    }
+
+    /**
+     * Muat cicilan sekaligus (tanpa N+1), hanya untuk order kasbon. Order biasa
+     * tidak menyentuh tabel debt_payments.
+     */
+    public static function preloadDebtPayments(iterable $orders): void
+    {
+        (new \Illuminate\Database\Eloquent\Collection($orders))
+            ->filter(fn (Order $o) => $o->transaction?->payment_method === 'kasbon')
+            ->load('debtPayments');
+    }
+
+    /**
+     * Total, sudah dibayar, dan sisa utang. Null kalau bukan kasbon.
+     *
+     * @param string|null $method Metode bayar transaksi order ini
+     */
+    public function kasbonSummary(?string $method): ?array
+    {
+        if ($method !== 'kasbon') {
+            return null;
+        }
+
+        $paid = (float) $this->debtPayments->sum('amount');
+
+        return [
+            'total'     => (float) $this->total,
+            'paid'      => $paid,
+            'remaining' => $this->status === 'paid' ? (float) $this->total - $paid : 0.0,
+        ];
     }
 
     // ===== HELPER =====

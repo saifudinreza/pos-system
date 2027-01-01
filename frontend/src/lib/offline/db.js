@@ -11,6 +11,7 @@
 //  - meta       : key-value (tenant_id, server_time terakhir, shift, info toko)
 //  - outbox     : order offline yang menunggu/hasil POST /api/sync/orders
 //                 status: pending | done | rejected
+//  - parked     : keranjang yang disimpan sementara (lihat parked.js)
 //
 // Katalog boleh dihapus kapan saja (bisa diunduh ulang). Outbox TIDAK pernah
 // dihapus otomatis selama masih pending: isinya uang yang sudah diterima.
@@ -28,6 +29,11 @@ db.version(1).stores({
   outbox:     "client_uuid, status, tenant_id, created_at",
 });
 
+// Versi 2 hanya menambah tabel; tabel dan isi versi 1 tetap utuh
+db.version(2).stores({
+  parked: "++id, tenant_id",
+});
+
 /** Baca satu nilai meta (undefined kalau belum ada). */
 export async function getMeta(key) {
   return (await db.meta.get(key))?.value;
@@ -40,7 +46,7 @@ export async function setMeta(values) {
 
 /**
  * Hapus salinan katalog & meta (mis. logout atau ganti toko).
- * Outbox sengaja tidak disentuh.
+ * Outbox dan pesanan tersimpan sengaja tidak disentuh.
  */
 export async function clearCatalog() {
   await db.transaction("rw", db.products, db.categories, db.meta, async () => {

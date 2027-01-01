@@ -19,6 +19,7 @@ export default function robots() {
       disallow: [
         "/dashboard",
         "/kasir",
+        "/kasbon",
         "/products",
         "/categories",
         "/orders",

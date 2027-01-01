@@ -20,7 +20,7 @@ import NeoTable  from "@/components/ui/NeoTable";
 import NeoModal  from "@/components/ui/NeoModal";
 import NeoBadge  from "@/components/ui/NeoBadge";
 import NeoButton from "@/components/ui/NeoButton";
-import { formatCurrency, formatDateTime, getTransactionStatusConfig } from "@/lib/utils";
+import { formatCurrency, formatDateTime, getTransactionStatusConfig, getOrderStatusConfig, paymentMethodLabel } from "@/lib/utils";
 
 // ── Status colours ──────────────────────────────────────────────
 const STATUS_COLOR = {
@@ -75,6 +75,8 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
   };
 
   const statusCfg = tx ? getTransactionStatusConfig(tx.status) : null;
+  const kasbon    = tx?.order?.status === "paid" ? tx.order.kasbon : null;
+  const kasbonCfg = kasbon ? getOrderStatusConfig("paid", kasbon) : null;
   const isPending  = tx?.status === "pending";
   // Detail Midtrans hanya untuk pembayaran lewat Midtrans. Tunai bisa masih
   // menyimpan snap_token dari percobaan digital yang ditinggalkan.
@@ -123,8 +125,8 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
                style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
             <div>
               <p className="text-xs font-mono text-brand-black/40 mb-1">Status Pembayaran</p>
-              <NeoBadge color={STATUS_COLOR[tx.status] ?? "gray"}>
-                {statusCfg?.label ?? tx.status}
+              <NeoBadge color={kasbonCfg?.badge ?? STATUS_COLOR[tx.status] ?? "gray"}>
+                {kasbonCfg?.label ?? statusCfg?.label ?? tx.status}
               </NeoBadge>
             </div>
             <div className="text-right">
@@ -139,9 +141,9 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               isMidtrans && { label: "ID Transaksi",      val: `#${tx.id}` },
               isMidtrans && { label: "Midtrans Order ID", val: tx.midtrans_order_id ?? "-" },
               isMidtrans && { label: "Midtrans Tx ID",    val: tx.midtrans_transaction_id ?? "-" },
-              { label: "Metode Pembayaran",    val: tx.payment_method ? tx.payment_method.toUpperCase() : "Belum dipilih" },
+              { label: "Metode Pembayaran",    val: tx.payment_method ? paymentMethodLabel(tx.payment_method) : "Belum dipilih" },
               isMidtrans && { label: "Dibuat",            val: formatDateTime(tx.created_at) },
-              { label: "Dibayar",              val: tx.paid_at ?? "-" },
+              { label: kasbon ? "Tanggal kasbon" : "Dibayar", val: tx.paid_at ?? "-" },
               isMidtrans && { label: "Pelanggan",         val: tx.order?.customer_name ?? "-" },
               { label: "Kasir",                val: tx.order?.user?.name ?? "-" },
             ].filter(Boolean).map(({ label, val }) => (
@@ -159,11 +161,11 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               <div className="border-2 border-brand-black rounded-md overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-brand-black text-white">
                   <span className="font-bold text-xs font-mono">{tx.order.order_number}</span>
-                  <NeoBadge color={
+                  <NeoBadge color={kasbonCfg?.badge ?? (
                     tx.order.status === "paid" ? "green" :
                     tx.order.status === "cancelled" ? "red" : "yellow"
-                  }>
-                    {tx.order.status === "paid" ? "Lunas" : tx.order.status === "cancelled" ? "Dibatalkan" : "Menunggu"}
+                  )}>
+                    {kasbonCfg?.label ?? (tx.order.status === "paid" ? "Lunas" : tx.order.status === "cancelled" ? "Dibatalkan" : "Menunggu")}
                   </NeoBadge>
                 </div>
 
@@ -195,6 +197,12 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
                     <div className="flex justify-between text-xs text-brand-black/60">
                       <span>Subtotal</span>
                       <span className="font-mono">{formatCurrency(tx.order.subtotal)}</span>
+                    </div>
+                  )}
+                  {Number(tx.order.discount) > 0 && (
+                    <div className="flex justify-between text-xs text-brand-black/50">
+                      <span>Diskon</span>
+                      <span className="font-mono">-{formatCurrency(tx.order.discount)}</span>
                     </div>
                   )}
                   {Number(tx.order.tax) > 0 && (
@@ -271,12 +279,16 @@ export default function TransactionsPage() {
     {
       key: "payment_method", label: "Metode",
       render: (v) => v
-        ? <span className="uppercase text-xs font-black font-mono bg-brand-black/5 px-2 py-0.5 rounded">{v}</span>
+        ? <span className="text-xs font-black font-mono bg-brand-black/5 px-2 py-0.5 rounded">{paymentMethodLabel(v)}</span>
         : <span className="text-xs text-brand-black/30 font-mono italic">-</span>,
     },
     {
       key: "status", label: "Status",
-      render: (v) => {
+      render: (v, row) => {
+        if (row.order?.status === "paid" && row.order.kasbon) {
+          const k = getOrderStatusConfig("paid", row.order.kasbon);
+          return <NeoBadge color={k.badge}>{k.label}</NeoBadge>;
+        }
         const s = getTransactionStatusConfig(v);
         return <NeoBadge color={STATUS_COLOR[v] ?? "gray"}>{s.label}</NeoBadge>;
       },

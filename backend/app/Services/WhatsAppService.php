@@ -165,13 +165,22 @@ class WhatsAppService
         $total    = number_format($order->total,    0, ',', '.');
 
         $lines[] = "Subtotal    : Rp {$subtotal}";
+        if ((float) $order->discount > 0) {
+            $lines[] = "Diskon      : -Rp " . number_format($order->discount, 0, ',', '.');
+        }
         if ((float) $order->tax > 0) {
             $lines[] = "PPN 11%     : Rp {$tax}";
         }
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
         $lines[] = "*TOTAL*      : *Rp {$total}*";
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
-        $lines[] = "Pembayaran  : {$paymentMethod} (Lunas)";
+        $kasbon = $order->kasbonSummary($order->transaction?->payment_method);
+        if ($kasbon && $kasbon['remaining'] > 0) {
+            $lines[] = "Pembayaran  : *KASBON (Belum lunas)*";
+            $lines[] = "Sisa utang  : *Rp " . number_format($kasbon['remaining'], 0, ',', '.') . "*";
+        } else {
+            $lines[] = "Pembayaran  : {$paymentMethod} (Lunas)";
+        }
         $lines[] = "";
         $lines[] = "Terima kasih sudah berbelanja di {$storeName}.";
         $lines[] = "Sampai jumpa lagi!";
@@ -191,6 +200,7 @@ class WhatsAppService
             'qris'          => 'QRIS',
             'bank_transfer' => 'Transfer Bank',
             'credit_card'   => 'Kartu Kredit',
+            'kasbon'        => 'KASBON',
             'gopay'         => 'GoPay',
             'ovo'           => 'OVO',
             'shopeepay'     => 'ShopeePay',

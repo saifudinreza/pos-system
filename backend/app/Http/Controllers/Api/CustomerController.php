@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -70,7 +71,7 @@ class CustomerController extends Controller
                 $q->where('status', 'paid');
             }], 'total')
             ->with(['orders' => function ($q) {
-                $q->orderByDesc('created_at')->take(20);
+                $q->with('transaction')->orderByDesc('created_at')->take(20);
             }])
             ->find($id);
 
@@ -78,11 +79,14 @@ class CustomerController extends Controller
             return response()->json(['message' => 'Pelanggan tidak ditemukan.'], 404);
         }
 
+        Order::preloadDebtPayments($customer->orders);
+
         $orders = $customer->orders->map(fn ($o) => [
             'id'           => $o->id,
             'order_number' => $o->order_number,
             'status'       => $o->status,
             'total'        => (float) $o->total,
+            'kasbon'       => $o->kasbonSummary($o->transaction?->payment_method),
             'created_at'   => $o->created_at->wib()->format('d M Y H:i'),
         ]);
 

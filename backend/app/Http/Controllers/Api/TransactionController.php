@@ -97,7 +97,7 @@ class TransactionController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
 
-        $query = Transaction::with(['order.user', 'order.customer'])
+        $query = Transaction::with(['order.user', 'order.customer', 'order.transaction'])
             ->when($tenantId, function ($q) use ($tenantId) {
                 $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId));
             })
@@ -118,6 +118,7 @@ class TransactionController extends Controller
 
         $perPage      = min($request->get('per_page', 10), 100);
         $transactions = $query->paginate($perPage);
+        Order::preloadDebtPayments(collect($transactions->items())->pluck('order')->filter());
 
         return response()->json([
             'message' => 'Data transaksi berhasil diambil.',
@@ -276,29 +277,19 @@ class TransactionController extends Controller
             ], 200);
         }
 
+        // Midtrans menolak nominal 0 (diskon penuh): selesaikan sebagai tunai
+        if ((int) $order->total <= 0) {
+            return response()->json([
+                'message' => 'Total order Rp 0, tidak bisa dibayar digital. Gunakan pembayaran tunai.',
+            ], 422);
+        }
+
         // ===== BUAT TRANSAKSI KE MIDTRANS =====
         $midtransOrderId = $order->order_number . '-' . time();
         // ↑ Tambah timestamp supaya unik kalau order pernah retry
         // Midtrans tidak boleh terima order_id yang sama 2x
 
-        // Format item detail untuk Midtrans
-        $itemDetails = $order->items->map(fn($item) => [
-            'id'       => $item->product_id,
-            'price'    => (int) $item->price,
-            'quantity' => $item->quantity,
-            'name'     => substr($item->product->name, 0, 50),
-            // ↑ Midtrans maksimal 50 karakter untuk nama item
-        ])->toArray();
-
-        // Tambahkan tax sebagai item tersendiri
-        if ((float) $order->tax > 0) {
-            $itemDetails[] = [
-                'id'       => 'TAX',
-                'price'    => (int) $order->tax,
-                'quantity' => 1,
-                'name'     => 'PPN 11%',
-            ];
-        }
+        $itemDetails = self::itemDetails($order);
 
         // Parameter yang dikirim ke Midtrans
         $params = [
@@ -339,6 +330,44 @@ class TransactionController extends Controller
             'snap_token' => $snapToken,
             // ↑ snap_token di root response supaya mudah diambil frontend
         ], 201);
+    }
+
+    /**
+     * Rincian item untuk Midtrans. Jumlahnya harus sama persis dengan
+     * gross_amount (total order).
+     */
+    public static function itemDetails(Order $order): array
+    {
+        // Format item detail untuk Midtrans
+        $itemDetails = $order->items->map(fn($item) => [
+            'id'       => $item->product_id,
+            'price'    => (int) $item->price,
+            'quantity' => $item->quantity,
+            'name'     => substr($item->product->name, 0, 50),
+            // ↑ Midtrans maksimal 50 karakter untuk nama item
+        ])->toArray();
+
+        // Diskon sebagai baris negatif supaya jumlah item sama dengan total
+        if ((float) $order->discount > 0) {
+            $itemDetails[] = [
+                'id'       => 'DISCOUNT',
+                'price'    => -(int) $order->discount,
+                'quantity' => 1,
+                'name'     => 'Diskon',
+            ];
+        }
+
+        // Tambahkan tax sebagai item tersendiri
+        if ((float) $order->tax > 0) {
+            $itemDetails[] = [
+                'id'       => 'TAX',
+                'price'    => (int) $order->tax,
+                'quantity' => 1,
+                'name'     => 'PPN 11%',
+            ];
+        }
+
+        return $itemDetails;
     }
 
     // =============================================================
@@ -383,8 +412,9 @@ class TransactionController extends Controller
             if ($orderStatus === 'pending') {
                 // Kembalikan stok setiap item
                 foreach ($transaction->order->items as $item) {
-                    $beforeStock = $item->product->stock;
-                    $item->product->increment('stock', $item->quantity);
+                    $product     = $item->product()->lockForUpdate()->first();
+                    $beforeStock = $product->stock;
+                    $product->increment('stock', $item->quantity);
                     \App\Services\InventoryService::record(
                         $item->product_id,
                         $transaction->order->tenant_id,
@@ -642,9 +672,9 @@ class TransactionController extends Controller
                 return;
             }
 
-            // Order yang sudah dibayar tunai: notifikasi susulan dari
+            // Order yang sudah dibayar tunai atau kasbon: notifikasi susulan dari
             // percobaan Midtrans yang ditinggalkan tidak boleh membatalkannya.
-            if ($transaction->status === 'settlement' && $transaction->payment_method === 'cash') {
+            if ($transaction->status === 'settlement' && in_array($transaction->payment_method, ['cash', 'kasbon'], true)) {
                 return;
             }
 
@@ -696,8 +726,9 @@ class TransactionController extends Controller
             if (in_array($status, ['cancel', 'deny', 'expire'])
                 && ($orderStatus === 'pending' || ($orderStatus === 'paid' && $wasOnlyPayment))) {
                 foreach ($transaction->order->items as $item) {
-                    $beforeStock = $item->product->stock;
-                    $item->product->increment('stock', $item->quantity);
+                    $product     = $item->product()->lockForUpdate()->first();
+                    $beforeStock = $product->stock;
+                    $product->increment('stock', $item->quantity);
                     // ↑ Kembalikan stok yang tadi sudah dikurangi saat order dibuat
                     \App\Services\InventoryService::record(
                         $item->product_id,
@@ -745,10 +776,12 @@ class TransactionController extends Controller
                 'order_number' => $order->order_number,
                 'status'       => $order->status,
                 'subtotal'     => $order->subtotal,
+                'discount'     => $order->discount,
                 'tax'          => $order->tax,
                 'total'        => $order->total,
                 'notes'        => $order->notes,
                 'customer_name' => $order->customerLabel(),
+                'kasbon'       => $order->kasbonSummary($transaction->payment_method),
                 'user'         => $order->relationLoaded('user') ? [
                     'id'   => $order->user->id,
                     'name' => $order->user->name,

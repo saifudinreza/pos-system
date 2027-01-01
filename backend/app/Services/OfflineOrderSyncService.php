@@ -79,7 +79,7 @@ class OfflineOrderSyncService
             SendWhatsAppReceipt::dispatch($order->id);
         }
 
-        return [
+        return $this->amounts($order) + [
             'client_uuid'  => $uuid,
             'status'       => 'created',
             'order_id'     => $order->id,
@@ -104,13 +104,19 @@ class OfflineOrderSyncService
             return ['client_uuid' => $uuid, 'status' => 'rejected', 'reason' => 'client_uuid sudah dipakai.'];
         }
 
-        return [
+        return $this->amounts($order) + [
             'client_uuid'  => $uuid,
             'status'       => 'duplicate',
             'order_id'     => $order->id,
             'order_number' => $order->order_number,
             'flags'        => $order->sync_flags ?? [],
         ];
+    }
+
+    /** Angka yang dicatat server, dipakai kasir untuk struk. */
+    private function amounts(Order $order): array
+    {
+        return array_map('floatval', $order->only(['subtotal', 'discount', 'tax', 'total']));
     }
 
     /** Isi DB::transaction: validasi item, kurangi stok, buat order + transaksi + ledger. */
@@ -173,6 +179,13 @@ class OfflineOrderSyncService
         [$shiftId, $shiftFlags] = $this->resolveShift($data['shift_id'] ?? null);
         $flags = array_merge($flags, $shiftFlags);
 
+        // Harga di sistem bisa sudah turun: diskon dibatasi ke subtotal, bukan ditolak.
+        $discountSeen = (int) ($data['discount'] ?? 0);
+        $discount     = min($discountSeen, (int) floor($subtotal));
+        if ($discount < $discountSeen) {
+            $flags[] = ['type' => 'discount_capped', 'discount_seen' => $discountSeen, 'discount' => $discount];
+        }
+
         // Uang sudah diterima memakai tarif di perangkat. Kalau admin mengubah
         // setelan PPN sesudahnya, order tetap mengikuti yang dibayar pelanggan.
         $tenantRate = Tax::rateFor($user->tenant);
@@ -181,19 +194,31 @@ class OfflineOrderSyncService
         if ($taxRate !== $tenantRate) {
             $flags[] = ['type' => 'tax_changed', 'tax_rate' => $taxRate];
         }
-        $tax   = Tax::amount($subtotal, $taxRate);
-        $total = $subtotal + $tax;
+        $tax   = Tax::amount($subtotal - $discount, $taxRate);
+        $total = $subtotal - $discount + $tax;
+
+        // Pelanggan membayar total di layar kasir: catat kalau hitungan server beda
+        if (isset($data['total_seen']) && abs((float) $data['total_seen'] - $total) >= 0.01) {
+            $flags[] = ['type' => 'total_changed', 'total_seen' => (float) $data['total_seen'], 'total' => (float) $total];
+        }
+
+        // Kasir pembuat order bisa beda dengan akun pengirim; hanya diterima kalau satu toko
+        $creatorId = isset($data['created_by'])
+            && User::whereKey($data['created_by'])->where('tenant_id', $user->tenant_id)->exists()
+            ? (int) $data['created_by']
+            : $user->id;
 
         $customer = Customer::findOrCreateByPhone($data['customer_phone'] ?? null, $user->tenant_id);
 
         $order = new Order([
             'tenant_id'         => $user->tenant_id,
-            'user_id'           => $user->id,
+            'user_id'           => $creatorId,
             'customer_id'       => $customer?->id,
             'shift_id'          => $shiftId,
             'order_number'      => Order::generateOrderNumber(),
             'status'            => 'paid',
             'subtotal'          => $subtotal,
+            'discount'          => $discount,
             'tax'               => $tax,
             'total'             => $total,
             'notes'             => $data['notes'] ?? null,
@@ -236,7 +261,7 @@ class OfflineOrderSyncService
                 $item['after_stock'],
                 'order',
                 $order->id,
-                $user->id,
+                $creatorId,
                 'Sync kasir offline'
             );
         }

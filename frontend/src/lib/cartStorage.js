@@ -2,7 +2,7 @@
 // user supaya tidak terbawa ke akun lain di perangkat yang sama. Hanya isi
 // keranjang, nomor HP, dan catatan: jangan pernah token atau data pembayaran.
 
-export const EMPTY_CART = { items: [], customerPhone: "", notes: "" };
+export const EMPTY_CART = { items: [], customerPhone: "", notes: "", discount: null, kasbonPending: null };
 
 export const cartKey = (user) => (user?.id ? `kasirai_cart:${user.tenant_id ?? 0}:${user.id}` : null);
 
@@ -14,11 +14,15 @@ export function loadCart(key) {
   return EMPTY_CART;
 }
 
-export function saveCart(key, { items, customerPhone, notes }) {
+/** @returns {boolean} false = tidak tersimpan (penyimpanan penuh atau diblokir) */
+export function saveCart(key, { items, customerPhone, notes, discount, kasbonPending }) {
   try {
     if (!items.length && !customerPhone && !notes) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, JSON.stringify({ items, customerPhone, notes }));
-  } catch { /* penuh atau diblokir: keranjang tetap jalan di memori */ }
+    else window.localStorage.setItem(key, JSON.stringify({ items, customerPhone, notes, discount, kasbonPending }));
+    return true;
+  } catch {
+    return false; // penuh atau diblokir: keranjang tetap jalan di memori
+  }
 }
 
 export function removeCart(key) {
@@ -28,7 +32,7 @@ export function removeCart(key) {
 /**
  * Cocokkan keranjang tersimpan dengan katalog: nama dan harga diperbarui,
  * jumlah dibatasi stok, produk yang hilang atau habis dibuang.
- * @returns {{ items: object[], notice: string }} notice kosong = tidak ada perubahan
+ * @returns {{ items: object[], removed: string[], notice: string }} notice kosong = tidak ada perubahan
  */
 export function reconcileCart(items, products) {
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -54,5 +58,5 @@ export function reconcileCart(items, products) {
     repriced.length && `Harga diperbarui: ${repriced.join(", ")}.`,
   ].filter(Boolean).join("\n");
 
-  return { items: next, notice };
+  return { items: next, removed, notice };
 }

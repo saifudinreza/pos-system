@@ -15,16 +15,29 @@
 //
 // Rumus harga:
 //   subtotal = Σ (item.price × item.quantity)
-//   tax      = Math.round(subtotal × tarif PPN toko), tarif 0 kalau toko bukan PKP
-//   total    = subtotal + tax
+//   diskon   = rupiah penuh, 0 sampai subtotal; isian salah tidak dipotong (lib/discount.js)
+//   tax      = Math.round((subtotal - diskon) × tarif PPN toko), tarif 0 kalau toko bukan PKP
+//   total    = subtotal - diskon + tax
 // ============================================================
 
 import { create } from "zustand";
 import useAuthStore from "@/stores/authStore";
 import { EMPTY_CART, cartKey, loadCart, saveCart } from "@/lib/cartStorage";
+import { orderTotals } from "@/lib/discount";
 
 // Tarif PPN toko dari /me. 0 itu sah (toko bukan PKP), jadi pakai ??, bukan ||.
 const DEFAULT_TAX_RATE = 0.11;
+
+/**
+ * Selama kiriman kasbon belum dijawab server, perubahan keranjang ditanyakan
+ * dulu. @returns {boolean} false = kasir batal mengubah
+ */
+export function confirmDropKasbon() {
+  if (!useCartStore.getState().kasbonPending) return true;
+  if (!window.confirm("Kasbon sebelumnya mungkin sudah tercatat. Cek menu Pesanan dulu. Tetap lanjutkan?")) return false;
+  useCartStore.setState({ kasbonPending: null });
+  return true;
+}
 
 const useCartStore = create((set, get) => ({
   // ============================================================
@@ -39,8 +52,15 @@ const useCartStore = create((set, get) => ({
   // Nomor HP pelanggan (struk WA) & catatan pesanan, ikut disimpan
   customerPhone: "",
   notes: "",
-  setCustomerPhone: (customerPhone) => set({ customerPhone }),
-  setNotes: (notes) => set({ notes }),
+  setCustomerPhone: (customerPhone) => { if (confirmDropKasbon()) set({ customerPhone }); },
+  setNotes: (notes) => { if (confirmDropKasbon()) set({ notes }); },
+
+  // Kiriman kasbon yang belum dijawab: { signature, uuid }, signature = isi kirimannya
+  kasbonPending: null,
+
+  // Diskon transaksi: { type: "amount"|"percent", value } atau null
+  discount: null,
+  setDiscount: (discount) => { if (confirmDropKasbon()) set({ discount }); },
 
   // Kunci penyimpanan milik user yang sedang login, null = belum login
   owner: null,
@@ -56,15 +76,17 @@ const useCartStore = create((set, get) => ({
 
   getTaxRate: () => useAuthStore.getState().user?.tax_rate ?? DEFAULT_TAX_RATE,
 
+  /** { discount, discountError, tax, total } dari isi keranjang saat ini */
+  getTotals: () => orderTotals(get().getSubtotal(), get().discount, get().getTaxRate()),
+
+  // Diskon dalam rupiah (persen sudah dihitung)
+  getDiscount: () => get().getTotals().discount,
+
   // Pajak PPN, dibulatkan ke rupiah penuh (sama dengan backend)
-  getTax: () => {
-    return Math.round(get().getSubtotal() * get().getTaxRate());
-  },
+  getTax: () => get().getTotals().tax,
 
   // Total akhir yang harus dibayar
-  getTotal: () => {
-    return get().getSubtotal() + get().getTax();
-  },
+  getTotal: () => get().getTotals().total,
 
   // Jumlah total item (sum quantity, bukan sum jenis produk)
   // Analogi: total lembar nota, bukan total jenis barang
@@ -83,6 +105,7 @@ const useCartStore = create((set, get) => ({
   //
   // @param {{ id, name, price, stock, image, ... }} product
   addItem: (product) => {
+    if (!confirmDropKasbon()) return false;
     set((state) => {
       const existing = state.items.find((i) => i.product_id === product.id);
 
@@ -123,6 +146,7 @@ const useCartStore = create((set, get) => ({
   // Jika quantity jadi 0 setelah dikurangi, item dihapus dari keranjang
   // Analogi: kasir kembalikan satu porsi dari nampan ke dapur
   removeItem: (productId) => {
+    if (!confirmDropKasbon()) return;
     set((state) => {
       const item = state.items.find((i) => i.product_id === productId);
       if (!item) return state;
@@ -144,6 +168,7 @@ const useCartStore = create((set, get) => ({
 
   // --- HAPUS ITEM DARI KERANJANG (langsung, apapun quantity-nya) ---
   deleteItem: (productId) => {
+    if (!confirmDropKasbon()) return;
     set((state) => ({
       items: state.items.filter((i) => i.product_id !== productId),
     }));
@@ -158,6 +183,7 @@ const useCartStore = create((set, get) => ({
       get().deleteItem(productId);
       return;
     }
+    if (!confirmDropKasbon()) return;
 
     set((state) => ({
       items: state.items.map((i) => {
@@ -170,7 +196,7 @@ const useCartStore = create((set, get) => ({
 
   // --- KOSONGKAN KERANJANG ---
   // Dipanggil setelah checkout berhasil, bersihkan nampan untuk pelanggan berikutnya
-  clearCart: () => set({ items: [] }),
+  clearCart: () => { if (confirmDropKasbon()) set({ items: [], discount: null }); },
 
   // --- FORMAT ITEMS UNTUK DIKIRIM KE API ---
   // Backend butuh format: [{ product_id, quantity }]
@@ -193,6 +219,11 @@ useAuthStore.subscribe((state) => switchOwner(state.user));
 switchOwner(useAuthStore.getState().user);
 
 useCartStore.subscribe((state, prev) => {
+  // Item terakhir dihapus: diskon ikut hilang, tidak menempel ke pesanan berikutnya
+  if (!state.items.length && state.discount) {
+    useCartStore.setState({ discount: null });
+    return;
+  }
   if (state.owner && state.owner === prev.owner) saveCart(state.owner, state);
 });
 

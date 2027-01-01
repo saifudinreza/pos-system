@@ -263,6 +263,7 @@ Store data context:
         $extra = "\n\nATURAN WAJIB SOAL PERIODE WAKTU:
 - Data \"penjualan_per_periode\" berisi 3 rentang: hari_ini, minggu_ini, bulan_ini, masing-masing sudah dihitung terpisah dan akurat.
 - Cocokkan periode yang dipakai jawaban PERSIS dengan kata yang diucapkan user: \"hari ini\"/\"hari ini juga\" → pakai hari_ini. \"minggu ini\" → pakai minggu_ini. \"bulan ini\" → pakai bulan_ini.
+- \"total_diskon\" sudah dipotong dari \"total_revenue\", jangan dikurangi lagi. \"penjualan_kotor_sebelum_diskon\" per produk belum memotong diskon transaksi, jadi jumlahnya bisa lebih besar dari total_revenue.
 - \"total_revenue\" adalah pendapatan TANPA PPN. \"laba_kotor\" = total_revenue dikurangi total_modal. Pakai langsung angka ini untuk pertanyaan soal laba, untung, modal, atau margin, jangan bilang datanya tidak ada dan jangan menghitung ulang.
 - Kalau \"item_tanpa_data_modal\" lebih dari 0, tambahkan satu kalimat bahwa laba bisa terlihat lebih besar karena ada produk yang modalnya belum diisi.
 - Sebutkan nama periode HANYA SEKALI di kalimat pembuka (misal \"Berikut produk terlaris bulan ini:\"). JANGAN mengulang kata periode yang sama di dalam tabel atau kalimat berikutnya, dan JANGAN menulis format seperti \"(bulan ini)\" dua kali.

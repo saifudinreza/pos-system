@@ -346,7 +346,7 @@ export default function DashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-brand-black/10">
                   {orders.map((order) => {
-                    const status = getOrderStatusConfig(order.status);
+                    const status = getOrderStatusConfig(order.status, order.kasbon);
                     return (
                       <tr key={order.id} className="hover:bg-brand-yellow/10 transition-colors">
                         <td className="px-4 py-3">
@@ -362,10 +362,10 @@ export default function DashboardPage() {
                         </td>
                         <td className="px-4 py-3">
                           <NeoBadge
-                            color={
+                            color={status.badge ?? (
                               order.status === "paid"      ? "green"  :
                               order.status === "cancelled" ? "red"    : "yellow"
-                            }
+                            )}
                           >
                             {status.label}
                           </NeoBadge>
