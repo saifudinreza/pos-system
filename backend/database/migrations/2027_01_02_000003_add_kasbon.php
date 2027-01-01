@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\Schema;
 // berubah. DDL MySQL/TiDB tidak di-rollback: tiap langkah dicek supaya aman diulang.
 return new class extends Migration
 {
-    private const METHODS = ['qris', 'bank_transfer', 'credit_card', 'gopay', 'ovo', 'cash'];
+    private const METHODS = [
+        'qris', 'bank_transfer', 'credit_card', 'gopay', 'ovo', 'cash',
+        'shopeepay', 'echannel', 'cstore', 'dana', 'akulaku', 'kredivo', 'other',
+    ];
 
     public function up(): void
     {

@@ -150,7 +150,7 @@ class WhatsAppService
 
     /**
      * Terjemahkan kode metode bayar internal ke label ramah-customer
-     * yang ditampilkan di isi struk (default: Tunai).
+     * yang ditampilkan di isi struk.
      */
     private function paymentMethodLabel(?string $method): string
     {
@@ -159,9 +159,17 @@ class WhatsAppService
             'qris'          => 'QRIS',
             'bank_transfer' => 'Transfer Bank',
             'credit_card'   => 'Kartu Kredit',
-            'other'         => 'Lainnya',
             'kasbon'        => 'KASBON',
-            default         => 'Tunai',
+            'gopay'         => 'GoPay',
+            'ovo'           => 'OVO',
+            'shopeepay'     => 'ShopeePay',
+            'echannel'      => 'Mandiri Bill',
+            'cstore'        => 'Minimarket',
+            'dana'          => 'DANA',
+            'akulaku'       => 'Akulaku',
+            'kredivo'       => 'Kredivo',
+            null            => 'Tunai',
+            default         => 'Lainnya',
         };
     }
 

@@ -1497,6 +1497,8 @@ export default function KasirPage() {
     try {
       const res = await needsServer("Kasbon", () => orderService.create({ ...payload, client_uuid: kasbonSent.current.uuid }));
       kasbonSent.current = null;
+      const saved = Number(res.data?.total);
+      if (Math.abs(saved - getTotal()) >= 0.01) toast(`Harga baru saja berubah. Kasbon tercatat ${formatCurrency(saved)}.`, "error");
       showReceipt(buildReceipt(res, 0, "KASBON"));
       pullCatalog();
       loadCurrentShift({ silent: true });
