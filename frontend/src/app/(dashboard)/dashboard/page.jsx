@@ -303,20 +303,26 @@ export default function DashboardPage() {
             <h3 className="font-black text-sm font-grotesk">Forecast 7 Hari</h3>
             <p className="text-xs text-brand-black/40">
               Prediksi dari pola penjualanmu
-              {forecast && `, keyakinan ${forecast.confidence}, dari ${forecast.based_on_days} hari data`}
+              {forecast?.enough_data && `, keyakinan ${forecast.confidence}, dari ${forecast.based_on_days} hari data`}
             </p>
           </div>
-          <span className="font-black text-sm font-mono">
-            {forecastLoading ? "-" : formatCurrency(forecast?.total ?? 0)}
-          </span>
+          {forecast?.enough_data && (
+            <span className="font-black text-sm font-mono">{formatCurrency(forecast.total)}</span>
+          )}
         </div>
         <div className="p-4">
           {forecastLoading ? (
             <div className="h-[140px] skeleton" />
+          ) : !forecast?.enough_data ? (
+            <p className="py-6 text-center text-sm font-bold text-brand-black/60">
+              {forecast
+                ? `Belum cukup data: baru ${forecast.based_on_days} dari ${forecast.min_days} hari berisi penjualan.`
+                : "Prediksi belum bisa dimuat. Coba muat ulang halaman."}
+            </p>
           ) : (
             <div className="flex items-end gap-2 h-[140px]">
-              {(forecast?.days ?? []).map((d, i) => {
-                const max = Math.max(...(forecast?.days.map((x) => x.predicted) ?? [1]), 1);
+              {forecast.days.map((d) => {
+                const max = Math.max(...forecast.days.map((x) => x.predicted), 1);
                 return (
                   <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0 h-full justify-end">
                     <span className="text-[9px] font-mono font-bold text-brand-black/60 truncate w-full text-center">

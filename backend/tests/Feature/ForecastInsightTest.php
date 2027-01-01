@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiInsight;
 use App\Models\Order;
 use App\Models\Tenant;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\GroqService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,17 +32,77 @@ class ForecastInsightTest extends TestCase
     private function seedOrders(Tenant $tenant, int $count, float $amount): void
     {
         for ($i = 0; $i < $count; $i++) {
-            Order::create([
-                'tenant_id'    => $tenant->id,
-                'user_id'      => $tenant->users()->first()->id,
-                'order_number' => 'ORD-TEST-' . $tenant->id . '-' . $i . '-' . str()->random(4),
-                'status'       => 'paid',
-                'subtotal'     => $amount,
-                'tax'          => round($amount * 0.11, 2),
-                'total'        => round($amount * 1.11, 2),
-                'created_at'   => now()->subDays(rand(1, 20)),
-            ]);
+            $at = now()->subDays(rand(1, 20));
+            $this->seedPaidOrder($tenant, $amount, $at, $at);
         }
+    }
+
+    private function seedPaidOrder(Tenant $tenant, float $amount, $createdAt, $paidAt): Order
+    {
+        $order = new Order([
+            'tenant_id'    => $tenant->id,
+            'user_id'      => $tenant->users()->first()->id,
+            'order_number' => 'ORD-TEST-' . $tenant->id . '-' . str()->random(8),
+            'status'       => 'paid',
+            'subtotal'     => $amount,
+            'tax'          => round($amount * 0.11, 2),
+            'total'        => round($amount * 1.11, 2),
+        ]);
+        $order->created_at = $createdAt; // bukan fillable
+        $order->save();
+
+        Transaction::create([
+            'order_id'          => $order->id,
+            'midtrans_order_id' => $order->order_number,
+            'status'            => 'settlement',
+            'amount'            => $order->total,
+            'paid_at'           => $paidAt,
+        ]);
+
+        return $order;
+    }
+
+    public function test_forecast_needs_fourteen_days_with_sales(): void
+    {
+        $tenant = $this->makeTenant('Toko Ambang');
+        Sanctum::actingAs($this->makeUser($tenant));
+
+        $this->getJson('/api/reports/forecast')
+            ->assertOk()
+            ->assertJsonPath('data.enough_data', false)
+            ->assertJsonPath('data.based_on_days', 0)
+            ->assertJsonPath('data.min_days', 14);
+
+        for ($day = 1; $day <= 13; $day++) {
+            $this->seedPaidOrder($tenant, 10000, now()->subDays($day), now()->subDays($day));
+        }
+        $this->getJson('/api/reports/forecast')
+            ->assertJsonPath('data.based_on_days', 13)
+            ->assertJsonPath('data.enough_data', false);
+
+        $this->seedPaidOrder($tenant, 10000, now()->subDays(14), now()->subDays(14));
+        $this->getJson('/api/reports/forecast')
+            ->assertJsonPath('data.based_on_days', 14)
+            ->assertJsonPath('data.enough_data', true);
+
+        // Toko lain tidak ikut mendapat hari data
+        Sanctum::actingAs($this->makeUser($this->makeTenant('Toko Lain')));
+        $this->getJson('/api/reports/forecast')
+            ->assertJsonPath('data.based_on_days', 0)
+            ->assertJsonPath('data.enough_data', false);
+    }
+
+    public function test_forecast_uses_payment_day(): void
+    {
+        $tenant = $this->makeTenant('Toko Bayar');
+        Sanctum::actingAs($this->makeUser($tenant));
+
+        // Order dibuat di 14 hari berbeda, semuanya dibayar di hari yang sama
+        for ($day = 1; $day <= 14; $day++) {
+            $this->seedPaidOrder($tenant, 10000, now()->subDays($day), now()->subDay());
+        }
+
+        $this->getJson('/api/reports/forecast')->assertJsonPath('data.based_on_days', 1);
     }
 
     public function test_forecast_returns_seven_days_deterministic(): void

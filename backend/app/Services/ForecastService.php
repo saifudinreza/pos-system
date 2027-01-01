@@ -38,22 +38,24 @@ class ForecastService
         $today = BusinessTime::now()->startOfDay();
         $start = $today->copy()->subDays(34)->utc();
 
-        // Revenue per tanggal (hanya order berstatus paid), key = tanggal 'Y-m-d'
-        $revenueByDate = Order::query()
-            ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
-            ->where('status', 'paid')
-            ->where('created_at', '>=', $start)
-            ->selectRaw(BusinessTime::dateSql('created_at') . ' as d, SUM(total - tax) as revenue')
+        // Order lunas + tanggal pembayarannya, sama dengan laporan (#90)
+        $settled = fn() => Order::query()
+            ->join('transactions', 'transactions.order_id', '=', 'orders.id')
+            ->where('transactions.status', 'settlement')
+            ->where('orders.status', 'paid')
+            ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId));
+
+        // Revenue per tanggal bayar, key = tanggal 'Y-m-d'
+        $revenueByDate = $settled()
+            ->where('transactions.paid_at', '>=', $start)
+            ->selectRaw(BusinessTime::dateSql('transactions.paid_at') . ' as d, SUM(orders.total - orders.tax) as revenue')
             ->groupBy('d')
             ->pluck('revenue', 'd');
 
-        // Berapa lama toko sudah aktif (hari sejak order pertama), dibatasi 1..35.
+        // Berapa lama toko sudah aktif (hari sejak pembayaran pertama), dibatasi 1..35.
         // Dipakai sebagai penyebut rata-rata supaya hari tanpa penjualan ikut terhitung.
-        $firstOrder = Order::query()
-            ->when($tenantId, fn($q) => $q->where('tenant_id', $tenantId))
-            ->where('status', 'paid')
-            ->min('created_at');
-        $daysActive = $firstOrder ? max(1, (int) Carbon::parse($firstOrder)->setTimezone($today->getTimezone())->startOfDay()->diffInDays($today) + 1) : 1;
+        $firstPaid = $settled()->min('transactions.paid_at');
+        $daysActive = $firstPaid ? max(1, (int) Carbon::parse($firstPaid)->setTimezone($today->getTimezone())->startOfDay()->diffInDays($today) + 1) : 1;
         $daysActive = min(35, $daysActive);
 
         // Jumlah hari tiap day-of-week di dalam jendela aktif
