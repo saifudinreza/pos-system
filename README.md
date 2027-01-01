@@ -254,9 +254,9 @@ $notification = new Notification(); // baru verifikasi, SDK panggil API pakai ke
 
 ### Subscription & Billing (SaaS Model)
 - 3 paket dengan harga **terpusat di backend** (`SubscriptionController::PRICES`), frontend membaca angka yang sama saat initiate, jadi tidak mungkin mis-match:
-  - **Free** (Rp 0): 1 outlet, maks. 50 produk & 15 kategori, transaksi tanpa batas, 5 prompt AI/bulan, pembayaran tunai saja (tanpa QRIS/digital, tanpa export PDF/Excel)
+  - **Free** (Rp 0): maks. 50 produk & 15 kategori, transaksi tanpa batas, 5 prompt AI/bulan, pembayaran tunai saja (tanpa QRIS/digital, tanpa export PDF/Excel)
   - **Pro**, Rp 129.000/bulan atau Rp 1.290.000/tahun (2 bulan gratis): produk/kategori unlimited, transaksi tak terbatas, AI Assistant 10 prompt/hari, export laporan PDF/Excel, QRIS & e-wallet
-  - **Enterprise**, Rp 499.000/bulan atau Rp 4.990.000/tahun (2 bulan gratis): semua fitur Pro + AI Assistant 50 prompt/hari, outlet unlimited, API & integrasi kustom, account manager, SLA
+  - **Enterprise**, Rp 499.000/bulan atau Rp 4.990.000/tahun (2 bulan gratis): semua fitur Pro + AI Assistant 50 prompt/hari, konsultasi kebutuhan lewat WhatsApp
 - **Enforcement berlapis**: backend memblokir (QRIS free → 422 `plan_required`, export free → 403, AI free > 5/bulan → 429 `limit_reached`), frontend juga memblokir/menyembunyikan tombolnya
 - **Kasir mengikuti plan admin tenant-nya** (`effective_plan` di response `/me`), bukan plan kolom user sendiri
 - Upgrade paket dibayar langsung via **Midtrans Snap** (bulanan/tahunan, tahunan = 10× bulanan)

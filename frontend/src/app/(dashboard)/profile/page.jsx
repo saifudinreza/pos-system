@@ -38,7 +38,6 @@ const PLAN_COLORS = {
 
 const PLAN_FEATURES = {
   free: [
-    "1 outlet / toko",
     "Maks. 15 kategori produk",
     "Maks. 50 produk",
     "Transaksi tanpa batas",
@@ -46,20 +45,17 @@ const PLAN_FEATURES = {
     "Pembayaran tunai",
   ],
   pro: [
-    "Hingga 5 outlet",
     "Produk & kategori tidak terbatas",
     "Transaksi tak terbatas",
-    "Laporan kustom & export (PDF/Excel)",
+    "Laporan lengkap & export (PDF/Excel)",
     "AI Assistant 10× prompt/hari",
-    "Integrasi QRIS & e-wallet",
+    "Pembayaran QRIS, e-wallet & transfer bank",
+    "Support via WhatsApp & email",
   ],
   enterprise: [
-    "Outlet tidak terbatas",
-    "Kategori & produk tidak terbatas",
+    "Semua fitur Paket Pro",
     "AI Assistant 50× prompt/hari",
-    "API & integrasi kustom",
-    "Dedicated account manager",
-    "SLA & uptime guarantee",
+    "Konsultasi kebutuhan lewat WhatsApp",
   ],
 };
 

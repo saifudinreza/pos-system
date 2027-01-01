@@ -404,9 +404,6 @@ export default function SubscriptionsPage() {
                 { key: "ai_assistant",    label: "AI Assistant" },
                 { key: "reports_download",label: "Download Laporan" },
                 { key: "analytics_charts",label: "Grafik Analytics" },
-                { key: "multi_branch",    label: "Multi-Cabang" },
-                { key: "priority_support",label: "Priority Support" },
-                { key: "api_access",      label: "Akses API" },
               ].map((feat) => (
                 <tr key={feat.key} className="hover:bg-white/5">
                   <td className="py-2 text-white/60 font-mono">{feat.label}</td>

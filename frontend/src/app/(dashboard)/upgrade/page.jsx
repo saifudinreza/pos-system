@@ -71,10 +71,7 @@ const PLAN_FEATURES = {
   enterprise: [
     "Semua fitur Paket Pro",
     "AI Assistant 50× prompt/hari",
-    "Pengguna tidak terbatas",
-    "Prioritas support & pendampingan",
-    "Manajemen & laporan lintas cabang",
-    "Akses API & integrasi kustom",
+    "Konsultasi kebutuhan lewat WhatsApp",
   ],
 };
 
