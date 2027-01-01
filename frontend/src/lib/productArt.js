@@ -54,7 +54,7 @@ export const ART = [
   ["tanaman", "Tanaman", "tanaman|bunga|pupuk|florist|bibit"],
   ["kunci", "Servis, bengkel", "servis|service|bengkel|oli|sparepart|motor|mobil|bangunan|paku|semen|cat tembok|kunci"],
   ["tas", "Tas belanja", "tas|hampers|kado|promo|oleh"],
-  ["rokok", "Rokok", "rokok|sigaret|kretek|tembakau|vape"],
+  ["rokok", "Rokok", "rokok|sigaret|kretek|tembakau|vape|sampoerna|gudang garam|djarum|marlboro"],
   ["rumahtangga", "Kebutuhan rumah", "kebutuhan rumah|rumah tangga|perlengkapan rumah|peralatan rumah|perabot|sapu |ember "],
   ["bundling", "Paket bundling", "paket bundling|bundling|bundle"],
   ["kardus", "Kardus", "barang|lainnya|grosir|kirim|stok"],

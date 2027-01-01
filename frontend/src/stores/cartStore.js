@@ -39,9 +39,17 @@ export function confirmDropKasbon() {
   return true;
 }
 
-// Klik kedua dari klik ganda jatuh di baris yang naik menggantikan: diabaikan
+// Klik kedua dari klik ganda jatuh di tempat baris yang baru dihapus: diabaikan
 const DOUBLE_CLICK_MS = 400;
-const justRemoved = (undo) => !!undo && Date.now() - undo.at < DOUBLE_CLICK_MS;
+const justRemoved = (undo) => !!undo && performance.now() - undo.at < DOUBLE_CLICK_MS;
+
+// Hanya baris yang bergeser ke posisi itu (atau di atasnya, kalau yang dihapus
+// paling bawah). Baris lain tetap bisa ditekan, mis. setelah mengetik jumlah 0.
+function doubleTapped({ items, undo }, productId) {
+  if (!justRemoved(undo)) return false;
+  const index = items.findIndex((i) => i.product_id === productId);
+  return index === undo.index || index === undo.index - 1;
+}
 
 // Buang satu baris dan catat supaya bisa diurungkan. Diskon hanya dicatat kalau
 // keranjang jadi kosong, karena saat itulah diskon ikut hilang.
@@ -49,7 +57,7 @@ function takeOut(state, productId) {
   const index = state.items.findIndex((i) => i.product_id === productId);
   if (index < 0) return state;
   const items = state.items.filter((i) => i.product_id !== productId);
-  return { items, undo: { item: state.items[index], index, discount: items.length ? null : state.discount, at: Date.now() } };
+  return { items, undo: { item: state.items[index], index, discount: items.length ? null : state.discount, at: performance.now() } };
 }
 
 const useCartStore = create((set, get) => ({
@@ -165,7 +173,7 @@ const useCartStore = create((set, get) => ({
   // Jika quantity jadi 0 setelah dikurangi, item dihapus dari keranjang
   // Analogi: kasir kembalikan satu porsi dari nampan ke dapur
   removeItem: (productId) => {
-    if (justRemoved(get().undo) || !confirmDropKasbon()) return;
+    if (doubleTapped(get(), productId) || !confirmDropKasbon()) return;
     set((state) => {
       const item = state.items.find((i) => i.product_id === productId);
       if (!item) return state;
@@ -187,7 +195,7 @@ const useCartStore = create((set, get) => ({
 
   // --- HAPUS ITEM DARI KERANJANG (langsung, apapun quantity-nya) ---
   deleteItem: (productId) => {
-    if (justRemoved(get().undo) || !confirmDropKasbon()) return;
+    if (doubleTapped(get(), productId) || !confirmDropKasbon()) return;
     set((state) => takeOut(state, productId));
   },
 
@@ -196,7 +204,8 @@ const useCartStore = create((set, get) => ({
   // di perangkat. @returns {string} pesan untuk kasir, kosong = tidak ada perubahan
   undoRemove: (catalog) => {
     const { undo } = get();
-    if (!undo || !confirmDropKasbon()) return "";
+    // "Urungkan" bisa muncul tepat di bawah klik kedua
+    if (!undo || justRemoved(undo) || !confirmDropKasbon()) return "";
     const { items: [item], notice } = catalog ? reconcileCart([undo.item], catalog) : { items: [undo.item], notice: "" };
     set((state) => ({
       undo: null,
