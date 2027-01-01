@@ -89,6 +89,19 @@ class SubscriptionSyncTest extends TestCase
         $this->postJson('/api/subscription/initiate', [])->assertStatus(422);
     }
 
+    public function test_two_subscription_requests_in_the_same_second_do_not_collide(): void
+    {
+        $this->freezeTime();
+        \Laravel\Sanctum\Sanctum::actingAs($this->makeUser($this->makeTenant('Toko Cepat'), 'admin'));
+        $body = ['plan' => 'pro', 'billing_cycle' => 'monthly', 'name' => 'X'];
+
+        $ids = [$this->postJson('/api/subscription/initiate', $body)->assertCreated()->json('order_id'),
+            $this->postJson('/api/subscription/initiate', $body)->assertCreated()->json('order_id')];
+
+        $this->assertNotSame($ids[0], $ids[1]);
+        $this->assertLessThanOrEqual(50, strlen($ids[0])); // batas panjang Midtrans
+    }
+
     public function test_paid_subscription_upgrades_the_store_but_never_the_role(): void
     {
         $tenant = $this->makeTenant('Toko Langganan');
