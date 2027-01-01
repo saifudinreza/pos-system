@@ -40,16 +40,18 @@
 //   - KasirPage → window.snap (Midtrans Snap SDK untuk popup pembayaran)
 // ============================================================
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, Search, ShoppingBag, Trash2, X } from "lucide-react";
+import { Minus, Plus, ScanBarcode, Search, ShoppingBag, Trash2, X } from "lucide-react";
 import BottomSheet         from "@/components/mobile/BottomSheet";
 import PullToRefresh       from "@/components/mobile/PullToRefresh";
 import SwipeRow            from "@/components/mobile/SwipeRow";
 import ProductArt          from "@/components/ui/ProductArt";
 import ArtPicker           from "@/components/ui/ArtPicker";
+import CameraScanner       from "@/components/kasir/CameraScanner";
+import { createKeyBuffer, findBySku } from "@/lib/barcode";
 import { neoButtonClass }  from "@/components/ui/NeoButton";
 import { toast }           from "@/stores/toastStore";
 import productService     from "@/services/productService";
@@ -1453,15 +1455,17 @@ export default function KasirPage() {
       const snapToken = txRes.snap_token ?? txRes.data?.snap_token;
 
       if (snapToken && window.snap) {
+        snapOpen.current = true;
         window.snap.pay(snapToken, {
           onSuccess: () => {
+            snapOpen.current = false;
             showReceipt(buildReceipt(orderRes, getTotal(), "QRIS"));
             trackOnce("order_paid_first", { metode: "qris" });
             loadCurrentShift();
           },
-          onPending: () => toast("Menunggu pembayaran..."),
-          onError:   () => toast("Pembayaran gagal. Coba lagi.", "error"),
-          onClose:   () => {},
+          onPending: () => { snapOpen.current = false; toast("Menunggu pembayaran..."); },
+          onError:   () => { snapOpen.current = false; toast("Pembayaran gagal. Coba lagi.", "error"); },
+          onClose:   () => { snapOpen.current = false; },
         });
       } else if (snapToken) {
         showReceipt(buildReceipt(orderRes, getTotal(), "Digital"));
@@ -1618,6 +1622,69 @@ export default function KasirPage() {
       setCloseReportLoading(false);
     }
   };
+
+  // ── Scan barcode (SKU = kode barcode) ──
+  const [cameraOpen,      setCameraOpen]      = useState(false);
+  const [cameraSupported, setCameraSupported] = useState(false);
+  const snapOpen = useRef(false); // popup Midtrans sedang terbuka
+
+  useEffect(() => {
+    if (!navigator.mediaDevices?.getUserMedia) return;
+    window.BarcodeDetector?.getSupportedFormats()
+      .then((formats) => setCameraSupported(formats.length > 0))
+      .catch(() => {});
+  }, []);
+
+  /** addByCode, Tambah produk yang SKU-nya persis sama dengan hasil scan. */
+  const addByCode = (code) => {
+    const product = findBySku(allProducts, code);
+    if (!product) return toast(`Produk dengan SKU "${code}" tidak ditemukan.`, "error");
+    if (product.stock <= 0) return toast(`Stok ${product.name} habis.`, "error");
+    const inCart = useCartStore.getState().items.find((i) => i.product_id === product.id)?.quantity ?? 0;
+    if (inCart >= product.stock) return toast(`Stok ${product.name} hanya ${product.stock}.`, "error");
+    addItem(product);
+    toast(`${product.name} ditambahkan.`, "success");
+  };
+
+  /** handleSearchKey, Enter di kolom cari: scanner yang mengetik di situ. */
+  const handleSearchKey = (e) => {
+    if (e.key !== "Enter" || paying || snapOpen.current) return;
+    const input = e.currentTarget;
+    const code = input.value.trim();
+    if (!code) return;
+    const q = code.toLowerCase();
+    if (!findBySku(allProducts, code)
+        && (allProducts ?? []).some((p) => p.name.toLowerCase().includes(q) || (p.sku ?? "").toLowerCase().includes(q))) {
+      input.select(); // pencarian biasa; ketikan atau scan berikutnya menimpa
+      return;
+    }
+    addByCode(code);
+    setSearch("");
+  };
+
+  // Scan saat fokus tidak di kolom isian mana pun
+  const scanRef = useRef(null);
+  scanRef.current = (code) => {
+    const blocked = locked || shiftLoading || paying || snapOpen.current
+      || document.querySelector('[role="dialog"][aria-modal="true"]');
+    if (!blocked) addByCode(code);
+  };
+
+  useEffect(() => {
+    const buffer = createKeyBuffer();
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest?.('textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"])')) return;
+      // Spasi di tengah kode jangan sampai menekan tombol yang sedang fokus
+      if (e.key === " " && buffer.active()) e.preventDefault();
+      const code = buffer.push(e.key, e.timeStamp);
+      if (!code) return;
+      e.preventDefault(); // Enter dari scanner jangan menekan tombol
+      scanRef.current(code);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   // Total item di keranjang (jumlah unit, bukan jenis produk)
   // Dipakai untuk badge di tombol  mobile
@@ -1808,14 +1875,23 @@ export default function KasirPage() {
 
           {/* Pencarian + kategori: lengket di atas saat grid digulir */}
           <div className="sticky top-0 z-10 -mx-4 px-4 lg:-mx-7 lg:px-7 pt-3 pb-3 bg-brand-cream">
-            <label className="relative block">
-              <Search size={20} className="absolute left-4 top-3.5 text-brand-muted" aria-hidden="true" />
-              <input
-                type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari produk atau SKU" aria-label="Cari produk"
-                className="w-full h-12 pl-12 pr-4 rounded-2xl !bg-brand-sand/70"
-              />
-            </label>
+            <div className="flex gap-2">
+              <label className="relative block flex-1 min-w-0">
+                <Search size={20} className="absolute left-4 top-3.5 text-brand-muted" aria-hidden="true" />
+                <input
+                  type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={handleSearchKey}
+                  placeholder="Cari produk atau SKU" aria-label="Cari produk"
+                  className="w-full h-12 pl-12 pr-4 rounded-2xl !bg-brand-sand/70"
+                />
+              </label>
+              {cameraSupported && (
+                <button type="button" onClick={() => setCameraOpen(true)} aria-label="Scan barcode dengan kamera"
+                  className="w-12 h-12 shrink-0 rounded-2xl bg-brand-black text-white flex items-center justify-center">
+                  <ScanBarcode size={22} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <div className="snap-row gap-2.5 mt-3 -mx-4 px-4 lg:-mx-7 lg:px-7 scroll-px-4 lg:scroll-px-7" role="group" aria-label="Kategori">
               {[{ id: "", name: "Semua" }, ...categories].map((c) => {
                 const active = selCategory === String(c.id);
@@ -1903,6 +1979,11 @@ export default function KasirPage() {
       </div>
     )}
     </div>
+
+    {/* Scan barcode dengan kamera */}
+    <BottomSheet isOpen={cameraOpen} onClose={() => setCameraOpen(false)} title="Scan barcode" size="sm">
+      <CameraScanner onScan={addByCode} />
+    </BottomSheet>
 
     {/* Bayar tunai */}
     <BottomSheet isOpen={cashModal} onClose={() => setCashModal(false)} label="Bayar tunai" size="sm" bare zIndex={60}>
