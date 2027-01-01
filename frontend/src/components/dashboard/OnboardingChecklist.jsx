@@ -13,13 +13,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, X } from "lucide-react";
 import NeoCard from "@/components/ui/NeoCard";
-import { neoButtonClass } from "@/components/ui/NeoButton";
+import NeoButton, { neoButtonClass } from "@/components/ui/NeoButton";
 
 const DISMISS_KEY = "kasirai_onboarding_dismissed";
 
 /**
  * Props:
- *   steps: [{ key, title, desc, href?, cta?, done }] (tanpa href = tanpa tombol)
+ *   steps: [{ key, title, desc, href? | onClick?, cta?, done }]
  */
 export default function OnboardingChecklist({ steps }) {
   // null = belum dibaca dari localStorage (hindari kedip saat hidrasi)
@@ -82,8 +82,8 @@ export default function OnboardingChecklist({ steps }) {
               {s.done ? <Check size={16} strokeWidth={3} /> : i + 1}
             </span>
             <div className="flex-1 min-w-0">
-              <p className={`font-bold text-sm ${s.done ? "line-through text-brand-black/45" : ""}`}>{s.title}</p>
-              {!s.done && <p className="text-xs text-brand-black/60 font-medium">{s.desc}</p>}
+              <p className={`font-bold text-sm ${s.done ? "line-through text-brand-muted" : ""}`}>{s.title}</p>
+              {!s.done && <p className="text-xs text-brand-muted font-medium">{s.desc}</p>}
             </div>
             {!s.done && i === nextIndex && s.href && (
               <Link
@@ -92,6 +92,9 @@ export default function OnboardingChecklist({ steps }) {
               >
                 {s.cta} →
               </Link>
+            )}
+            {!s.done && i === nextIndex && s.onClick && (
+              <NeoButton variant="cta" size="sm" className="shrink-0" onClick={s.onClick}>{s.cta} →</NeoButton>
             )}
           </li>
         ))}

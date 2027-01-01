@@ -246,12 +246,6 @@ h1, h2, h3,
   50%       { transform: scale(1.4); opacity: .6; }
 }
 
-@keyframes wob {
-  0%, 100% { transform: rotate(0); }
-  25%       { transform: rotate(-8deg); }
-  75%       { transform: rotate(8deg); }
-}
-
 @keyframes blink {
   50% { opacity: 0; }
 }
@@ -604,7 +598,7 @@ h1, h2, h3,
   fill: var(--muted);
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .recharts-tooltip-wrapper .recharts-default-tooltip {
