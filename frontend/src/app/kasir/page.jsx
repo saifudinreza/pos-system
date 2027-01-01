@@ -456,6 +456,8 @@ function QuickProductPanel({ isOpen, onClose, categories, onProductSaved }) {
       };
       // Jika tidak ada gambar baru → hapus key image agar tidak kirim null ke backend
       if (!form.image) delete payload.image;
+      // Stok yang tidak diubah tidak dikirim, supaya penjualan selagi form terbuka tidak tertimpa
+      if (editTarget?.id && payload.stock === Number(editTarget.stock)) delete payload.stock;
       // Pilih create atau update berdasarkan editTarget
       if (editTarget?.id) await productService.update(editTarget.id, payload);
       else                await productService.create(payload);
