@@ -252,37 +252,10 @@ h1, h2, h3,
   75%       { transform: rotate(8deg); }
 }
 
-@keyframes blink {
-  50% { opacity: 0; }
-}
-
-@keyframes typingDot {
-  0%, 100% { transform: translateY(0); opacity: .4; }
-  50%      { transform: translateY(-4px); opacity: 1; }
-}
-
 /* Sweep kilau pada tombol CTA saat hover */
 @keyframes shineSweep {
   from { left: -130%; }
   to   { left: 130%; }
-}
-
-@keyframes ringout {
-  0%   { transform: scale(.6); opacity: 1; }
-  100% { transform: scale(1.8); opacity: 0; }
-}
-
-@keyframes rayspin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes rayspinRev {
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes tickerSlide {
-  from { opacity: 0; transform: translateY(-14px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pageFadeIn {
@@ -336,80 +309,6 @@ h1, h2, h3,
    3D Loading Overlay (Login cold-start)
    ============================================================ */
 
-/* Isometric cube container */
-.cube-scene {
-  width: 120px;
-  height: 120px;
-  perspective: 600px;
-}
-.cube {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  transform-style: preserve-3d;
-  animation: cubeRotate 4s ease-in-out infinite;
-}
-.cube-face {
-  position: absolute;
-  width: 120px;
-  height: 120px;
-  border: 3px solid var(--ink);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  backface-visibility: visible;
-  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.08);
-}
-.cube-face-label {
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.cube-face--front  { background: var(--yellow); color: var(--ink); transform: rotateY(0deg)   translateZ(60px); }
-.cube-face--back   { background: var(--ink); color: var(--yellow); transform: rotateY(180deg) translateZ(60px); }
-.cube-face--right  { background: var(--success); color: var(--ink); transform: rotateY(90deg)  translateZ(60px); }
-.cube-face--left   { background: var(--info); color: #ffffff; transform: rotateY(-90deg) translateZ(60px); }
-.cube-face--top    { background: #FF7AB6; color: var(--ink); transform: rotateX(90deg)  translateZ(60px); }
-.cube-face--bottom { background: var(--accent); color: #ffffff; transform: rotateX(-90deg) translateZ(60px); }
-
-.server-telemetry-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--ink);
-  color: #00ff88;
-  border: 1.5px solid var(--ink);
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  box-shadow: 2px 2px 0 var(--yellow);
-}
-.telemetry-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #00ff88;
-  box-shadow: 0 0 6px #00ff88;
-  animation: neo-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes cubeRotate {
-  0%   { transform: rotateX(-20deg) rotateY(0deg); }
-  25%  { transform: rotateX(-20deg) rotateY(90deg); }
-  50%  { transform: rotateX(20deg)  rotateY(180deg); }
-  75%  { transform: rotateX(20deg)  rotateY(270deg); }
-  100% { transform: rotateX(-20deg) rotateY(360deg); }
-}
-
 /* Floating particles */
 .loading-particle {
   position: absolute;
@@ -456,29 +355,6 @@ h1, h2, h3,
   0%   { opacity: 1; transform: scale(1); }
   50%  { opacity: 0.5; transform: scale(1.02); }
   100% { opacity: 0; transform: scale(1.08); pointer-events: none; }
-}
-
-/* Orbit ring around cube */
-.cube-orbit {
-  position: absolute;
-  width: 200px;
-  height: 200px;
-  border: 2.5px dashed var(--ink);
-  border-radius: 50%;
-  opacity: 0.15;
-  animation: orbitSpin 6s linear infinite;
-}
-.cube-orbit--reverse {
-  width: 240px;
-  height: 240px;
-  animation: orbitSpinReverse 8s linear infinite;
-  opacity: 0.1;
-}
-@keyframes orbitSpin {
-  to { transform: rotate(360deg); }
-}
-@keyframes orbitSpinReverse {
-  to { transform: rotate(-360deg); }
 }
 
 /* ============================================================
