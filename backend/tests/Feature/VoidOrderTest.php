@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendWhatsAppReceipt;
 use App\Models\AuditLog;
 use App\Models\InventoryMovement;
 use App\Models\Order;
@@ -12,6 +13,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -238,6 +240,134 @@ class VoidOrderTest extends TestCase
         $this->patchJson("/api/transactions/{$leftover->id}/cancel")->assertOk();
 
         $this->assertStillPaid($order);
+    }
+
+    // ── notifikasi Midtrans (sesudah diverifikasi SDK) ──
+
+    private function notify(Transaction $trx, string $status, ?string $orderId = null): void
+    {
+        $data = [
+            'order_id' => $orderId ?? $trx->midtrans_order_id, 'transaction_status' => $status,
+            'payment_type' => 'qris', 'fraud_status' => 'accept', 'transaction_id' => 'mid-1',
+        ];
+        $notification = new class($data) {
+            public function __construct(private array $data) {}
+            public function __get($name) { return $this->data[$name] ?? null; }
+            public function getResponse() { return (object) $this->data; }
+        };
+
+        app(\App\Http\Controllers\Api\TransactionController::class)->applyNotification($trx, $notification);
+    }
+
+    private function midtrans(Order $order, string $id = 'MT-1'): Transaction
+    {
+        return Transaction::create([
+            'order_id' => $order->id, 'midtrans_order_id' => $id, 'status' => 'pending', 'amount' => $order->total,
+        ]);
+    }
+
+    public function test_settlement_pays_and_later_cancel_from_midtrans_restores_stock_once(): void
+    {
+        Queue::fake();
+        $order = $this->pending();
+        $trx   = $this->midtrans($order);
+
+        $this->notify($trx, 'settlement');
+        $this->notify($trx, 'settlement');
+        $this->assertStillPaid($order);
+        $this->assertSame('settlement', $trx->fresh()->status);
+        Queue::assertPushed(SendWhatsAppReceipt::class, 1);
+
+        $this->notify($trx, 'cancel');
+        $this->notify($trx, 'cancel');
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(10, $this->product->fresh()->stock);
+    }
+
+    public function test_expired_payment_cancels_pending_order(): void
+    {
+        $order = $this->pending();
+        $this->notify($this->midtrans($order), 'expire');
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(10, $this->product->fresh()->stock);
+    }
+
+    public function test_expired_leftover_does_not_cancel_paid_order(): void
+    {
+        $order = $this->pending();
+        $trx   = $this->midtrans($order);
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => 'paid'])->assertOk();
+
+        $this->notify($trx, 'expire');
+
+        $this->assertStillPaid($order);
+        $this->assertSame('expire', $trx->fresh()->status);
+    }
+
+    public function test_refunded_double_payment_does_not_cancel_paid_order(): void
+    {
+        $order = $this->pending();
+        $trx   = $this->midtrans($order);
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => 'paid'])->assertOk();
+
+        $this->notify($trx, 'settlement');
+        $this->notify($trx, 'pending'); // terlambat, diabaikan
+        $this->assertSame('settlement', $trx->fresh()->status);
+        $this->notify($trx, 'cancel');
+
+        $this->assertStillPaid($order);
+    }
+
+    public function test_late_settlement_does_not_revive_voided_order(): void
+    {
+        Queue::fake();
+        $order = $this->pending();
+        $trx   = $this->midtrans($order);
+        $this->patchJson("/api/orders/{$order->id}/status", ['status' => 'paid'])->assertOk();
+        $this->void($order)->assertOk();
+
+        $this->notify($trx, 'settlement');
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame('settlement', $trx->fresh()->status); // uangnya tetap tercatat
+        $this->assertSame(10, $this->product->fresh()->stock);
+        $this->void($order)->assertStatus(422);
+    }
+
+    public function test_notification_for_another_payment_is_ignored(): void
+    {
+        $order = $this->pending();
+        $trx   = $this->midtrans($order);
+        $this->notify($trx, 'settlement', 'MT-LAIN');
+        $this->assertSame('pending', $order->fresh()->status);
+
+        $this->notify($trx, 'settlement');
+        $this->notify($trx, 'expire', 'MT-LAIN');
+        $this->assertStillPaid($order);
+    }
+
+    public function test_other_store_transaction_is_not_found(): void
+    {
+        $trx = $this->midtrans($this->pending());
+        [, $adminB] = $this->makeStore('Toko B');
+        Sanctum::actingAs($adminB);
+
+        $this->getJson("/api/transactions/{$trx->id}")->assertNotFound();
+        $this->patchJson("/api/transactions/{$trx->id}/cancel")->assertNotFound();
+        $this->assertSame('pending', $trx->fresh()->status);
+    }
+
+    public function test_void_trace_is_visible_and_wrong_pin_is_logged(): void
+    {
+        $order = $this->sell();
+        $this->void($order, ['pin' => '000000'])->assertStatus(422);
+        $this->assertSame(1, AuditLog::where('action', 'void_failed')->where('entity_id', $order->id)->count());
+
+        $this->void($order)->assertOk();
+        $this->getJson("/api/orders/{$order->id}")->assertOk()
+            ->assertJsonPath('data.void.reason', 'Salah input')
+            ->assertJsonPath('data.void.by', $this->admin->name);
     }
 
     // ── atur PIN ──

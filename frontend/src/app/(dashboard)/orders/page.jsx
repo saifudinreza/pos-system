@@ -132,6 +132,14 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
           </div>
         )}
 
+        {/* Jejak void */}
+        {order.void && (
+          <div className="p-3 bg-brand-cream border border-brand-black/20 text-sm text-brand-black/70">
+            <span className="font-bold text-xs text-brand-black/40">Di-void: </span>
+            {order.void.reason} ({order.void.by ?? "-"}, {order.void.at})
+          </div>
+        )}
+
         {/* Actions */}
         {order.status !== "cancelled" && (
           <div className="flex gap-3 justify-end pt-2 border-t border-brand-black/10">

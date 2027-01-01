@@ -459,6 +459,8 @@ class OrderController extends Controller
         }
 
         if (! Hash::check($validated['pin'], $pinHash)) {
+            AuditLogService::log('void_failed', 'order', $order->id);
+
             return response()->json(['message' => 'PIN salah.'], 422);
         }
 
@@ -571,6 +573,11 @@ class OrderController extends Controller
                 ]
                 : null,
             'created_at'   => $order->created_at->wib()->format('d M Y H:i'),
+            'void'         => $order->voided_at ? [
+                'reason' => $order->void_reason,
+                'by'     => $order->voidedBy?->name,
+                'at'     => $order->voided_at->wib()->format('d M Y H:i'),
+            ] : null,
             // Order hasil sync kasir offline + catatan konflik untuk dicek admin
             'source'       => $order->source ?? 'online',
             'sync_flags'   => $order->sync_flags ?? [],

@@ -84,6 +84,14 @@ class Order extends Model
     }
 
     /**
+     * Relasi: user yang melakukan void (null = tidak di-void).
+     */
+    public function voidedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /**
      * Relasi: shift tempat order dibuat (null = tanpa shift).
      */
     public function shift(): \Illuminate\Database\Eloquent\Relations\BelongsTo

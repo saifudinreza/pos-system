@@ -376,6 +376,7 @@ class AuthController extends Controller
             // Kosong = tidak diubah. Disimpan sebagai hash.
             if (! empty($validated['void_pin'])) $tenantData['void_pin'] = Hash::make($validated['void_pin']);
             if (!empty($tenantData)) $user->tenant->update($tenantData);
+            if (isset($tenantData['void_pin'])) \App\Services\AuditLogService::log('void_pin_changed', 'tenant', $user->tenant_id);
         }
 
         return response()->json([

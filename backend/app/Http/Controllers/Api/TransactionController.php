@@ -145,7 +145,9 @@ class TransactionController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product'])->find($id);
+        // whereHas('order'): Transaction tidak punya tenant_id, isolasi toko lewat order
+        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product'])
+            ->whereHas('order')->find($id);
 
         if (! $transaction) {
             return response()->json([
@@ -354,7 +356,7 @@ class TransactionController extends Controller
      */
     public function cancelTransaction(int $id): JsonResponse
     {
-        $transaction = Transaction::with('order.items.product')->find($id);
+        $transaction = Transaction::with('order.items.product')->whereHas('order')->find($id);
 
         if (! $transaction) {
             return response()->json(['message' => 'Transaksi tidak ditemukan.'], 404);
@@ -366,13 +368,18 @@ class TransactionController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($transaction) {
+        $cancelled = DB::transaction(function () use ($transaction) {
+            // Urutan kunci di semua jalur: order dulu, baru transaksi. Status
+            // dibaca ulang karena bisa baru saja dibayar.
+            $orderStatus = Order::whereKey($transaction->order_id)->lockForUpdate()->value('status');
+            if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('status') !== 'pending') {
+                return false;
+            }
+
             $transaction->update(['status' => 'cancel']);
 
             // Hanya order pending yang ikut batal. Order lunas wajib lewat void
             // (PIN), dan order yang sudah batal jangan sampai stoknya kembung.
-            $orderStatus = Order::whereKey($transaction->order_id)->lockForUpdate()->value('status');
-
             if ($orderStatus === 'pending') {
                 // Kembalikan stok setiap item
                 foreach ($transaction->order->items as $item) {
@@ -391,7 +398,15 @@ class TransactionController extends Controller
                 }
                 $transaction->order->update(['status' => 'cancelled']);
             }
+
+            return true;
         });
+
+        if (! $cancelled) {
+            return response()->json([
+                'message' => 'Hanya transaksi berstatus "menunggu" yang bisa dibatalkan.',
+            ], 422);
+        }
 
         $transaction->load(['order.user', 'order.customer']);
 
@@ -436,10 +451,15 @@ class TransactionController extends Controller
             ], 422);
         }
 
-        // Cek apakah sudah ada transaksi pending untuk order ini, jika ada, selesaikan
-        $transaction = Transaction::where('order_id', $order->id)->first();
+        $paid = DB::transaction(function () use ($order) {
+            // Dibaca ulang setelah dikunci: bisa baru saja dibatalkan/dibayar.
+            if (Order::whereKey($order->id)->lockForUpdate()->value('status') !== 'pending') {
+                return false;
+            }
 
-        DB::transaction(function () use ($order, $transaction, $validated) {
+            // Cek apakah sudah ada transaksi pending untuk order ini, jika ada, selesaikan
+            $transaction = Transaction::where('order_id', $order->id)->lockForUpdate()->first();
+
             $midtransOrderId = $order->order_number . '-' . time();
 
             if ($transaction) {
@@ -463,7 +483,16 @@ class TransactionController extends Controller
 
             // Update status order menjadi paid
             $order->update(['status' => 'paid']);
+
+            return true;
         });
+
+        if (! $paid) {
+            return response()->json([
+                'message' => 'Order ini sudah diproses atau dibatalkan.',
+                'status'  => $order->fresh()->status,
+            ], 422);
+        }
 
         $order->load('user');
         $finalTransaction = Transaction::where('order_id', $order->id)->with(['order.user', 'order.customer'])->first();
@@ -531,114 +560,13 @@ class TransactionController extends Controller
             // ↑ Midtrans SDK otomatis verifikasi signature key
             // Kalau signature tidak valid → throw exception
 
-            $orderId           = $notification->order_id;
-            $transactionStatus = $notification->transaction_status;
-            $paymentType       = $notification->payment_type;
-            $fraudStatus       = $notification->fraud_status;
-
             Log::info('Midtrans webhook received', [
-                'order_id' => $orderId,
-                'status'   => $transactionStatus,
+                'order_id' => $notification->order_id,
+                'status'   => $notification->transaction_status,
             ]);
             // ↑ Log setiap webhook masuk untuk debugging
 
-            // ===== UPDATE STATUS BERDASARKAN NOTIFIKASI MIDTRANS =====
-            DB::transaction(function () use (
-                $transaction,
-                $transactionStatus,
-                $paymentType,
-                $fraudStatus,
-                $notification
-            ) {
-                // Refund: transaksi yang sudah settlement TIDAK boleh "balik"
-                // jadi pending, kalau tidak, order yang sudah dibayar bisa
-                // terlihat belum lunas & stok/laporan jadi tidak konsisten.
-                // (Refund penuh masih belum didukung, cukup catat saja.)
-                if (in_array($transactionStatus, ['refund', 'partial_refund'])) {
-                    Log::warning('Refund webhook untuk ' . $transaction->midtrans_order_id
-                        . ' (' . $transactionStatus . '), status dipertahankan: ' . $transaction->status);
-                    return;
-                }
-
-                if ($transactionStatus === 'capture') {
-                    // Kartu kredit, cek fraud status
-                    $status = $fraudStatus === 'accept' ? 'settlement' : 'deny';
-                } elseif ($transactionStatus === 'settlement') {
-                    // Transfer bank, QRIS, e-wallet, langsung settlement
-                    $status = 'settlement';
-                } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'])) {
-                    $status = $transactionStatus;
-                } else {
-                    $status = 'pending';
-                }
-
-                // ----- IDEMPOTENSI -----
-                // Midtrans bisa mengirim notifikasi yang SAMA lebih dari sekali
-                // (duplikat / retry). Kalau status sudah sama, jangan diproses
-                // lagi, kalau tidak: struk WA terkirim berkali-kali, stok
-                // di-restore dua kali, dan paid_at ter-reset.
-                if ($status === $transaction->status) {
-                    Log::info('Webhook duplikat diabaikan untuk '
-                        . $transaction->midtrans_order_id . ' (status: ' . $status . ')');
-                    return;
-                }
-
-                // Order yang sudah dibayar tunai: notifikasi susulan dari
-                // percobaan Midtrans yang ditinggalkan tidak boleh membatalkannya.
-                if ($transaction->status === 'settlement' && $transaction->payment_method === 'cash') {
-                    return;
-                }
-
-                // Order lunas hanya ikut batal kalau pembayaran Midtrans INI yang
-                // tadinya melunasi. Transaksi pending sisa tidak boleh.
-                $wasSettled  = $transaction->status === 'settlement';
-                $orderStatus = Order::whereKey($transaction->order_id)->lockForUpdate()->value('status');
-
-                // Update data transaksi
-                $transaction->update([
-                    'status'                   => $status,
-                    'payment_method'           => $paymentType,
-                    'midtrans_transaction_id'  => $notification->transaction_id,
-                    'paid_at'                  => $status === 'settlement' ? now() : null,
-                    'midtrans_response'        => $notification->getResponse(),
-                    // ↑ Simpan raw response untuk keperluan debug
-                ]);
-
-                // Kalau pembayaran sukses, update status order jadi paid
-                // (guard: cek order belum paid, mencegah struk WA ganda)
-                if ($status === 'settlement' && $transaction->order->status !== 'paid') {
-                    $transaction->order->update(['status' => 'paid']);
-                    Log::info('Order ' . $transaction->order->order_number . ' berhasil dibayar.');
-                    // Kirim struk digital ke WhatsApp secara ASYNC (queue job)
-                    // supaya webhook Midtrans balas 200 cepat, tidak menunggu
-                    // waktu respons API Fonnte.
-                    \App\Jobs\SendWhatsAppReceipt::dispatch($transaction->order_id);
-                }
-
-                // Kalau gagal/expire, kembalikan stok dan cancel order
-                // (guard: cek order belum cancelled, mencegah stok kembung
-                // kalau order sudah dibatalkan lewat jalur lain sebelumnya)
-                if (in_array($status, ['cancel', 'deny', 'expire'])
-                    && ($orderStatus === 'pending' || ($orderStatus === 'paid' && $wasSettled))) {
-                    foreach ($transaction->order->items as $item) {
-                        $beforeStock = $item->product->stock;
-                        $item->product->increment('stock', $item->quantity);
-                        // ↑ Kembalikan stok yang tadi sudah dikurangi saat order dibuat
-                        \App\Services\InventoryService::record(
-                            $item->product_id,
-                            $transaction->order->tenant_id,
-                            'cancel',
-                            $item->quantity,
-                            $beforeStock,
-                            $beforeStock + $item->quantity,
-                            'transaction',
-                            $transaction->id
-                        );
-                    }
-                    $transaction->order->update(['status' => 'cancelled']);
-                    Log::info('Order ' . $transaction->order->order_number . ' dibatalkan, stok dikembalikan.');
-                }
-            });
+            $this->applyNotification($transaction, $notification);
 
             return response()->json(['message' => 'OK'], 200);
             // ↑ Midtrans butuh response 200 sebagai konfirmasi webhook diterima
@@ -648,6 +576,144 @@ class TransactionController extends Controller
             Log::error('Midtrans webhook error: ' . $e->getMessage());
             return response()->json(['message' => 'Error'], 500);
         }
+    }
+
+    /**
+     * Terapkan notifikasi yang SUDAH diverifikasi Midtrans ke transaksi & order.
+     * Dipisah dari webhook() supaya bisa diuji tanpa memanggil API Midtrans.
+     *
+     * @param Transaction $found        Transaksi dari order_id mentah di body
+     * @param object      $notification Hasil verifikasi SDK (Notification)
+     */
+    public function applyNotification(Transaction $found, object $notification): void
+    {
+        // Status yang dikembalikan Midtrans harus milik transaksi yang sama
+        // dengan yang disebut di body request.
+        if ($notification->order_id !== $found->midtrans_order_id) {
+            Log::warning('Webhook diabaikan: order_id tidak cocok untuk ' . $found->midtrans_order_id);
+            return;
+        }
+
+        $transactionStatus = $notification->transaction_status;
+        $paymentType       = $notification->payment_type;
+        $fraudStatus       = $notification->fraud_status;
+
+        DB::transaction(function () use (
+            $found,
+            $transactionStatus,
+            $paymentType,
+            $fraudStatus,
+            $notification
+        ) {
+            // Urutan kunci di semua jalur: order dulu, baru transaksi.
+            $orderStatus = Order::whereKey($found->order_id)->lockForUpdate()->value('status');
+            $transaction = Transaction::with('order.items.product')->lockForUpdate()->find($found->id);
+
+            // Refund: transaksi yang sudah settlement TIDAK boleh "balik"
+            // jadi pending, kalau tidak, order yang sudah dibayar bisa
+            // terlihat belum lunas & stok/laporan jadi tidak konsisten.
+            // (Refund penuh masih belum didukung, cukup catat saja.)
+            if (in_array($transactionStatus, ['refund', 'partial_refund'])) {
+                Log::warning('Refund webhook untuk ' . $transaction->midtrans_order_id
+                    . ' (' . $transactionStatus . '), status dipertahankan: ' . $transaction->status);
+                return;
+            }
+
+            if ($transactionStatus === 'capture') {
+                // Kartu kredit, cek fraud status
+                $status = $fraudStatus === 'accept' ? 'settlement' : 'deny';
+            } elseif ($transactionStatus === 'settlement') {
+                // Transfer bank, QRIS, e-wallet, langsung settlement
+                $status = 'settlement';
+            } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'])) {
+                $status = $transactionStatus;
+            } else {
+                $status = 'pending';
+            }
+
+            // ----- IDEMPOTENSI -----
+            // Midtrans bisa mengirim notifikasi yang SAMA lebih dari sekali
+            // (duplikat / retry). Kalau status sudah sama, jangan diproses
+            // lagi, kalau tidak: struk WA terkirim berkali-kali, stok
+            // di-restore dua kali, dan paid_at ter-reset.
+            if ($status === $transaction->status) {
+                Log::info('Webhook duplikat diabaikan untuk '
+                    . $transaction->midtrans_order_id . ' (status: ' . $status . ')');
+                return;
+            }
+
+            // Order yang sudah dibayar tunai: notifikasi susulan dari
+            // percobaan Midtrans yang ditinggalkan tidak boleh membatalkannya.
+            if ($transaction->status === 'settlement' && $transaction->payment_method === 'cash') {
+                return;
+            }
+
+            // Notifikasi "pending" yang datang terlambat tidak boleh menghapus
+            // status lunas.
+            if ($transaction->status === 'settlement' && $status === 'pending') {
+                return;
+            }
+
+            // Order lunas hanya ikut batal kalau pembayaran Midtrans INI yang
+            // melunasinya. Transaksi pending sisa, atau pembayaran ganda yang
+            // dikembalikan, tidak boleh.
+            $wasOnlyPayment = $transaction->status === 'settlement'
+                && ! Transaction::where('order_id', $found->order_id)
+                    ->whereKeyNot($found->id)->where('status', 'settlement')->exists();
+
+            // Update data transaksi
+            $transaction->update([
+                'status'                   => $status,
+                'payment_method'           => $paymentType,
+                'midtrans_transaction_id'  => $notification->transaction_id,
+                'paid_at'                  => $status === 'settlement' ? now() : null,
+                'midtrans_response'        => $notification->getResponse(),
+                // ↑ Simpan raw response untuk keperluan debug
+            ]);
+
+            // Uang masuk untuk order yang sudah batal/void atau sudah dibayar cara
+            // lain: pembayarannya dicatat, tapi order tidak diubah (stoknya sudah
+            // kembali / penjualannya sudah tercatat).
+            if ($status === 'settlement' && $orderStatus !== 'pending') {
+                Log::warning('Pembayaran Midtrans masuk untuk order berstatus ' . $orderStatus
+                    . ', perlu refund manual: ' . $transaction->midtrans_order_id);
+            }
+
+            // Kalau pembayaran sukses, update status order jadi paid
+            // (guard: hanya order pending, mencegah struk WA ganda)
+            if ($status === 'settlement' && $orderStatus === 'pending') {
+                $transaction->order->update(['status' => 'paid']);
+                Log::info('Order ' . $transaction->order->order_number . ' berhasil dibayar.');
+                // Kirim struk digital ke WhatsApp secara ASYNC (queue job)
+                // supaya webhook Midtrans balas 200 cepat, tidak menunggu
+                // waktu respons API Fonnte.
+                \App\Jobs\SendWhatsAppReceipt::dispatch($transaction->order_id);
+            }
+
+            // Kalau gagal/expire, kembalikan stok dan cancel order
+            // (guard: cek order belum cancelled, mencegah stok kembung
+            // kalau order sudah dibatalkan lewat jalur lain sebelumnya)
+            if (in_array($status, ['cancel', 'deny', 'expire'])
+                && ($orderStatus === 'pending' || ($orderStatus === 'paid' && $wasOnlyPayment))) {
+                foreach ($transaction->order->items as $item) {
+                    $beforeStock = $item->product->stock;
+                    $item->product->increment('stock', $item->quantity);
+                    // ↑ Kembalikan stok yang tadi sudah dikurangi saat order dibuat
+                    \App\Services\InventoryService::record(
+                        $item->product_id,
+                        $transaction->order->tenant_id,
+                        'cancel',
+                        $item->quantity,
+                        $beforeStock,
+                        $beforeStock + $item->quantity,
+                        'transaction',
+                        $transaction->id
+                    );
+                }
+                $transaction->order->update(['status' => 'cancelled']);
+                Log::info('Order ' . $transaction->order->order_number . ' dibatalkan, stok dikembalikan.');
+            }
+        });
     }
 
     // =============================================================
