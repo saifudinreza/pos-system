@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Tabel: `transactions`. Menyimpan data pembayaran Midtrans (snap token,
  * status, respons webhook mentah) maupun pembayaran tunai. Satu order
- * berelasi hasOne ke satu transaction.
+ * bisa punya beberapa transaksi (Order::transactions);
+ * Order::transaction memilih satu yang mewakili (lihat scopeRepresentative).
  * Casts: amount → decimal:2, paid_at → datetime, midtrans_response → array
  * (JSON string di database otomatis jadi PHP array saat diakses).
  */
@@ -23,6 +24,12 @@ class Transaction extends Model
         'qris', 'bank_transfer', 'credit_card', 'gopay', 'ovo',
         'shopeepay', 'echannel', 'cstore', 'dana', 'akulaku', 'kredivo',
     ];
+
+    /** Semua nilai payment_method yang dikenal. */
+    public const METHODS = [...self::MIDTRANS_METHODS, 'cash', 'kasbon', 'other'];
+
+    /** Semua nilai status transaksi. */
+    public const STATUSES = ['pending', 'settlement', 'expire', 'cancel', 'deny'];
 
     /** Metode yang belum dikenal menjadi 'other', supaya notifikasi lunas tidak gagal disimpan. */
     public static function methodFromMidtrans(?string $type): ?string
@@ -68,6 +75,20 @@ class Transaction extends Model
     {
         return $this->belongsTo(Order::class);
         // ↑ Transaksi ini untuk order mana
+    }
+
+    // ===== SCOPE =====
+
+    /**
+     * Urutan "transaksi yang mewakili order": yang melunasi lebih dulu
+     * (settlement paling awal), kalau belum ada yang lunas ambil yang terbaru.
+     * Satu order bisa punya lebih dari satu, mis. Snap ditinggal lalu dibayar tunai.
+     */
+    public function scopeRepresentative($query): void
+    {
+        $query->orderByRaw("CASE WHEN transactions.status = 'settlement' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN transactions.status = 'settlement' THEN transactions.paid_at END")
+            ->orderByDesc('transactions.id');
     }
 
     // ===== HELPER =====

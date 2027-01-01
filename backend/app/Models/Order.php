@@ -119,11 +119,19 @@ class Order extends Model
     }
 
     /**
-     * Relasi: satu order maksimal punya satu pembayaran (transaction).
+     * Relasi: pembayaran yang mewakili order ini (lihat Transaction::representative).
      */
     public function transaction(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Transaction::class);
+        return $this->hasOne(Transaction::class)->representative();
+    }
+
+    /**
+     * Relasi: semua percobaan pembayaran order ini (untuk detail).
+     */
+    public function transactions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Transaction::class)->orderBy('id');
     }
 
     /**
