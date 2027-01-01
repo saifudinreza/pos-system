@@ -50,6 +50,9 @@ return [
     // Daftar di fonnte.com, scan QR dengan WA kamu, copy token ke .env
     'fonnte' => [
         'token' => env('FONNTE_TOKEN', ''),
+        // Batas struk terkirim per hari (WIB), mencegah token dipakai untuk spam
+        'daily_limit_per_store' => 300,
+        'daily_limit_per_order' => 3,
     ],
 
     'midtrans' => [
