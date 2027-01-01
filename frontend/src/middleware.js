@@ -29,7 +29,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import { readToken, isForged, forbidden } from "@/lib/sessionServer";
+import { readToken, isOtherUser, isForged, forbidden } from "@/lib/sessionServer";
 
 // Halaman yang bisa diakses TANPA login
 // "/" = landing page, "/login" = form login, "/register" = form daftar,
@@ -85,13 +85,24 @@ function proxyToBackend(request) {
     return Response.json({ message: "Alamat tidak ditemukan." }, { status: 404 });
   }
 
+  if (isOtherUser(request)) {
+    return Response.json(
+      { message: "Akun lain sudah masuk di perangkat ini.", code: "akun_berbeda" },
+      { status: 409, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const headers = new Headers(request.headers);
+  headers.delete("x-sikasir-user");
   headers.delete("cookie");
   headers.delete("authorization"); // hanya cookie yang menentukan
   const token = readToken(request);
   if (token) headers.set("authorization", `Bearer ${token}`);
 
-  return NextResponse.rewrite(target, { request: { headers } });
+  const response = NextResponse.rewrite(target, { request: { headers } });
+  // Balasan API milik satu user: jangan pernah di-cache CDN Vercel
+  response.headers.set("x-vercel-enable-rewrite-caching", "0");
+  return response;
 }
 
 export async function middleware(request) {
@@ -132,9 +143,9 @@ export async function middleware(request) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  // Tab yang akunnya diganti lewat tab lain (lib/axios.js) boleh melihat form
-  // login tanpa menghapus cookie akun yang sedang aktif
-  if (pathname === "/login" && request.nextUrl.searchParams.has("ganti")) {
+  // Tab yang harus login lagi (lib/session.js) boleh melihat halaman publik
+  // tanpa menghapus cookie akun yang mungkin sedang aktif
+  if (isPublic && request.nextUrl.searchParams.has("ganti")) {
     return NextResponse.next();
   }
 
