@@ -10,6 +10,7 @@
 // Kolom kiri  : form profil (nama, HP, info toko, key Midtrans, admin saja)
 // Kolom kanan : status langganan (aktif / menunggu bayar / free + kartu upgrade)
 //
+// PIN void (6 angka) untuk membatalkan pesanan lunas, tidak pernah ditampilkan.
 // Midtrans keys diisi per-tenant; server key disembunyikan (input password,
 // tidak pernah ditampilkan balik). Subscription pending bisa dibatalkan.
 // ============================================================
@@ -72,7 +73,7 @@ export default function ProfilePage() {
   const [sub,       setSub]       = useState(null);
   const [pending,   setPending]   = useState(null);
   const [cancelling, setCancelling] = useState(false);
-  const [form,      setForm]      = useState({ name: "", phone: "", store_name: "", store_description: "", midtrans_server_key: "", midtrans_client_key: "", midtrans_is_production: true, tax_enabled: true });
+  const [form,      setForm]      = useState({ name: "", phone: "", store_name: "", store_description: "", midtrans_server_key: "", midtrans_client_key: "", midtrans_is_production: true, tax_enabled: true, void_pin: "" });
   const [saving,    setSaving]    = useState(false);
   const [formError, setFormError] = useState("");
   const [success,   setSuccess]   = useState(false);
@@ -97,6 +98,7 @@ export default function ProfilePage() {
         midtrans_client_key:  user.midtrans_client_key ?? "",
         midtrans_is_production: user.midtrans_is_production ?? true,
         tax_enabled:          user.tax_enabled ?? true,
+        void_pin:             "",
       });
     }
   }, [user]);
@@ -270,6 +272,28 @@ export default function ProfilePage() {
               <div className="flex items-center gap-2 text-xs text-brand-black/40 pt-1">
                 <Store size={12} />
                 <span>Toko: <span className="font-bold text-brand-black">{user.tenant_name}</span></span>
+              </div>
+            )}
+
+            {/* ── PIN Void (admin/developer only) ── */}
+            {canEditStore && !!user?.tenant_id && (
+              <div className="pt-3 border-t-2 border-brand-black/10 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <KeyRound size={14} className="text-brand-black/50" />
+                    <p className="text-xs font-black uppercase tracking-wider text-brand-black/50">PIN Void</p>
+                  </div>
+                  <span className={`text-xs font-black px-2 py-0.5 border-2 ${user?.void_pin_set ? "bg-green-100 border-green-400 text-green-700" : "bg-red-50 border-red-300 text-red-600"}`}>
+                    {user?.void_pin_set ? "Sudah Diatur" : "Belum Diatur"}
+                  </span>
+                </div>
+                <p className="text-xs text-brand-black/50">
+                  Dipakai admin dan kasir untuk membatalkan pesanan yang sudah lunas. Kosongkan kalau tidak ingin mengubah.
+                </p>
+                <NeoInput label="PIN Baru (6 angka)" id="p-void-pin" type="password" inputMode="numeric"
+                  pattern="[0-9]{6}" maxLength={6} autoComplete="new-password"
+                  value={form.void_pin}
+                  onChange={(e) => setForm((p) => ({ ...p, void_pin: e.target.value.replace(/\D/g, "") }))} />
               </div>
             )}
 

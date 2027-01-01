@@ -36,6 +36,10 @@ class Order extends Model
         'source',
         'device_created_at',
         'sync_flags',
+        // Void pesanan lunas (POST /api/orders/{id}/void)
+        'void_reason',
+        'voided_by',
+        'voided_at',
     ];
 
     /**
@@ -49,6 +53,7 @@ class Order extends Model
             'total'    => 'decimal:2',
             'device_created_at' => 'datetime',
             'sync_flags'        => 'array',
+            'voided_at'         => 'datetime',
         ];
     }
 
@@ -76,6 +81,14 @@ class Order extends Model
     public function customer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * Relasi: shift tempat order dibuat (null = tanpa shift).
+     */
+    public function shift(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
     }
 
     /**

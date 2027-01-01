@@ -108,6 +108,9 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         // ----- ORDER & PEMBAYARAN -----
         Route::get('/orders',                              [OrderController::class, 'index']);
         Route::patch('/orders/{id}/status',               [OrderController::class, 'updateStatus']);
+        // ↓ prefix 'void' supaya hitungannya tidak bercampur dengan throttle route lain
+        Route::post('/orders/{id}/void',                  [OrderController::class, 'void'])
+            ->middleware('throttle:5,1,void');
         Route::get('/transactions',                       [TransactionController::class, 'index']);
         Route::patch('/transactions/{id}/cancel',         [TransactionController::class, 'cancelTransaction']);
         Route::post('/transactions/cash',                 [TransactionController::class, 'payCash']);

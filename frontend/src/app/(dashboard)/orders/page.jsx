@@ -10,9 +10,9 @@
 //
 // Aksi per status:
 //   pending   → tandai lunas (updateStatus "paid") atau batalkan ("cancelled")
-//   paid      → void (butuh PIN admin via prompt)
-// Aksi di-route ke OrderController::updateStatus() di backend yang juga
-// mencatat inventory movement & mengirim struk WhatsApp (async job).
+//   paid      → void (modal: PIN toko + alasan)
+// Backend: OrderController::updateStatus() untuk pending, void() untuk lunas.
+// Keduanya mencatat inventory movement saat stok dikembalikan.
 // ============================================================
 
 import { useState } from "react";
@@ -23,15 +23,16 @@ import NeoTable  from "@/components/ui/NeoTable";
 import NeoBadge  from "@/components/ui/NeoBadge";
 import NeoButton from "@/components/ui/NeoButton";
 import NeoModal  from "@/components/ui/NeoModal";
+import NeoInput  from "@/components/ui/NeoInput";
 import { formatCurrency, formatDateTime, getOrderStatusConfig, getErrorMessage } from "@/lib/utils";
 import { describeSyncFlag } from "@/lib/offline/flags";
 
 /**
  * OrderDetailModal, Modal detail satu order: info pelanggan, item,
  * subtotal/PPN/total, catatan, dan tombol aksi sesuai status.
- * onVoid(id, status) & onMarkPaid(id) dioper dari halaman utama.
+ * onCancel(id), onVoid(order) & onMarkPaid(id) dioper dari halaman utama.
  */
-function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
+function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
   if (!order) return null;
   const status = getOrderStatusConfig(order.status);
   return (
@@ -132,7 +133,7 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
         )}
 
         {/* Actions */}
-        {order.status !== "cancelled" && order.status !== "void" && (
+        {order.status !== "cancelled" && (
           <div className="flex gap-3 justify-end pt-2 border-t border-brand-black/10">
             {order.status === "pending" && (
               <>
@@ -140,14 +141,14 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
                 <NeoButton variant="primary" size="sm" onClick={() => onMarkPaid(order.id)}>
                    Tandai Lunas
                 </NeoButton>
-                <NeoButton variant="danger" size="sm" onClick={() => onVoid(order.id, "cancelled")}>
+                <NeoButton variant="danger" size="sm" onClick={() => onCancel(order.id)}>
                   Batalkan Order
                 </NeoButton>
               </>
             )}
             {order.status === "paid" && (
-              <NeoButton variant="danger" size="sm" onClick={() => onVoid(order.id, "void")}>
-                 Void (Admin)
+              <NeoButton variant="danger" size="sm" onClick={() => onVoid(order)}>
+                Void Order
               </NeoButton>
             )}
           </div>
@@ -157,8 +158,68 @@ function OrderDetailModal({ order, onClose, onVoid, onMarkPaid }) {
   );
 }
 
+/**
+ * VoidModal, void order lunas: PIN toko (tersembunyi) + alasan.
+ * PIN dicek di backend; pesan errornya ditampilkan di dalam modal.
+ */
+function VoidModal({ order, onClose, onDone }) {
+  const [pin, setPin]       = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError]   = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const res = await orderService.void(order.id, pin, reason.trim());
+      toast(res.message, "success");
+      onDone();
+    } catch (err) {
+      setError(err?.response?.status === 429
+        ? "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi."
+        : getErrorMessage(err));
+      setPin("");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <NeoModal isOpen onClose={onClose} title={`Void ${order.order_number}`} size="sm">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-sm text-brand-black/70">
+          Order senilai <span className="font-black font-mono">{formatCurrency(order.total)}</span> akan dibatalkan
+          dan stoknya dikembalikan. Tindakan ini tidak bisa diurungkan.
+        </p>
+        <p className="text-sm p-3 bg-warning/15 border-2 border-warning">
+          Pembayaran lewat Midtrans tidak dikembalikan otomatis. Lakukan refund secara manual.
+        </p>
+        {error && (
+          <p role="alert" className="text-sm text-red-600 font-semibold bg-red-50 p-3 border-2 border-red-300">{error}</p>
+        )}
+        <NeoInput label="PIN Void (6 angka)" id="void-pin" type="password" inputMode="numeric"
+          pattern="[0-9]{6}" maxLength={6} autoComplete="new-password" required
+          value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+        <NeoInput label="Alasan" id="void-reason" maxLength={255} required
+          placeholder="Contoh: salah input pesanan"
+          value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="flex gap-3 justify-end">
+          <NeoButton type="button" variant="secondary" size="sm" onClick={onClose}>Batal</NeoButton>
+          <NeoButton type="submit" variant="danger" size="sm"
+            disabled={saving || pin.length !== 6 || !reason.trim()}>
+            {saving ? "Memproses..." : "Void Order"}
+          </NeoButton>
+        </div>
+      </form>
+    </NeoModal>
+  );
+}
+
 export default function OrdersPage() {
-  const { orders, meta, isLoading, updateFilters, goToPage, updateStatus } = useOrders();
+  const { orders, meta, isLoading, updateFilters, goToPage, updateStatus, refetch } = useOrders();
+  const [voidOrder, setVoidOrder] = useState(null);
   const [detailOrder, setDetailOrder] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -184,18 +245,11 @@ export default function OrdersPage() {
     } catch (err) { toast(getErrorMessage(err), "error"); }
   };
 
-  /**
-   * handleVoid, Batalkan (cancelled) atau void order. Status "void" butuh
-   * PIN admin yang diminta via prompt; PIN divalidasi di backend.
-   */
-  const handleVoid = async (id, status) => {
-    if (!confirm(`${status === "void" ? "VOID" : "Batalkan"} order ini? Tindakan tidak dapat dibatalkan.`)) return;
-    if (status === "void") {
-      const pin = prompt("Masukkan PIN Admin untuk konfirmasi void:");
-      if (!pin) return;
-    }
+  /** handleCancel, Batalkan order yang belum dibayar. */
+  const handleCancel = async (id) => {
+    if (!confirm("Batalkan order ini? Tindakan tidak dapat dibatalkan.")) return;
     try {
-      await updateStatus(id, status);
+      await updateStatus(id, "cancelled");
       setDetailOrder(null);
     } catch (err) { toast(getErrorMessage(err), "error"); }
   };
@@ -218,7 +272,7 @@ export default function OrdersPage() {
     { key: "user",          label: "Kasir",     render: (v) => <span className="text-sm">{v?.name ?? "-"}</span> },
     {
       key: "status", label: "Status",
-      render: (v) => <NeoBadge color={v === "paid" ? "green" : v === "cancelled" ? "red" : v === "void" ? "red" : "yellow"}>{getOrderStatusConfig(v).label}</NeoBadge>,
+      render: (v) => <NeoBadge color={v === "paid" ? "green" : v === "cancelled" ? "red" : "yellow"}>{getOrderStatusConfig(v).label}</NeoBadge>,
     },
     { key: "total",      label: "Total",   render: (v) => <span className="font-mono font-bold text-sm">{formatCurrency(v)}</span> },
     { key: "created_at", label: "Tanggal", render: (v) => <span className="text-xs font-mono">{formatDateTime(v)}</span> },
@@ -230,7 +284,7 @@ export default function OrdersPage() {
             Detail
           </NeoButton>
           {row.status === "pending" && (
-            <NeoButton size="sm" variant="danger" onClick={() => handleVoid(id, "cancelled")}>
+            <NeoButton size="sm" variant="danger" onClick={() => handleCancel(id)}>
               Batalkan
             </NeoButton>
           )}
@@ -295,7 +349,12 @@ export default function OrdersPage() {
         </div>
       )}
 
-      <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} onVoid={handleVoid} onMarkPaid={handleMarkPaid} />
+      <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} onCancel={handleCancel} onMarkPaid={handleMarkPaid}
+        onVoid={(order) => { setDetailOrder(null); setVoidOrder(order); }} />
+      {voidOrder && (
+        <VoidModal order={voidOrder} onClose={() => setVoidOrder(null)}
+          onDone={() => { setVoidOrder(null); refetch(); }} />
+      )}
     </div>
   );
 }

@@ -369,10 +369,12 @@ class TransactionController extends Controller
         DB::transaction(function () use ($transaction) {
             $transaction->update(['status' => 'cancel']);
 
-            if ($transaction->order && $transaction->order->status !== 'cancelled') {
-                // Kembalikan stok setiap item (guard: cek order belum
-                // cancelled, mencegah stok kembung kalau sudah dibatalkan
-                // lewat jalur lain, misal webhook Midtrans yang mendahului)
+            // Hanya order pending yang ikut batal. Order lunas wajib lewat void
+            // (PIN), dan order yang sudah batal jangan sampai stoknya kembung.
+            $orderStatus = Order::whereKey($transaction->order_id)->lockForUpdate()->value('status');
+
+            if ($orderStatus === 'pending') {
+                // Kembalikan stok setiap item
                 foreach ($transaction->order->items as $item) {
                     $beforeStock = $item->product->stock;
                     $item->product->increment('stock', $item->quantity);
@@ -581,6 +583,17 @@ class TransactionController extends Controller
                     return;
                 }
 
+                // Order yang sudah dibayar tunai: notifikasi susulan dari
+                // percobaan Midtrans yang ditinggalkan tidak boleh membatalkannya.
+                if ($transaction->status === 'settlement' && $transaction->payment_method === 'cash') {
+                    return;
+                }
+
+                // Order lunas hanya ikut batal kalau pembayaran Midtrans INI yang
+                // tadinya melunasi. Transaksi pending sisa tidak boleh.
+                $wasSettled  = $transaction->status === 'settlement';
+                $orderStatus = Order::whereKey($transaction->order_id)->lockForUpdate()->value('status');
+
                 // Update data transaksi
                 $transaction->update([
                     'status'                   => $status,
@@ -605,7 +618,8 @@ class TransactionController extends Controller
                 // Kalau gagal/expire, kembalikan stok dan cancel order
                 // (guard: cek order belum cancelled, mencegah stok kembung
                 // kalau order sudah dibatalkan lewat jalur lain sebelumnya)
-                if (in_array($status, ['cancel', 'deny', 'expire']) && $transaction->order->status !== 'cancelled') {
+                if (in_array($status, ['cancel', 'deny', 'expire'])
+                    && ($orderStatus === 'pending' || ($orderStatus === 'paid' && $wasSettled))) {
                     foreach ($transaction->order->items as $item) {
                         $beforeStock = $item->product->stock;
                         $item->product->increment('stock', $item->quantity);
