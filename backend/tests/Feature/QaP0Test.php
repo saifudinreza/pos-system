@@ -98,7 +98,8 @@ class QaP0Test extends TestCase
     public function test_voided_order_is_not_counted(): void
     {
         $order = $this->sell();
-        $this->patchJson("/api/orders/{$order->id}/status", ['status' => 'cancelled'])->assertOk();
+        $this->tenant->update(['void_pin' => bcrypt('123456')]);
+        $this->postJson("/api/orders/{$order->id}/void", ['pin' => '123456', 'reason' => 'Salah input'])->assertOk();
         $s = $this->summary(\App\Support\BusinessTime::today());
 
         $this->assertEquals(0, $s['total_revenue']);

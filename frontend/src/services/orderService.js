@@ -18,6 +18,7 @@
 //   GET   /api/orders/{id}         → detail order (owner/admin/kasir)
 //   GET   /api/orders/my/history   → order milik user yang login
 //   PATCH /api/orders/{id}/status  → update status (admin/kasir only)
+//   POST  /api/orders/{id}/void    → void order lunas, wajib PIN toko
 //
 // Model Order fields:
 //   id, user_id, order_number, status, subtotal, tax (11% PPN), total, notes
@@ -82,6 +83,12 @@ const orderService = {
     const payload = { status };
     if (paymentMethod) payload.payment_method = paymentMethod;
     const { data } = await api.patch(`/orders/${id}/status`, payload);
+    return data;
+  },
+
+  // --- VOID ORDER LUNAS (admin/kasir, wajib PIN toko) ---
+  void: async (id, pin, reason) => {
+    const { data } = await api.post(`/orders/${id}/void`, { pin, reason });
     return data;
   },
 };

@@ -339,7 +339,7 @@ class AuthController extends Controller
      * mengirim field tersebut diabaikan (silent).
      *
      * @param Request $request Body: name?, phone?, store_name?, store_description?,
-     *                          midtrans_server_key?, midtrans_client_key?, midtrans_is_production?
+     *                          midtrans_server_key?, midtrans_client_key?, midtrans_is_production?, void_pin?
      * @return JsonResponse 200 { message, data: formatUser(user) }
      */
     public function updateProfile(Request $request): JsonResponse
@@ -353,6 +353,7 @@ class AuthController extends Controller
             'midtrans_client_key'  => ['nullable', 'string', 'max:255'],
             'midtrans_is_production' => ['nullable', 'boolean'],
             'tax_enabled'          => ['sometimes', 'boolean'],
+            'void_pin'             => ['nullable', 'digits:6'],
         ]);
 
         $user = $request->user();
@@ -372,7 +373,10 @@ class AuthController extends Controller
             if (array_key_exists('midtrans_client_key', $validated)) $tenantData['midtrans_client_key'] = $validated['midtrans_client_key'];
             if (array_key_exists('midtrans_is_production', $validated)) $tenantData['midtrans_is_production'] = $validated['midtrans_is_production'];
             if (isset($validated['tax_enabled'])) $tenantData['tax_enabled'] = $validated['tax_enabled'];
+            // Kosong = tidak diubah. Disimpan sebagai hash.
+            if (! empty($validated['void_pin'])) $tenantData['void_pin'] = Hash::make($validated['void_pin']);
             if (!empty($tenantData)) $user->tenant->update($tenantData);
+            if (isset($tenantData['void_pin'])) \App\Services\AuditLogService::log('void_pin_changed', 'tenant', $user->tenant_id);
         }
 
         return response()->json([
@@ -404,6 +408,7 @@ class AuthController extends Controller
             'midtrans_configured'   => !empty($user->tenant?->midtrans_server_key) && !empty($user->tenant?->midtrans_client_key),
             'qris_image_url'        => $user->tenant?->qris_image ? url('/api/media/' . $user->tenant->qris_image) : null,
             'tax_enabled'           => $user->tenant?->tax_enabled ?? true,
+            'void_pin_set'          => ! empty($user->tenant?->void_pin),
             'tax_rate'              => \App\Support\Tax::rateFor($user->tenant),
             'name'                  => $user->name,
             'email'                 => $user->email,

@@ -11,10 +11,12 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Shift;
 use App\Models\Transaction;
+use App\Services\AuditLogService;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,8 +27,9 @@ use Illuminate\Validation\ValidationException;
  *   frontend juga sudah memblokir).
  * - Pembuatan order dibungkus DB::transaction + lockForUpdate pada produk
  *   (anti race stok minus) + pencatatan inventory ledger per item.
- * - Status paid/cancelled mengirim struk WhatsApp via queue async
- *   (SendWhatsAppReceipt) dan restore stok untuk pembatalan.
+ * - Status paid mengirim struk WhatsApp via queue async (SendWhatsAppReceipt);
+ *   pembatalan mengembalikan stok.
+ * - Order lunas hanya bisa dibatalkan lewat void() dengan PIN toko.
  */
 class OrderController extends Controller
 {
@@ -341,23 +344,19 @@ class OrderController extends Controller
     /**
      * Ubah status order: pending → paid/cancelled.
      *
-     * - cancelled: restore stok tiap item (ledger 'cancel'), transaksi pending
-     *   ikut di-cancel.
+     * - cancelled: hanya untuk order pending (lihat cancelOrder()).
      * - paid: tandai paid, buat Transaction settlement untuk tunai kalau
      *   belum ada settlement, lalu dispatch struk WhatsApp (async).
-     * Kedua jalur dibungkus DB::transaction.
+     * Order lunas hanya bisa dibatalkan lewat void() (wajib PIN), dan order
+     * yang sudah dibatalkan tidak bisa diubah lagi.
      *
      * @param Request $request Body: { status, payment_method? }
      * @param int     $id      ID order
-     * @return JsonResponse 200 / 404
+     * @return JsonResponse 200 / 404 / 422
      */
     public function updateStatus(Request $request, int $id): JsonResponse
     {
-        // Eager load items.product, dipakai branch pembatalan (restore stok)
-        // dan di-format ulang lewat fresh()->load() di akhir method.
-        $order = Order::with('items.product')->find($id);
-
-        if (! $order) {
+        if (! Order::whereKey($id)->exists()) {
             return response()->json([
                 'message' => 'Order tidak ditemukan.',
             ], 404);
@@ -368,31 +367,20 @@ class OrderController extends Controller
             'payment_method' => ['nullable', 'string', 'in:cash,qris,bank_transfer,credit_card,other'],
         ]);
 
-        // Kalau order dibatalkan, kembalikan stok dan cancel transaksi pending
-        if ($validated['status'] === 'cancelled' && $order->status !== 'cancelled') {
-            DB::transaction(function () use ($order, $validated) {
-                foreach ($order->items as $item) {
-                    $beforeStock = $item->product->stock;
-                    $item->product->increment('stock', $item->quantity);
-                    InventoryService::record(
-                        $item->product_id,
-                        $order->tenant_id,
-                        'cancel',
-                        $item->quantity,
-                        $beforeStock,
-                        $beforeStock + $item->quantity,
-                        'order',
-                        $order->id
-                    );
-                }
-                $order->update(['status' => $validated['status']]);
+        // Baris order dikunci supaya status yang dicek tidak berubah di tengah jalan.
+        [$order, $error] = DB::transaction(function () use ($id, $validated) {
+            $order = Order::with('items.product')->lockForUpdate()->find($id);
 
-                if ($order->transaction && $order->transaction->status === 'pending') {
-                    $order->transaction->update(['status' => 'cancel']);
-                }
-            });
-        } elseif ($validated['status'] === 'paid' && $order->status !== 'paid') {
-            DB::transaction(function () use ($order, $validated) {
+            if ($order->status === 'cancelled') {
+                return [$order, 'Order yang sudah dibatalkan tidak bisa diubah.'];
+            }
+            if ($order->status === 'paid' && $validated['status'] !== 'paid') {
+                return [$order, 'Order yang sudah lunas hanya bisa dibatalkan lewat Void.'];
+            }
+
+            if ($validated['status'] === 'cancelled') {
+                $this->cancelOrder($order);
+            } elseif ($validated['status'] === 'paid' && $order->status !== 'paid') {
                 $order->update(['status' => 'paid']);
 
                 // Buat Transaction record untuk pembayaran tunai jika belum ada settlement
@@ -411,9 +399,15 @@ class OrderController extends Controller
                         'paid_at'           => now(),
                     ]);
                 }
-            });
-        } else {
-            $order->update(['status' => $validated['status']]);
+            } else {
+                $order->update(['status' => $validated['status']]);
+            }
+
+            return [$order, null];
+        });
+
+        if ($error) {
+            return response()->json(['message' => $error], 422);
         }
 
         $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction']);
@@ -426,6 +420,111 @@ class OrderController extends Controller
             'message' => 'Status order berhasil diupdate.',
             'data'    => $this->formatOrder($order),
         ], 200);
+    }
+
+    // =============================================================
+    // VOID, batalkan order yang sudah lunas
+    // POST /api/orders/{id}/void
+    // Role: admin, kasir, developer (semua wajib PIN toko)
+    // =============================================================
+    /**
+     * Void order lunas: stok kembali, tercatat di ledger & audit log.
+     * Order dari shift yang sudah ditutup ditolak (kasnya sudah direkap).
+     * Refund Midtrans tidak otomatis, dikembalikan manual oleh toko.
+     *
+     * @param Request $request Body: { pin, reason }
+     * @param int     $id      ID order
+     * @return JsonResponse 200 / 404 / 422 / 429
+     */
+    public function void(Request $request, int $id): JsonResponse
+    {
+        $order = Order::with('tenant')->find($id);
+
+        if (! $order) {
+            return response()->json(['message' => 'Order tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'pin'    => ['required', 'digits:6'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        $pinHash = $order->tenant?->void_pin;
+
+        if (! $pinHash) {
+            return response()->json([
+                'message'     => 'PIN void belum diatur. Minta admin toko mengaturnya di menu Profil.',
+                'pin_not_set' => true,
+            ], 422);
+        }
+
+        if (! Hash::check($validated['pin'], $pinHash)) {
+            AuditLogService::log('void_failed', 'order', $order->id);
+
+            return response()->json(['message' => 'PIN salah.'], 422);
+        }
+
+        [$order, $error] = DB::transaction(function () use ($id, $validated, $request) {
+            $order = Order::with(['items.product', 'shift'])->lockForUpdate()->find($id);
+
+            if ($order->status !== 'paid') {
+                return [$order, 'Hanya order lunas yang bisa di-void.'];
+            }
+            if ($order->shift?->status === 'closed') {
+                return [$order, 'Shift order ini sudah ditutup, order tidak bisa di-void.'];
+            }
+
+            $this->cancelOrder($order);
+            $order->update([
+                'void_reason' => $validated['reason'],
+                'voided_by'   => $request->user()->id,
+                'voided_at'   => now(),
+            ]);
+
+            return [$order, null];
+        });
+
+        if ($error) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        AuditLogService::log('voided', 'order', $order->id, ['status' => 'paid'], [
+            'status' => 'cancelled',
+            'reason' => $validated['reason'],
+        ]);
+
+        return response()->json([
+            'message' => 'Order berhasil di-void. Stok sudah dikembalikan.',
+            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
+        ], 200);
+    }
+
+    /**
+     * Batalkan order: kembalikan stok tiap item (ledger 'cancel') dan cancel
+     * transaksi yang masih pending. Panggil di dalam DB::transaction dengan
+     * baris order sudah dikunci.
+     */
+    private function cancelOrder(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            $beforeStock = $item->product->stock;
+            $item->product->increment('stock', $item->quantity);
+            InventoryService::record(
+                $item->product_id,
+                $order->tenant_id,
+                'cancel',
+                $item->quantity,
+                $beforeStock,
+                $beforeStock + $item->quantity,
+                'order',
+                $order->id
+            );
+        }
+        $order->update(['status' => 'cancelled']);
+
+        Transaction::where('order_id', $order->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'cancel']);
     }
 
     // =============================================================
@@ -474,6 +573,11 @@ class OrderController extends Controller
                 ]
                 : null,
             'created_at'   => $order->created_at->wib()->format('d M Y H:i'),
+            'void'         => $order->voided_at ? [
+                'reason' => $order->void_reason,
+                'by'     => $order->voidedBy?->name,
+                'at'     => $order->voided_at->wib()->format('d M Y H:i'),
+            ] : null,
             // Order hasil sync kasir offline + catatan konflik untuk dicek admin
             'source'       => $order->source ?? 'online',
             'sync_flags'   => $order->sync_flags ?? [],

@@ -29,7 +29,11 @@ class Tenant extends Model
         'midtrans_is_production',
         'qris_image',
         'tax_enabled',
+        'void_pin',
     ];
+
+    // Hash PIN void tidak pernah ikut di respons JSON.
+    protected $hidden = ['void_pin'];
 
     /**
      * Cast atribut model, dipanggil otomatis oleh Eloquent.
