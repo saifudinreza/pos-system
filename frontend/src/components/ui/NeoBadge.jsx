@@ -36,7 +36,7 @@ const NeoBadge = memo(function NeoBadge({ children, color = "yellow", className 
     <span
       className={`
         inline-flex items-center px-2 py-0.5
-        border text-[11px] font-black uppercase tracking-wider
+        border text-xs font-black uppercase tracking-wider
         ${COLORS[color] ?? COLORS.gray}
         ${className}
       `}
