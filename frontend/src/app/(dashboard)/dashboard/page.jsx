@@ -191,7 +191,7 @@ export default function DashboardPage() {
 
   // ── Render: header → alert stok → wawasan AI → forecast → kartu → chart → tabel → aksi cepat ──
   return (
-    <div className="space-y-6 page-fade">
+    <div className="space-y-6 page-fade [container-type:inline-size]">
 
       {/* ── Header ── */}
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -372,7 +372,7 @@ export default function DashboardPage() {
       </NeoCard>
 
       {/* ── 4 Stat Cards (sesuai PRD: Revenue/Orders/Stok/Customer) ── */}
-      <div className="snap-row sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 max-sm:[&>*]:w-[70%]">
+      <div className="snap-row sm:grid sm:grid-cols-2 [@container_(min-width:720px)]:grid-cols-4 gap-3 sm:gap-4 items-stretch max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 max-sm:[&>*]:w-[70%]">
         {/* Card 1: Revenue Bulan Ini, kuning */}
         <div className="slide-up stagger-1 h-full">
           <StatCard
@@ -419,7 +419,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── 3 Charts Row (sesuai PRD: Line + Bar + Donut) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 [@container_(min-width:720px)]:grid-cols-3 gap-4 sm:gap-5">
 
         {/* Chart 1: Penjualan 7 Hari (Line) */}
         <NeoCard noPad className="slide-up stagger-1">
@@ -516,7 +516,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Bottom Row: Recent Transactions + Low Stock ── */}
-      <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 [@container_(min-width:900px)]:grid-cols-2 gap-4 sm:gap-6">
 
         {/* Tabel Transaksi Terbaru */}
         <NeoCard noPad className="slide-up stagger-1">

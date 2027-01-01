@@ -237,7 +237,7 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="space-y-5 page-fade">
+    <div className="space-y-5 page-fade [container-type:inline-size]">
 
       {/* ── Header ── */}
       <div className="flex items-start justify-between flex-wrap gap-3">
@@ -333,7 +333,7 @@ export default function ReportsPage() {
 
           {/* Summary Cards, sesuai PRD: Revenue, Total Transaksi, Avg, Produk Terjual */}
           {sales?.summary && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 [@container_(min-width:720px)]:grid-cols-4 gap-3">
               <StatCard
                 label="Pendapatan (tanpa PPN)"
                 value={formatCurrency(sales.summary.total_revenue ?? 0)}
@@ -384,7 +384,7 @@ export default function ReportsPage() {
 
           {/* Profit Cards, COGS, Laba Kotor, Margin (produk harus punya Harga Modal) */}
           {sales?.summary && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 [@container_(min-width:560px)]:grid-cols-3 gap-3">
               <StatCard
                 label="Harga Pokok (COGS)"
                 value={formatCurrency(sales.summary.total_cogs ?? 0)}
@@ -511,7 +511,7 @@ export default function ReportsPage() {
       {tab === "stock" && (
         <>
           {/* Summary Cards, PRD: Total Aktif, Menipis, Habis, Nilai Total */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 [@container_(min-width:720px)]:grid-cols-4 gap-3">
             <StatCard
               label="Total Produk Aktif"
               value={stockSummary?.total_products ?? stock.length}

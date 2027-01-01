@@ -137,7 +137,7 @@ export default function CategoriesPage() {
     {
       key: "id", label: "Aksi",
       render: (id, row) => (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <NeoButton size="sm" variant="secondary" onClick={() => openModal(row)}>Edit</NeoButton>
           <NeoButton size="sm" variant="danger"    onClick={() => handleDelete(id, row.name)}>Hapus</NeoButton>
         </div>

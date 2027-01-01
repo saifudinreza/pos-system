@@ -35,7 +35,10 @@ export default function StatCard({ label, value, sub, icon, color = "yellow", tr
       </div>
 
       {/* Angka utama */}
-      <p className="text-xl sm:text-2xl font-bold font-mono leading-tight tracking-tight break-words overflow-hidden">{value}</p>
+      {/* Ukuran huruf mengikuti lebar kartu supaya nominal tidak pecah baris */}
+      <div className="[container-type:inline-size]">
+        <p className="text-[length:clamp(0.875rem,11cqi,1.5rem)] font-bold font-mono leading-tight tracking-tight whitespace-nowrap">{value}</p>
+      </div>
 
       {/* Sub-info + tren, tren ditampilkan dengan panah + warna (▲ hijau / ▼ merah) */}
       {(sub || trend) && (

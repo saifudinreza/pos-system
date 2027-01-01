@@ -19,6 +19,8 @@ export default function NeoTable({ columns, data, isLoading, emptyText = "Tidak 
   const rows = Array.isArray(data) ? data : [];
   const cell = (col, row) => (col.render ? col.render(row[col.key], row) : (row[col.key] ?? "-"));
   const isAction = (col) => col.label === "Aksi";
+  // Kolom aksi menempel di kanan supaya tetap terlihat saat tabel digeser
+  const stickyRight = "sticky right-0 bg-white shadow-[-8px_0_8px_-8px_rgb(var(--ink-rgb)/0.3)]";
   const [head, ...rest] = columns;
 
   return (
@@ -63,7 +65,9 @@ export default function NeoTable({ columns, data, isLoading, emptyText = "Tidak 
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className="px-4 py-3 text-left font-semibold text-[13px] whitespace-nowrap"
+                  className={`px-4 py-3 text-left font-semibold text-[13px] whitespace-nowrap ${
+                    isAction(col) ? `${stickyRight} bg-gradient-to-r from-brand-sand/60 to-brand-sand/60` : ""
+                  }`}
                   style={{ width: col.width }}
                 >
                   {col.label}
@@ -96,7 +100,7 @@ export default function NeoTable({ columns, data, isLoading, emptyText = "Tidak 
                   className="border-b border-brand-black/60 last:border-0 hover:bg-brand-cream/60 transition-colors"
                 >
                   {columns.map((col) => (
-                    <td key={col.key} className="px-4 py-3 text-brand-black/80">
+                    <td key={col.key} className={`px-4 py-3 text-brand-black/80 ${isAction(col) ? stickyRight : ""}`}>
                       {/* Cell kustom via render(value, row); tanpa render → value mentah, fallback "-" */}
                       {cell(col, row)}
                     </td>
