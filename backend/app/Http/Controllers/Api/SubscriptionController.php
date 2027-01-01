@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Notification;
@@ -137,7 +138,7 @@ class SubscriptionController extends Controller
             ->where('status', 'pending')
             ->update(['status' => 'cancelled']);
 
-        $midtransOrderId = 'SUB-' . strtoupper($plan) . '-' . $user->id . '-' . time();
+        $midtransOrderId = 'SUB-' . strtoupper($plan) . '-' . $user->id . '-' . time() . '-' . Str::lower(Str::random(4));
 
         $params = [
             'transaction_details' => [
