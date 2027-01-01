@@ -57,6 +57,7 @@ import orderService       from "@/services/orderService";
 import transactionService from "@/services/transactionService";
 import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
+import { reconcileCart }  from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
 import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
@@ -1199,8 +1200,6 @@ export default function KasirPage() {
   const [selCategory, setSelCategory] = useState("");      // kategori yang dipilih ("" = semua)
   const [search,      setSearch]      = useState("");      // teks pencarian
   const [paying,        setPaying]      = useState(false);   // loading proses checkout
-  const [notes,         setNotes]       = useState("");      // catatan pesanan opsional
-  const [customerPhone, setCustomerPhone] = useState("");   // nomor HP customer untuk struk WA
   const [cartVisible,  setCartVisible] = useState(false);   // tampilkan keranjang di mobile
   const [prodPanel,    setProdPanel]   = useState(false);   // tampilkan panel kelola produk
   const [method,       setMethod]      = useState("cash");  // cash | qris | digital
@@ -1226,7 +1225,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1262,6 +1261,20 @@ export default function KasirPage() {
     authService.me().then((u) => useAuthStore.getState().setUser(u)).catch(() => {});
     loadCurrentShift();
   }, []);
+
+  // Keranjang yang dipulihkan setelah refresh dicocokkan dengan katalog terbaru
+  // (offline: dengan katalog yang tersimpan di perangkat)
+  useEffect(() => {
+    if (!user?.id) return;
+    (async () => {
+      await pullCatalog();
+      if ((await getMeta("tenant_id")) !== user.tenant_id) return;
+      const products = await db.products.toArray();
+      const { items, notice } = reconcileCart(useCartStore.getState().items, products);
+      useCartStore.setState({ items });
+      if (notice) toast(notice, "error");
+    })().catch(() => {});
+  }, [user?.id]);
 
   // Belum ada shift aktif → langsung tampilkan form buka shift di depan,
   // sebelum kasir sempat menyentuh grid produk / keranjang.

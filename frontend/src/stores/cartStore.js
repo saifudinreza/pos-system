@@ -21,6 +21,7 @@
 
 import { create } from "zustand";
 import useAuthStore from "@/stores/authStore";
+import { EMPTY_CART, cartKey, loadCart, saveCart } from "@/lib/cartStorage";
 
 // Tarif PPN toko dari /me. 0 itu sah (toko bukan PKP), jadi pakai ??, bukan ||.
 const DEFAULT_TAX_RATE = 0.11;
@@ -34,6 +35,15 @@ const useCartStore = create((set, get) => ({
   // Format: [{ product_id, name, price, stock, image, quantity }]
   // Analogi: isi nampan, setiap produk adalah satu jenis makanan di nampan
   items: [],
+
+  // Nomor HP pelanggan (struk WA) & catatan pesanan, ikut disimpan
+  customerPhone: "",
+  notes: "",
+  setCustomerPhone: (customerPhone) => set({ customerPhone }),
+  setNotes: (notes) => set({ notes }),
+
+  // Kunci penyimpanan milik user yang sedang login, null = belum login
+  owner: null,
 
   // ============================================================
   // COMPUTED (getter), dihitung dari items, bukan disimpan sendiri
@@ -172,5 +182,18 @@ const useCartStore = create((set, get) => ({
     }));
   },
 }));
+
+// Ganti akun atau logout → isi keranjang diganti dengan milik akun tersebut
+function switchOwner(user) {
+  const owner = cartKey(user);
+  if (owner === useCartStore.getState().owner) return;
+  useCartStore.setState({ owner, ...(owner ? loadCart(owner) : EMPTY_CART) });
+}
+useAuthStore.subscribe((state) => switchOwner(state.user));
+switchOwner(useAuthStore.getState().user);
+
+useCartStore.subscribe((state, prev) => {
+  if (state.owner && state.owner === prev.owner) saveCart(state.owner, state);
+});
 
 export default useCartStore;
