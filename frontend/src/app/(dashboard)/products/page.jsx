@@ -277,8 +277,8 @@ export default function ProductsPage() {
         <div>
           <p className="font-mono font-bold">{v ? formatCurrency(v) : <span className="text-brand-muted">-</span>}</p>
           {v > 0 && row.price > 0 && (
-            <p className="text-[10px] font-black text-green-600 font-mono">
-              +{Math.round(((row.price - v) / v) * 100)}% margin
+            <p className={`text-[10px] font-black font-mono ${Number(row.price) < Number(v) ? "text-danger" : "text-success"}`}>
+              {(((row.price - v) / row.price) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}% margin
             </p>
           )}
         </div>
