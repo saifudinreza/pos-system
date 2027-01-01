@@ -289,13 +289,13 @@ export default function OrdersPage() {
   /** handleMarkPaid, Tandai order pending menjadi lunas (bayar tunai/manual). */
   const handleMarkPaid = (id) => {
     if (!confirm("Tandai order ini sebagai LUNAS? (Bayar Tunai / Manual)")) return;
-    runAction(id, () => updateStatus(id, "paid"));
+    void runAction(id, () => updateStatus(id, "paid"));
   };
 
   /** handleCancel, Batalkan order yang belum dibayar. */
   const handleCancel = (id) => {
     if (!confirm("Batalkan order ini? Tindakan tidak dapat dibatalkan.")) return;
-    runAction(id, () => updateStatus(id, "cancelled"));
+    void runAction(id, () => updateStatus(id, "cancelled"));
   };
 
   /** handleCancelTx, Batalkan transaksi digital yang masih menunggu. */
@@ -305,7 +305,7 @@ export default function OrdersPage() {
       ? "Batalkan transaksi ini? Stok produk akan dikembalikan dan order akan dibatalkan."
       : "Batalkan transaksi yang tertinggal ini? Order dan stok tidak berubah.";
     if (!confirm(message)) return;
-    runAction(order.id, () => transactionService.cancel(tx.id));
+    void runAction(order.id, () => transactionService.cancel(tx.id));
   };
 
   // ── Definisi kolom tabel ──
