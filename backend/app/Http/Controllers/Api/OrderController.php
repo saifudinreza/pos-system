@@ -6,6 +6,7 @@ use App\Support\BusinessTime;
 use App\Support\Tax;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\DebtPayment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -15,6 +16,7 @@ use App\Services\AuditLogService;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,8 @@ use Illuminate\Validation\ValidationException;
  * - Status paid mengirim struk WhatsApp via queue async (SendWhatsAppReceipt);
  *   pembatalan mengembalikan stok.
  * - Order lunas hanya bisa dibatalkan lewat void() dengan PIN toko.
+ * - payment_method=kasbon di store(): order langsung paid, utang dicatat
+ *   atas nama pelanggannya (lihat DebtController).
  */
 class OrderController extends Controller
 {
@@ -48,7 +52,7 @@ class OrderController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Order::with(['user', 'customer', 'items.product', 'transaction'])
+        $query = Order::with(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])
                       ->latest();
         // ↑ with() = eager load semua relasi sekaligus
         // items.product = load items dulu, lalu tiap item load productnya
@@ -110,7 +114,7 @@ class OrderController extends Controller
      */
     public function myOrders(Request $request): JsonResponse
     {
-        $orders = Order::with(['items.product', 'transaction'])
+        $orders = Order::with(['items.product', 'transaction', 'debtPayments'])
                        ->where('user_id', $request->user()->id)
                        // ↑ Hanya ambil order milik user yang sedang login
                        ->latest()
@@ -141,7 +145,7 @@ class OrderController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        $order = Order::with(['user', 'customer', 'items.product', 'transaction'])->find($id);
+        $order = Order::with(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])->find($id);
 
         if (! $order) {
             return response()->json([
@@ -183,8 +187,9 @@ class OrderController extends Controller
      * customer dari nomor HP → simpan order + items → catat inventory ledger
      * (sale). Semua gagal → rollback total.
      *
-     * @param Request $request Body: { items: [{ product_id, quantity }], notes?, customer_phone? }
-     * @return JsonResponse 201 order / 422 shift belum dibuka / 422 stok kurang
+     * @param Request $request Body: { items: [{ product_id, quantity }], notes?, customer_phone?,
+     *                          discount?, payment_method?: "kasbon", client_uuid? }
+     * @return JsonResponse 201 order / 200 kasbon kiriman ulang / 422 shift belum dibuka / 422 stok kurang
      */
     public function store(Request $request): JsonResponse
     {
@@ -197,7 +202,27 @@ class OrderController extends Controller
             // ↑ Nomor HP customer untuk kirim struk WA, boleh kosong
             'discount'             => ['nullable', 'integer', 'min:0'],
             // ↑ Diskon transaksi dalam rupiah penuh, maksimal sebesar subtotal
+            'payment_method'       => ['nullable', 'in:kasbon'],
+            'client_uuid'          => ['required_if:payment_method,kasbon', 'uuid'],
+            // ↑ Kunci dari perangkat supaya kasbon tidak tercatat dua kali
         ]);
+
+        $kasbon = ($validated['payment_method'] ?? null) === 'kasbon';
+
+        if ($kasbon) {
+            if (! in_array($request->user()->role, ['admin', 'kasir', 'developer'], true)) {
+                return response()->json(['message' => 'Akses ditolak.'], 403);
+            }
+            if (! $request->user()->tenant_id) {
+                return response()->json(['message' => 'Akun ini tidak terhubung ke toko.'], 422);
+            }
+            if (! preg_match('/^62\d{8,13}$/', Customer::normalizePhone($validated['customer_phone'] ?? null) ?? '')) {
+                return response()->json(['message' => 'Kasbon wajib mengisi nomor HP pelanggan yang benar.'], 422);
+            }
+            if ($replay = $this->kasbonReplay($validated['client_uuid'], $request)) {
+                return $replay;
+            }
+        }
 
         // ----- WAJIB ADA SHIFT AKTIF -----
         // Setiap transaksi HARUS terjadi di dalam shift yang sedang berjalan,
@@ -220,7 +245,7 @@ class OrderController extends Controller
         // ↑ DB::transaction() = semua query di dalamnya harus sukses semua
         // Kalau ada 1 yang gagal, semua dibatalkan (rollback)
         // Mencegah stok berkurang tapi order tidak tersimpan
-        $order = DB::transaction(function () use ($validated, $request, $shift) {
+        $create = function () use ($validated, $request, $shift, $kasbon) {
 
             $subtotal = 0;
             $items    = [];
@@ -286,6 +311,13 @@ class OrderController extends Controller
             // ↑ PPN 11% dari harga setelah diskon, atau 0 kalau toko mematikan PPN
             $total = $subtotal - $discount + $tax;
 
+            // Cicilan dalam rupiah penuh, jadi utangnya juga harus begitu
+            if ($kasbon && ($total < 1 || abs($total - round($total)) > 0.001)) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Kasbon hanya untuk total minimal Rp 1 dalam rupiah penuh.',
+                ]);
+            }
+
             // ----- CARI / BUAT PELANGGAN -----
             // Nomor HP yang diisi kasir otomatis jadi entitas customer
             // (CRM): kalau sudah pernah belanja dengan nomor itu, order ini
@@ -302,7 +334,8 @@ class OrderController extends Controller
                 'customer_id'    => $customer?->id,
                 'shift_id'       => $shift->id,
                 'order_number'   => Order::generateOrderNumber(),
-                'status'         => 'pending',
+                'status'         => $kasbon ? 'paid' : 'pending',
+                'client_uuid'    => $kasbon ? $validated['client_uuid'] : null,
                 'subtotal'       => $subtotal,
                 'discount'       => $discount,
                 'tax'            => $tax,
@@ -331,16 +364,60 @@ class OrderController extends Controller
                 );
             }
 
+            // Kasbon: pendapatan diakui sekarang, bukan uang tunai
+            if ($kasbon) {
+                Transaction::create([
+                    'order_id'          => $order->id,
+                    'midtrans_order_id' => $order->order_number . '-kasbon',
+                    'status'            => 'settlement',
+                    'payment_method'    => 'kasbon',
+                    'amount'            => $total,
+                    'paid_at'           => now(),
+                ]);
+            }
+
             return $order;
-        });
+        };
+
+        try {
+            $order = DB::transaction($create);
+        } catch (UniqueConstraintViolationException $e) {
+            // Dua kiriman bersamaan dengan client_uuid sama: yang kalah di-rollback
+            $replay = $kasbon ? $this->kasbonReplay($validated['client_uuid'], $request) : null;
+
+            return $replay ?? throw $e;
+        }
 
         // Load relasi setelah transaction selesai
-        $order->load(['user', 'customer', 'items.product', 'transaction']);
+        $order->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments']);
 
         return response()->json([
-            'message' => 'Order berhasil dibuat. Lanjutkan ke pembayaran.',
+            'message' => $kasbon ? 'Kasbon berhasil dicatat.' : 'Order berhasil dibuat. Lanjutkan ke pembayaran.',
             'data'    => $this->formatOrder($order),
         ], 201);
+    }
+
+    /** Balasan untuk kasbon yang client_uuid-nya sudah tersimpan, null kalau belum. */
+    private function kasbonReplay(string $uuid, Request $request): ?JsonResponse
+    {
+        // Dicari lintas toko karena unique index client_uuid global
+        $order = Order::withoutGlobalScopes()->where('client_uuid', $uuid)->first();
+
+        if (! $order) {
+            return null;
+        }
+        if ((int) $order->tenant_id !== (int) $request->user()->tenant_id
+            || $order->transaction?->payment_method !== 'kasbon') {
+            return response()->json(['message' => 'client_uuid sudah dipakai.'], 422);
+        }
+        if ($order->status !== 'paid') {
+            return response()->json(['message' => 'Kasbon ini sudah di-void. Buat transaksi baru.'], 422);
+        }
+
+        return response()->json([
+            'message' => 'Kasbon ini sudah tercatat.',
+            'data'    => $this->formatOrder($order->load(['user', 'customer', 'items.product', 'debtPayments'])),
+        ], 200);
     }
 
     // =============================================================
@@ -417,7 +494,7 @@ class OrderController extends Controller
             return response()->json(['message' => $error], 422);
         }
 
-        $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction']);
+        $order = $order->fresh()->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments']);
 
         if ($validated['status'] === 'paid') {
             \App\Jobs\SendWhatsAppReceipt::dispatch($order->id);
@@ -438,6 +515,7 @@ class OrderController extends Controller
      * Void order lunas: stok kembali, tercatat di ledger & audit log.
      * Order dari shift yang sudah ditutup ditolak (kasnya sudah direkap).
      * Refund Midtrans tidak otomatis, dikembalikan manual oleh toko.
+     * Kasbon yang sudah punya cicilan ditolak (uangnya sudah tercatat).
      *
      * @param Request $request Body: { pin, reason }
      * @param int     $id      ID order
@@ -481,6 +559,11 @@ class OrderController extends Controller
                 return [$order, 'Shift order ini sudah ditutup, order tidak bisa di-void.'];
             }
 
+            // lockForUpdate: cicilan yang baru saja di-commit harus terbaca
+            if (DebtPayment::where('order_id', $order->id)->lockForUpdate()->first()) {
+                return [$order, 'Kasbon ini sudah ada cicilan, jadi tidak bisa di-void.'];
+            }
+
             $this->cancelOrder($order);
             $order->update([
                 'void_reason' => $validated['reason'],
@@ -502,7 +585,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Order berhasil di-void. Stok sudah dikembalikan.',
-            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
+            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction', 'debtPayments'])),
         ], 200);
     }
 
@@ -580,6 +663,10 @@ class OrderController extends Controller
                     'payment_method' => $order->transaction->payment_method,
                     'paid_at'        => $order->transaction->paid_at?->wib()->format('d M Y H:i'),
                 ]
+                : null,
+            // Utang: null kalau bukan kasbon
+            'kasbon'       => $order->relationLoaded('debtPayments')
+                ? $order->kasbonSummary($order->transaction?->payment_method)
                 : null,
             'created_at'   => $order->created_at->wib()->format('d M Y H:i'),
             'void'         => $order->voided_at ? [

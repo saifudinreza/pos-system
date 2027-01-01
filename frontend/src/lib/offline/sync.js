@@ -178,7 +178,7 @@ async function doPull() {
 // ── 2. Outbox ──────────────────────────────────────────────
 
 /** UUID v4. crypto.randomUUID hanya ada di konteks aman (https/localhost). */
-function uuid() {
+export function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;

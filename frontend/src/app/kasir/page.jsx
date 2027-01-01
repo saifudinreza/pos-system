@@ -73,7 +73,7 @@ import useOfflineStore       from "@/stores/offlineStore";
 import { db, getMeta }       from "@/lib/offline/db";
 import {
   enqueueOrder, pushOutbox, pullCatalog, getOutboxEntry,
-  isNetworkError, isWithinShiftWindow,
+  isNetworkError, isWithinShiftWindow, uuid,
 } from "@/lib/offline/sync";
 
 // ============================================================
@@ -233,8 +233,13 @@ function ReceiptModal({ isOpen, data, onClose }) {
     t += `${SEP}\n`;
     t += `*TOTAL*      : *${formatCurrency(data.total)}*\n`;
     t += `${SEP}\n`;
-    t += `Pembayaran  : ${data.payment_method} (Lunas)\n`;
-    t += `Bayar       : ${formatCurrency(data.cash)}\n`;
+    if (data.debt > 0) {
+      t += `Pembayaran  : *KASBON (Belum lunas)*\n`;
+      t += `Sisa utang  : *${formatCurrency(data.debt)}*\n`;
+    } else {
+      t += `Pembayaran  : ${data.payment_method} (Lunas)\n`;
+      t += `Bayar       : ${formatCurrency(data.cash)}\n`;
+    }
     if (data.change > 0) t += `Kembalian   : *${formatCurrency(data.change)}*\n`;
     t += `${SEP}\n`;
     t += `Terima kasih sudah berbelanja di ${store}.\n`;
@@ -270,7 +275,9 @@ function ReceiptModal({ isOpen, data, onClose }) {
       <div class="sep"></div>
       <div class="row b"><span>TOTAL</span><span>${fmt(data.total)}</span></div>
       <div class="sep"></div>
-      <div class="row"><span>Bayar (${data.payment_method})</span><span>${fmt(data.cash)}</span></div>
+      ${data.debt > 0
+        ? `<div class="c b">KASBON (Belum lunas)</div><div class="row b"><span>Sisa utang</span><span>${fmt(data.debt)}</span></div>`
+        : `<div class="row"><span>Bayar (${data.payment_method})</span><span>${fmt(data.cash)}</span></div>`}
       ${data.change > 0 ? `<div class="row"><span>Kembalian</span><span class="b">${fmt(data.change)}</span></div>` : ""}
       <div class="sep"></div>
       <div class="c">Terima kasih sudah berbelanja di ${store}!</div>
@@ -311,7 +318,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
 
   return (
     <BottomSheet
-      isOpen={isOpen} onClose={onClose} title="Pembayaran lunas" size="sm"
+      isOpen={isOpen} onClose={onClose} title={data.debt > 0 ? "Tercatat sebagai kasbon" : "Pembayaran lunas"} size="sm"
       footer={
         <div className="space-y-2">
           <div className="flex gap-2">
@@ -359,7 +366,14 @@ function ReceiptModal({ isOpen, data, onClose }) {
             <div className="flex justify-between font-black text-base"><span>TOTAL</span><span>{formatCurrency(data.total)}</span></div>
           </div>
           <div className="border-t border-dashed border-brand-black/30 my-2" />
-          <div className="flex justify-between text-xs"><span>Bayar ({data.payment_method})</span><span>{formatCurrency(data.cash)}</span></div>
+          {data.debt > 0 ? (
+            <>
+              <p className="text-center font-black">KASBON (Belum lunas)</p>
+              <div className="flex justify-between text-xs font-bold"><span>Sisa utang</span><span>{formatCurrency(data.debt)}</span></div>
+            </>
+          ) : (
+            <div className="flex justify-between text-xs"><span>Bayar ({data.payment_method})</span><span>{formatCurrency(data.cash)}</span></div>
+          )}
           {data.change > 0 && (
             <div className="flex justify-between text-xs font-black text-green-700">
               <span>Kembalian</span><span>{formatCurrency(data.change)}</span>
@@ -939,9 +953,10 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
   const openingBalance = cashReport?.opening_balance ?? 0;
   const cashSales      = cashReport?.cash_sales ?? 0;
   const petty          = parseFloat(pettyCash) || 0;
+  const debtCash       = cashReport?.debt_cash ?? 0; // cicilan kasbon tunai
 
   // Uang tunai seharusnya = Modal Awal + Penjualan Tunai − Pengeluaran Kas Kecil
-  const expected = openingBalance + cashSales - petty;
+  const expected = openingBalance + cashSales + debtCash - petty;
   // Selisih = uang fisik − seharusnya  (minus = kurang/shortage, plus = lebih/overage)
   const variance = closingTotal - expected;
 
@@ -1016,7 +1031,7 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
                 {Number(sales.tax) > 0 && (
                   <div className="flex justify-between"><span>PPN 11%</span><span className="font-mono font-bold">{formatCurrency(sales.tax)}</span></div>
                 )}
-                <div className="flex justify-between border-t-2 border-brand-black pt-2 font-black"><span>Penjualan Bersih (diterima)</span><span className="font-mono">{formatCurrency(sales.net_sales)}</span></div>
+                <div className="flex justify-between border-t-2 border-brand-black pt-2 font-black"><span>Penjualan Bersih</span><span className="font-mono">{formatCurrency(sales.net_sales)}</span></div>
                 {sales.void_count > 0 && (
                   <div className="flex justify-between text-brand-black/50 text-xs pt-1">
                     <span>Transaksi dibatalkan (void)</span>
@@ -1041,6 +1056,12 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
                   <p className="font-black font-mono">{formatCurrency(groups.non_cash)}</p>
                 </div>
               </div>
+              {groups.kasbon > 0 && (
+                <div className="flex justify-between p-3 border-2 border-brand-black bg-white mb-2 text-sm">
+                  <span>Kasbon (belum jadi uang)</span>
+                  <span className="font-black font-mono">{formatCurrency(groups.kasbon)}</span>
+                </div>
+              )}
               {report?.payment_breakdown?.length > 0 && (
                 <div className="border-2 border-brand-black divide-y divide-brand-black/10">
                   {report.payment_breakdown.map((p, i) => (
@@ -1091,6 +1112,9 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
             <div className="p-4 space-y-2 text-sm">
               <div className="flex justify-between"><span>Modal Awal</span><span className="font-mono font-bold">{formatCurrency(openingBalance)}</span></div>
               <div className="flex justify-between"><span>+ Penjualan Tunai</span><span className="font-mono font-bold">{formatCurrency(cashSales)}</span></div>
+              {debtCash > 0 && (
+                <div className="flex justify-between"><span>+ Cicilan Kasbon Tunai</span><span className="font-mono font-bold">{formatCurrency(debtCash)}</span></div>
+              )}
               <div className="flex justify-between"><span>− Pengeluaran Kas Kecil</span><span className="font-mono font-bold">{formatCurrency(petty)}</span></div>
               <div className="flex justify-between border-t-2 border-brand-black pt-2 font-black"><span>Uang Tunai Seharusnya</span><span className="font-mono">{formatCurrency(expected)}</span></div>
               <div className="flex justify-between"><span>Uang Fisik di Laci</span><span className="font-mono font-bold">{formatCurrency(closingTotal)}</span></div>
@@ -1339,6 +1363,7 @@ export default function KasirPage() {
     cash:           cashAmount,
     change:         Math.max(0, cashAmount - getTotal()),
     payment_method: paymentMethod,
+    debt:           orderRes.data?.kasbon?.remaining ?? 0,
     customer_phone: customerPhone,
   });
 
@@ -1407,6 +1432,47 @@ export default function KasirPage() {
       setReceiptData((r) => (r && r.order_number === entry.local_number
         ? { ...r, order_number: synced.order_number, pending_sync: false } : r));
       loadCurrentShift();
+    }
+  };
+
+  // Kunci dipakai ulang selama isinya sama: kirim ulang setelah sinyal putus
+  // tidak mencatat kasbon dua kali
+  const kasbonSent = useRef(null);
+
+  /**
+   * handleKasbonCheckout, Penjualan utang. Wajib online (tidak lewat outbox)
+   * dan wajib nomor HP pelanggan.
+   */
+  const handleKasbonCheckout = async () => {
+    if (items.length === 0 || paying) return;
+    if (!currentShift) return toast("Kamu harus membuka shift terlebih dahulu sebelum bertransaksi.", "error");
+    if (!shiftWithinWindow) {
+      return toast(`Jam shift ${currentShift.shift_name} (${currentShift.start_time}–${currentShift.end_time}) sudah berakhir. Lakukan klerk untuk menutup shift.`, "error");
+    }
+    if (customerPhone.replace(/\D/g, "").length < 9) return toast("Isi No. HP pelanggan dulu. Kasbon wajib punya nomor HP.", "error");
+    if (getTotal() <= 0) return toast("Total Rp 0 tidak perlu kasbon. Gunakan TUNAI.", "error");
+    if (!confirm(`Catat ${formatCurrency(getTotal())} sebagai kasbon untuk ${customerPhone}?`)) return;
+
+    const payload = {
+      items: getOrderPayload(),
+      payment_method: "kasbon",
+      customer_phone: customerPhone,
+      notes,
+      ...(getDiscount() > 0 ? { discount: getDiscount() } : {}),
+    };
+    const signature = JSON.stringify(payload);
+    if (kasbonSent.current?.signature !== signature) kasbonSent.current = { signature, uuid: uuid() };
+    setPaying(true);
+    try {
+      const res = await needsServer("Kasbon", () => orderService.create({ ...payload, client_uuid: kasbonSent.current.uuid }));
+      kasbonSent.current = null;
+      showReceipt(buildReceipt(res, 0, "KASBON"));
+      pullCatalog();
+      loadCurrentShift({ silent: true });
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -1789,15 +1855,18 @@ export default function KasirPage() {
     { key: "cash", label: "Tunai" },
     ...(user?.qris_image_url ? [{ key: "qris", label: "QRIS" }] : []),
     { key: "digital", label: isFreePlan ? "Digital (Pro)" : "Digital" },
+    { key: "kasbon", label: "Kasbon" },
   ];
   const activeMethod = methods.some((m) => m.key === method) ? method : "cash";
   const digitalOffline = activeMethod === "digital" && !online;
+  const kasbonOffline  = activeMethod === "kasbon" && !online;
 
   /** handlePay, Tombol "Bayar": buka alur sesuai metode yang dipilih. */
   const handlePay = () => {
     if (items.length === 0) return;
     if (activeMethod === "cash") setCashModal(true);
     else if (activeMethod === "qris") setQrisModal(true);
+    else if (activeMethod === "kasbon") void handleKasbonCheckout();
     else handleDigitalCheckout().catch(() => toast("Pembayaran digital gagal dibuka. Cek daftar pesanan sebelum mencoba lagi.", "error"));
   };
 
@@ -1869,7 +1938,7 @@ export default function KasirPage() {
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shrink-0 space-y-2.5 border-t border-brand-black/60">
         <input
           type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)}
-          placeholder="No. HP pelanggan (struk WA)" aria-label="Nomor HP pelanggan"
+          placeholder={activeMethod === "kasbon" ? "No. HP pelanggan (wajib)" : "No. HP pelanggan (struk WA)"} aria-label="Nomor HP pelanggan"
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
         <input
@@ -1919,10 +1988,11 @@ export default function KasirPage() {
           </div>
         </dl>
 
-        <div className="flex gap-2" role="group" aria-label="Metode pembayaran">
+        <div className={`grid gap-2 ${methods.length > 3 ? "grid-cols-2" : "grid-cols-3"}`} role="group" aria-label="Metode pembayaran">
           {methods.map((m) => (
             <button key={m.key} type="button" onClick={() => setMethod(m.key)} aria-pressed={activeMethod === m.key}
-              className={`flex-1 min-h-[44px] rounded-xl text-sm font-semibold ${
+              disabled={m.key === "kasbon" && !online}
+              className={`min-h-[44px] rounded-xl text-sm font-semibold disabled:opacity-40 ${
                 activeMethod === m.key ? "bg-brand-sand ring-1 ring-inset ring-brand-black" : "ring-1 ring-inset ring-[var(--line)] hover:bg-brand-cream"
               }`}>
               {m.label}
@@ -1930,9 +2000,13 @@ export default function KasirPage() {
           ))}
         </div>
 
-        <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline}
+        {!online && <p className="text-[13px] text-brand-muted text-center">Kasbon butuh internet.</p>}
+
+        <button type="button" onClick={handlePay} disabled={items.length === 0 || paying || digitalOffline || kasbonOffline}
           className="w-full min-h-[56px] rounded-2xl bg-brand-black text-white font-bold text-[17px] hover:bg-brand-black/85 disabled:bg-brand-sand disabled:text-brand-muted disabled:cursor-not-allowed">
-          {paying ? "Memproses..." : digitalOffline ? "Digital butuh internet" : items.length ? `Bayar ${formatCurrency(getTotal())}` : "Bayar"}
+          {paying ? "Memproses..." : digitalOffline ? "Digital butuh internet" : kasbonOffline ? "Kasbon butuh internet"
+            : activeMethod === "kasbon" && items.length ? `Catat kasbon ${formatCurrency(getTotal())}`
+            : items.length ? `Bayar ${formatCurrency(getTotal())}` : "Bayar"}
         </button>
 
         {/* Admin yang belum memasang QRIS toko diberi tautan singkat */}

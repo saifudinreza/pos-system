@@ -70,7 +70,7 @@ class CustomerController extends Controller
                 $q->where('status', 'paid');
             }], 'total')
             ->with(['orders' => function ($q) {
-                $q->orderByDesc('created_at')->take(20);
+                $q->with(['transaction', 'debtPayments'])->orderByDesc('created_at')->take(20);
             }])
             ->find($id);
 
@@ -83,6 +83,7 @@ class CustomerController extends Controller
             'order_number' => $o->order_number,
             'status'       => $o->status,
             'total'        => (float) $o->total,
+            'kasbon'       => $o->kasbonSummary($o->transaction?->payment_method),
             'created_at'   => $o->created_at->wib()->format('d M Y H:i'),
         ]);
 

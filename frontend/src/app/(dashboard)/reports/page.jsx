@@ -383,11 +383,11 @@ export default function ReportsPage() {
                 sub="disetor ke negara"
               />
               <StatCard
-                label="Total Diterima"
+                label="Total + PPN"
                 value={formatCurrency(sales.summary.total_received ?? 0)}
                 icon={<Banknote size={20} />}
                 color="white"
-                sub="pendapatan + PPN"
+                sub="pendapatan + PPN, termasuk kasbon"
               />
             </div>
           )}

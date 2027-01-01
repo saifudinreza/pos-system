@@ -34,13 +34,14 @@ import { describeSyncFlag } from "@/lib/offline/flags";
  */
 function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
   if (!order) return null;
-  const status = getOrderStatusConfig(order.status);
+  const status = getOrderStatusConfig(order.status, order.kasbon);
+  const installed = order.kasbon?.paid > 0; // sudah ada cicilan: tidak bisa di-void
   return (
     <NeoModal isOpen={!!order} onClose={onClose} title={`Order ${order.order_number}`} size="lg">
       <div className="space-y-4">
         {/* Status + info */}
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <NeoBadge color={order.status === "paid" ? "green" : order.status === "cancelled" ? "red" : "yellow"}>
+          <NeoBadge color={status.badge ?? (order.status === "paid" ? "green" : order.status === "cancelled" ? "red" : "yellow")}>
             {status.label}
           </NeoBadge>
           <span className="text-xs font-mono text-brand-black/50">{formatDateTime(order.created_at)}</span>
@@ -129,6 +130,12 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
             <span>TOTAL</span>
             <span className="font-mono">{formatCurrency(order.total)}</span>
           </div>
+          {order.status === "paid" && order.kasbon && (
+            <>
+              <div className="flex justify-between"><span>Kasbon sudah dibayar</span><span className="font-mono">{formatCurrency(order.kasbon.paid)}</span></div>
+              <div className="flex justify-between font-bold"><span>Sisa utang</span><span className="font-mono">{formatCurrency(order.kasbon.remaining)}</span></div>
+            </>
+          )}
         </div>
 
         {/* Notes */}
@@ -160,7 +167,10 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
                 </NeoButton>
               </>
             )}
-            {order.status === "paid" && (
+            {order.status === "paid" && installed && (
+              <p className="text-sm text-brand-muted mr-auto">Kasbon ini sudah ada cicilan, jadi tidak bisa di-void.</p>
+            )}
+            {order.status === "paid" && !installed && (
               <NeoButton variant="danger" size="sm" onClick={() => onVoid(order)}>
                 Void Order
               </NeoButton>
@@ -205,7 +215,7 @@ function VoidModal({ order, onClose, onDone }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-brand-black/70">
           Order senilai <span className="font-black font-mono">{formatCurrency(order.total)}</span> akan dibatalkan
-          dan stoknya dikembalikan. Tindakan ini tidak bisa diurungkan.
+          dan stoknya dikembalikan. {order.kasbon ? "Utang pelanggan untuk order ini ikut dihapus. " : ""}Tindakan ini tidak bisa diurungkan.
         </p>
         <p className="text-sm p-3 bg-warning/15 border-2 border-warning">
           Pembayaran lewat Midtrans tidak dikembalikan otomatis. Lakukan refund secara manual.
@@ -286,7 +296,10 @@ export default function OrdersPage() {
     { key: "user",          label: "Kasir",     render: (v) => <span className="text-sm">{v?.name ?? "-"}</span> },
     {
       key: "status", label: "Status",
-      render: (v) => <NeoBadge color={v === "paid" ? "green" : v === "cancelled" ? "red" : "yellow"}>{getOrderStatusConfig(v).label}</NeoBadge>,
+      render: (v, row) => {
+        const s = getOrderStatusConfig(v, row.kasbon);
+        return <NeoBadge color={s.badge ?? (v === "paid" ? "green" : v === "cancelled" ? "red" : "yellow")}>{s.label}</NeoBadge>;
+      },
     },
     { key: "total",      label: "Total",   render: (v) => <span className="font-mono font-bold text-sm">{formatCurrency(v)}</span> },
     { key: "created_at", label: "Tanggal", render: (v) => <span className="text-xs font-mono">{formatDateTime(v)}</span> },

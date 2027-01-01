@@ -97,7 +97,7 @@ class TransactionController extends Controller
     {
         $tenantId = $request->user()->tenant_id;
 
-        $query = Transaction::with(['order.user', 'order.customer'])
+        $query = Transaction::with(['order.user', 'order.customer', 'order.debtPayments'])
             ->when($tenantId, function ($q) use ($tenantId) {
                 $q->whereHas('order', fn($o) => $o->where('tenant_id', $tenantId));
             })
@@ -146,7 +146,7 @@ class TransactionController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         // whereHas('order'): Transaction tidak punya tenant_id, isolasi toko lewat order
-        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product'])
+        $transaction = Transaction::with(['order.user', 'order.customer', 'order.items.product', 'order.debtPayments'])
             ->whereHas('order')->find($id);
 
         if (! $transaction) {
@@ -181,7 +181,7 @@ class TransactionController extends Controller
      */
     public function myTransactions(Request $request): JsonResponse
     {
-        $transactions = Transaction::with('order')
+        $transactions = Transaction::with('order.debtPayments')
             ->whereHas('order', function ($q) use ($request) {
                 $q->where('user_id', $request->user()->id);
                 // ↑ whereHas() = filter transaksi yang order-nya milik user ini
@@ -671,9 +671,9 @@ class TransactionController extends Controller
                 return;
             }
 
-            // Order yang sudah dibayar tunai: notifikasi susulan dari
+            // Order yang sudah dibayar tunai atau kasbon: notifikasi susulan dari
             // percobaan Midtrans yang ditinggalkan tidak boleh membatalkannya.
-            if ($transaction->status === 'settlement' && $transaction->payment_method === 'cash') {
+            if ($transaction->status === 'settlement' && in_array($transaction->payment_method, ['cash', 'kasbon'], true)) {
                 return;
             }
 
@@ -780,6 +780,9 @@ class TransactionController extends Controller
                 'total'        => $order->total,
                 'notes'        => $order->notes,
                 'customer_name' => $order->customerLabel(),
+                'kasbon'       => $order->relationLoaded('debtPayments')
+                    ? $order->kasbonSummary($transaction->payment_method)
+                    : null,
                 'user'         => $order->relationLoaded('user') ? [
                     'id'   => $order->user->id,
                     'name' => $order->user->name,

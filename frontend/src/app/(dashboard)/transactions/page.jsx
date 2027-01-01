@@ -20,7 +20,7 @@ import NeoTable  from "@/components/ui/NeoTable";
 import NeoModal  from "@/components/ui/NeoModal";
 import NeoBadge  from "@/components/ui/NeoBadge";
 import NeoButton from "@/components/ui/NeoButton";
-import { formatCurrency, formatDateTime, getTransactionStatusConfig } from "@/lib/utils";
+import { formatCurrency, formatDateTime, getTransactionStatusConfig, getOrderStatusConfig } from "@/lib/utils";
 
 // ── Status colours ──────────────────────────────────────────────
 const STATUS_COLOR = {
@@ -75,6 +75,8 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
   };
 
   const statusCfg = tx ? getTransactionStatusConfig(tx.status) : null;
+  const kasbon    = tx?.order?.status === "paid" ? tx.order.kasbon : null;
+  const kasbonCfg = kasbon ? getOrderStatusConfig("paid", kasbon) : null;
   const isPending  = tx?.status === "pending";
   // Detail Midtrans hanya untuk pembayaran lewat Midtrans. Tunai bisa masih
   // menyimpan snap_token dari percobaan digital yang ditinggalkan.
@@ -123,8 +125,8 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
                style={{ boxShadow: "3px 3px 0 var(--shadow)" }}>
             <div>
               <p className="text-xs font-mono text-brand-black/40 mb-1">Status Pembayaran</p>
-              <NeoBadge color={STATUS_COLOR[tx.status] ?? "gray"}>
-                {statusCfg?.label ?? tx.status}
+              <NeoBadge color={kasbonCfg?.badge ?? STATUS_COLOR[tx.status] ?? "gray"}>
+                {kasbonCfg?.label ?? statusCfg?.label ?? tx.status}
               </NeoBadge>
             </div>
             <div className="text-right">
@@ -141,7 +143,7 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               isMidtrans && { label: "Midtrans Tx ID",    val: tx.midtrans_transaction_id ?? "-" },
               { label: "Metode Pembayaran",    val: tx.payment_method ? tx.payment_method.toUpperCase() : "Belum dipilih" },
               isMidtrans && { label: "Dibuat",            val: formatDateTime(tx.created_at) },
-              { label: "Dibayar",              val: tx.paid_at ?? "-" },
+              { label: kasbon ? "Tanggal kasbon" : "Dibayar", val: tx.paid_at ?? "-" },
               isMidtrans && { label: "Pelanggan",         val: tx.order?.customer_name ?? "-" },
               { label: "Kasir",                val: tx.order?.user?.name ?? "-" },
             ].filter(Boolean).map(({ label, val }) => (
@@ -159,11 +161,11 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
               <div className="border-2 border-brand-black rounded-md overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-brand-black text-white">
                   <span className="font-bold text-xs font-mono">{tx.order.order_number}</span>
-                  <NeoBadge color={
+                  <NeoBadge color={kasbonCfg?.badge ?? (
                     tx.order.status === "paid" ? "green" :
                     tx.order.status === "cancelled" ? "red" : "yellow"
-                  }>
-                    {tx.order.status === "paid" ? "Lunas" : tx.order.status === "cancelled" ? "Dibatalkan" : "Menunggu"}
+                  )}>
+                    {kasbonCfg?.label ?? (tx.order.status === "paid" ? "Lunas" : tx.order.status === "cancelled" ? "Dibatalkan" : "Menunggu")}
                   </NeoBadge>
                 </div>
 
@@ -282,7 +284,11 @@ export default function TransactionsPage() {
     },
     {
       key: "status", label: "Status",
-      render: (v) => {
+      render: (v, row) => {
+        if (row.order?.status === "paid" && row.order.kasbon) {
+          const k = getOrderStatusConfig("paid", row.order.kasbon);
+          return <NeoBadge color={k.badge}>{k.label}</NeoBadge>;
+        }
         const s = getTransactionStatusConfig(v);
         return <NeoBadge color={STATUS_COLOR[v] ?? "gray"}>{s.label}</NeoBadge>;
       },

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\TenantController;
 use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DebtController;
 use App\Http\Controllers\Api\QrisController;
 use App\Http\Controllers\Api\SyncController;
 
@@ -122,6 +123,12 @@ Route::middleware(['auth:sanctum', 'single.developer'])->group(function () {
         // ↑ Bekal kasir offline: produk aktif, kategori, QRIS toko, shift aktif (delta via ?since=)
         Route::post('/sync/orders',                       [SyncController::class, 'orders']);
         // ↑ Batch order tunai/QRIS toko yang dibuat saat offline, idempoten via client_uuid
+
+        // ----- KASBON (utang pelanggan) -----
+        Route::get('/debts',                              [DebtController::class, 'index']);
+        Route::get('/customers/{id}/debts',               [DebtController::class, 'show']);
+        Route::post('/debts/{order}/payments',            [DebtController::class, 'pay'])
+            ->whereNumber('order');
 
         // ----- SHIFT MANAGEMENT -----
         Route::get('/shifts',                             [ShiftController::class, 'index']);

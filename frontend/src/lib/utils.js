@@ -96,7 +96,13 @@ export function cn(...classes) {
 // --- STATUS ORDER → LABEL + WARNA ---
 // Mengembalikan teks dan kelas warna Tailwind sesuai status order
 // Analogi: seperti lampu sinyal lalu lintas, setiap warna punya arti
-export function getOrderStatusConfig(status) {
+export function getOrderStatusConfig(status, kasbon) {
+  // Kasbon tidak boleh tertulis "Lunas" selama masih ada utang
+  if (status === "paid" && kasbon) {
+    return kasbon.remaining > 0
+      ? { label: `KASBON, sisa ${formatCurrency(kasbon.remaining)}`, color: "bg-yellow-100 text-yellow-800 border-yellow-300", badge: "yellow" }
+      : { label: "KASBON, sudah dibayar", color: "bg-green-100 text-green-800 border-green-300", badge: "green" };
+  }
   const map = {
     pending:   { label: "Menunggu Bayar", color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
     paid:      { label: "Lunas",          color: "bg-green-100 text-green-800 border-green-300" },

@@ -5,7 +5,7 @@
 
 import {
   LayoutDashboard, MonitorCheck, QrCode, Package, Tag, ClipboardList,
-  CreditCard, TrendingUp, Users, UsersRound, UserCircle, BrainCircuit, Building2,
+  CreditCard, TrendingUp, Users, UsersRound, UserCircle, BrainCircuit, Building2, NotebookPen,
 } from "lucide-react";
 
 export const NAV_GROUPS = [
@@ -23,6 +23,7 @@ export const NAV_GROUPS = [
       { href: "/categories",   Icon: Tag,           label: "Kategori",  roles: ["admin", "kasir", "developer"] },
       { href: "/orders",       Icon: ClipboardList, label: "Pesanan",   roles: ["admin", "kasir", "developer"] },
       { href: "/transactions", Icon: CreditCard,    label: "Transaksi", roles: ["admin", "kasir", "developer"] },
+      { href: "/kasbon",       Icon: NotebookPen,   label: "Kasbon",    roles: ["admin", "kasir", "developer"] },
     ],
   },
   {

@@ -26,7 +26,7 @@ export default function OrderDetailPage() {
   if (loading) return <div className="p-8 text-center text-brand-black/50">Memuat...</div>;
   if (!order)  return <div className="p-8 text-center text-red-500">Order tidak ditemukan</div>;
 
-  const status = getOrderStatusConfig(order.status);
+  const status = getOrderStatusConfig(order.status, order.kasbon);
 
   // ── Render: header order → info pelanggan → daftar item → total ──
   return (
@@ -34,7 +34,7 @@ export default function OrderDetailPage() {
       <div className="flex items-center gap-3">
         <Link href="/orders" className="text-sm font-bold text-brand-black/50 hover:text-brand-black">← Kembali</Link>
         <h2 className="text-2xl font-black font-grotesk">{order.order_number}</h2>
-        <NeoBadge color={order.status === "paid" ? "green" : order.status === "cancelled" ? "red" : "yellow"}>
+        <NeoBadge color={status.badge ?? (order.status === "paid" ? "green" : order.status === "cancelled" ? "red" : "yellow")}>
           {status.label}
         </NeoBadge>
       </div>
@@ -95,6 +95,12 @@ export default function OrderDetailPage() {
           <div className="flex justify-between text-base font-black border-t-2 border-brand-black pt-2 mt-2">
             <span>TOTAL</span><span className="font-mono">{formatCurrency(order.total)}</span>
           </div>
+          {order.status === "paid" && order.kasbon && (
+            <>
+              <div className="flex justify-between text-sm font-semibold"><span>Kasbon sudah dibayar</span><span className="font-mono">{formatCurrency(order.kasbon.paid)}</span></div>
+              <div className="flex justify-between text-sm font-black"><span>Sisa utang</span><span className="font-mono">{formatCurrency(order.kasbon.remaining)}</span></div>
+            </>
+          )}
         </div>
       </NeoCard>
     </div>

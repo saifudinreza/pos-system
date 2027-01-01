@@ -9,6 +9,7 @@ use App\Jobs\ProcessAiJob;
 use App\Models\AiChatUsage;
 use App\Models\AiJob;
 use App\Models\AiQueryLog;
+use App\Models\DebtPayment;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -238,6 +239,11 @@ class AiController extends Controller
             'penjualan_per_periode'     => $penjualanPerPeriode,
             'produk_terlaris_bulan_ini' => $topProducts->toArray(),
             'katalog_dan_stok_produk'   => $catalog->toArray(),
+            'piutang_kasbon_belum_dibayar' => 'Rp ' . number_format(
+                Order::kasbon()->sum('total')
+                    - DebtPayment::whereIn('order_id', Order::kasbon()->select('orders.id'))->sum('amount'),
+                0, ',', '.'
+            ),
         ];
 
         $systemPrompt = $this->groq->buildSalesPrompt($salesData);

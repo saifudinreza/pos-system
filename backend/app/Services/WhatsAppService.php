@@ -133,7 +133,13 @@ class WhatsAppService
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
         $lines[] = "*TOTAL*      : *Rp {$total}*";
         $lines[] = "━━━━━━━━━━━━━━━━━━━━";
-        $lines[] = "Pembayaran  : {$paymentMethod} (Lunas)";
+        $kasbon = $order->kasbonSummary($order->transaction?->payment_method);
+        if ($kasbon && $kasbon['remaining'] > 0) {
+            $lines[] = "Pembayaran  : *KASBON (Belum lunas)*";
+            $lines[] = "Sisa utang  : *Rp " . number_format($kasbon['remaining'], 0, ',', '.') . "*";
+        } else {
+            $lines[] = "Pembayaran  : {$paymentMethod} (Lunas)";
+        }
         $lines[] = "";
         $lines[] = "Terima kasih sudah berbelanja di {$storeName}.";
         $lines[] = "Sampai jumpa lagi!";
@@ -154,6 +160,7 @@ class WhatsAppService
             'bank_transfer' => 'Transfer Bank',
             'credit_card'   => 'Kartu Kredit',
             'other'         => 'Lainnya',
+            'kasbon'        => 'KASBON',
             default         => 'Tunai',
         };
     }

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DebtPayment;
 use App\Models\Shift;
 use App\Models\Order;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ShiftController, buka/tutup shift & laporan shift.
@@ -120,7 +122,8 @@ class ShiftController extends Controller
     /**
      * Tutup shift: hitung expected balance & selisih kas.
      *
-     * Rumus: expected = modal awal + penjualan tunai (settlement) − petty cash;
+     * Rumus: expected = modal awal + penjualan tunai (settlement)
+     * + cicilan kasbon tunai − petty cash;
      * selisih = uang fisik (closing_balance) − expected (minus = kurang).
      * PATCH /api/shifts/{id}/close
      *
@@ -150,34 +153,56 @@ class ShiftController extends Controller
             'verified_by'           => ['nullable', 'string', 'max:100'],
         ]);
 
-        $paidOrderIds = Order::where('shift_id', $shift->id)
-            ->where('status', 'paid')
-            ->pluck('id');
+        // Shift dikunci selama dihitung: cicilan tunai mengunci baris yang sama,
+        // jadi tidak ada uang yang masuk di antara hitungan dan penutupan.
+        $closed = DB::transaction(function () use ($id, $validated) {
+            $shift = Shift::lockForUpdate()->find($id);
 
-        $cashTotal = Transaction::whereIn('order_id', $paidOrderIds)
-            ->where('payment_method', 'cash')
-            ->where('status', 'settlement')
-            ->sum('amount');
+            if ($shift->status === 'closed') {
+                return false;
+            }
 
-        $pettyCash = $validated['petty_cash'] ?? 0;
+            $paidOrderIds = Order::where('shift_id', $shift->id)
+                ->where('status', 'paid')
+                ->pluck('id');
 
-        // Uang tunai seharusnya = Modal Awal + Penjualan Tunai − Pengeluaran Kas Kecil
-        $expectedBalance = $shift->opening_balance + $cashTotal - $pettyCash;
-        // Selisih = uang fisik − uang seharusnya  (minus = kurang, plus = lebih)
-        $difference = $validated['closing_balance'] - $expectedBalance;
+            $cashTotal = Transaction::whereIn('order_id', $paidOrderIds)
+                ->where('payment_method', 'cash')
+                ->where('status', 'settlement')
+                ->sum('amount');
 
-        $shift->update([
-            'status'                => 'closed',
-            'closed_at'             => now(),
-            'closing_balance'       => $validated['closing_balance'],
-            'closing_denominations' => $validated['closing_denominations'] ?? null,
-            'expected_balance'      => $expectedBalance,
-            'difference'            => $difference,
-            'petty_cash'            => $pettyCash,
-            'petty_cash_note'       => $validated['petty_cash_note'] ?? null,
-            'notes'                 => $validated['notes'] ?? null,
-            'verified_by'           => $validated['verified_by'] ?? null,
-        ]);
+            $debtCash = DebtPayment::where('shift_id', $shift->id)
+                ->where('method', 'cash')
+                ->lockForUpdate()
+                ->get()
+                ->sum('amount');
+
+            $pettyCash = $validated['petty_cash'] ?? 0;
+
+            // Uang tunai seharusnya = Modal + Penjualan Tunai + Cicilan Tunai − Kas Kecil
+            $expectedBalance = $shift->opening_balance + $cashTotal + $debtCash - $pettyCash;
+            // Selisih = uang fisik − uang seharusnya  (minus = kurang, plus = lebih)
+            $difference = $validated['closing_balance'] - $expectedBalance;
+
+            $shift->update([
+                'status'                => 'closed',
+                'closed_at'             => now(),
+                'closing_balance'       => $validated['closing_balance'],
+                'closing_denominations' => $validated['closing_denominations'] ?? null,
+                'expected_balance'      => $expectedBalance,
+                'difference'            => $difference,
+                'petty_cash'            => $pettyCash,
+                'petty_cash_note'       => $validated['petty_cash_note'] ?? null,
+                'notes'                 => $validated['notes'] ?? null,
+                'verified_by'           => $validated['verified_by'] ?? null,
+            ]);
+
+            return true;
+        });
+
+        if (! $closed) {
+            return response()->json(['message' => 'Shift ini sudah ditutup.'], 422);
+        }
 
         return response()->json([
             'message' => "Shift {$shift->shift_name} berhasil ditutup.",
@@ -242,13 +267,18 @@ class ShiftController extends Controller
             ->where('status', 'settlement')
             ->get();
 
-        // Kelompokkan pembayaran: Tunai vs Non-Tunai
+        // Kelompokkan pembayaran: Tunai, Non-Tunai, Kasbon (belum dibayar)
         $cashSales    = (float) $cashTransactions->sum('amount');
-        $nonCashSales = (float) $paymentBreakdown->where('method', '!=', 'cash')->sum('total');
+        $kasbonSales  = (float) $paymentBreakdown->where('method', 'kasbon')->sum('total');
+        $nonCashSales = (float) $paymentBreakdown->whereNotIn('method', ['cash', 'kasbon'])->sum('total');
 
-        // Uang tunai seharusnya = Modal Awal + Penjualan Tunai − Pengeluaran Kas Kecil
+        // Cicilan tunai: uang masuk laci, tapi bukan penjualan baru
+        $debtPayments = DebtPayment::where('shift_id', $shift->id)->where('method', 'cash')->get();
+        $debtCash     = (float) $debtPayments->sum('amount');
+
+        // Uang tunai seharusnya = Modal + Penjualan Tunai + Cicilan Tunai − Kas Kecil
         $pettyCash    = (float) ($shift->petty_cash ?? 0);
-        $expectedCash = $shift->opening_balance + $cashSales - $pettyCash;
+        $expectedCash = $shift->opening_balance + $cashSales + $debtCash - $pettyCash;
 
         return response()->json([
             'message' => 'Laporan shift berhasil diambil.',
@@ -273,11 +303,14 @@ class ShiftController extends Controller
                 'payment_groups' => [
                     'cash'     => $cashSales,
                     'non_cash' => $nonCashSales,
+                    'kasbon'   => $kasbonSales,
                 ],
                 'cash_summary' => [
                     'opening_balance'  => (float) $shift->opening_balance,
                     'cash_sales'       => $cashSales,
                     'cash_count'       => $cashTransactions->count(),
+                    'debt_cash'        => $debtCash,
+                    'debt_count'       => $debtPayments->count(),
                     'petty_cash'       => $pettyCash,
                     'expected_cash'    => (float) $expectedCash,
                     'closing_balance'  => (float) ($shift->closing_balance ?? 0),
