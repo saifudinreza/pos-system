@@ -34,7 +34,7 @@ const STATUS_COLOR = {
 // ── Detail modal ────────────────────────────────────────────────
 /**
  * TransactionDetailModal, Modal detail transaksi: status, nominal,
- * ID Midtrans, metode bayar, dan order terkait (item + total).
+ * metode bayar, order terkait (item + total), dan ID Midtrans (digital).
  * Transaksi pending menampilkan tombol "Batalkan Transaksi".
  */
 function TransactionDetailModal({ txId, onClose, onCancelled }) {
@@ -76,6 +76,9 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
 
   const statusCfg = tx ? getTransactionStatusConfig(tx.status) : null;
   const isPending  = tx?.status === "pending";
+  // Detail Midtrans hanya untuk pembayaran lewat Midtrans. Tunai bisa masih
+  // menyimpan snap_token dari percobaan digital yang ditinggalkan.
+  const isMidtrans = tx?.payment_method !== "cash" && !!(tx?.snap_token || tx?.midtrans_transaction_id);
 
   return (
     <NeoModal
@@ -133,15 +136,15 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
           {/* Transaction info grid */}
           <div className="grid grid-cols-2 gap-3 text-sm">
             {[
-              { label: "ID Transaksi",         val: `#${tx.id}` },
-              { label: "Midtrans Order ID",    val: tx.midtrans_order_id ?? "-" },
-              { label: "Midtrans Tx ID",       val: tx.midtrans_transaction_id ?? "-" },
+              isMidtrans && { label: "ID Transaksi",      val: `#${tx.id}` },
+              isMidtrans && { label: "Midtrans Order ID", val: tx.midtrans_order_id ?? "-" },
+              isMidtrans && { label: "Midtrans Tx ID",    val: tx.midtrans_transaction_id ?? "-" },
               { label: "Metode Pembayaran",    val: tx.payment_method ? tx.payment_method.toUpperCase() : "Belum dipilih" },
-              { label: "Dibuat",               val: formatDateTime(tx.created_at) },
+              isMidtrans && { label: "Dibuat",            val: formatDateTime(tx.created_at) },
               { label: "Dibayar",              val: tx.paid_at ?? "-" },
-              { label: "Pelanggan",            val: tx.order?.customer_name ?? "-" },
+              isMidtrans && { label: "Pelanggan",         val: tx.order?.customer_name ?? "-" },
               { label: "Kasir",                val: tx.order?.user?.name ?? "-" },
-            ].map(({ label, val }) => (
+            ].filter(Boolean).map(({ label, val }) => (
               <div key={label} className="p-3 bg-white border border-brand-black/10 rounded-md">
                 <p className="text-[10px] font-black uppercase tracking-wider text-brand-black/40 mb-0.5">{label}</p>
                 <p className="font-mono text-xs font-bold break-all">{val}</p>
