@@ -382,17 +382,14 @@ class OrderController extends Controller
             $pending = Order::where('status', 'pending')->find($id);
 
             if ($pending && $bills->settleIfPaid($pending)) {
-                return response()->json([
-                    'message' => 'Pelanggan sudah membayar lewat pembayaran digital. Pesanan sudah dicatat lunas, jangan terima uang lagi.',
-                    'already_paid_digital' => true,
-                    'data'    => $this->formatOrder($pending->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
-                ], 409);
+                return $this->alreadyPaidDigital($pending);
             }
         }
 
         // Baris order dikunci supaya status yang dicek tidak berubah di tengah jalan.
         $justPaid = false;
-        [$order, $error] = DB::transaction(function () use ($id, $validated, &$justPaid) {
+        $paidDigital = false;
+        [$order, $error] = DB::transaction(function () use ($id, $validated, &$justPaid, &$paidDigital) {
             $order = Order::with('items.product')->lockForUpdate()->find($id);
 
             if ($order->status === 'cancelled') {
@@ -400,6 +397,14 @@ class OrderController extends Controller
             }
             if ($order->status === 'paid' && $validated['status'] !== 'paid') {
                 return [$order, 'Order yang sudah lunas hanya bisa dibatalkan lewat Void.'];
+            }
+
+            // Layar kasir bisa usang: pelanggan sudah membayar digital, jadi
+            // uang yang baru diterima kasir tidak boleh dianggap tercatat.
+            if ($order->status === 'paid' && $this->paidOnlyByDigitalBill($order)) {
+                $paidDigital = true;
+
+                return [$order, null];
             }
 
             if ($validated['status'] === 'cancelled') {
@@ -433,6 +438,10 @@ class OrderController extends Controller
 
         if ($error) {
             return response()->json(['message' => $error], 422);
+        }
+
+        if ($paidDigital) {
+            return $this->alreadyPaidDigital($order);
         }
 
         // Baru ditutup setelah pesanan lunas tersimpan
@@ -570,6 +579,28 @@ class OrderController extends Controller
             'message' => 'Order berhasil di-void. Stok sudah dikembalikan.',
             'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
         ], 200);
+    }
+
+    /**
+     * Lunas lewat tagihan Snap saja. Baris tunai lama bisa punya snap_token
+     * (dulu payCash menimpa transaksi Midtrans), jadi metodenya ikut dicek.
+     */
+    private function paidOnlyByDigitalBill(Order $order): bool
+    {
+        $settled = Transaction::where('order_id', $order->id)->where('status', 'settlement')
+            ->get(['snap_token', 'payment_method']);
+
+        return $settled->isNotEmpty()
+            && $settled->every(fn ($t) => $t->snap_token !== null && $t->payment_method !== 'cash');
+    }
+
+    private function alreadyPaidDigital(Order $order): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Pelanggan sudah membayar lewat pembayaran digital. Pesanan sudah dicatat lunas, jangan terima uang lagi.',
+            'already_paid_digital' => true,
+            'data'    => $this->formatOrder($order->fresh()->load(['user', 'customer', 'items.product', 'transaction'])),
+        ], 409);
     }
 
     /**

@@ -324,7 +324,95 @@ class CloseDigitalBillTest extends TestCase
         $this->markPaid($order)->assertOk()->assertJsonPath('warning', null);
 
         $this->assertSame('cancel', $bill->fresh()->status);
-        $this->assertCount(4, $this->calls);
+        $this->assertCount(5, $this->calls); // termasuk menutup halaman Snap lagi
+    }
+
+    public function test_payment_during_snap_cancel_is_reported_as_double(): void
+    {
+        $this->midtrans([
+            'status' => ['seq' => [$this->notStarted(), $this->state('settlement')]],
+            'cancel' => ['seq' => [$this->notStarted(), ['status_code' => '412']]],
+            'snap'   => $this->snapError('Transaction is on progress'),
+        ]);
+        $order = $this->pending();
+        $this->bill($order);
+
+        $res = $this->markPaid($order)->assertOk();
+
+        $this->assertStringContainsString('Kembalikan salah satu', $res->json('warning'));
+        $this->assertSame(['qris', 'cash'], $this->settlements($order));
+    }
+
+    public function test_stale_page_cannot_mark_a_digitally_paid_order(): void
+    {
+        Http::fake();
+        $order = $this->pending();
+        $this->notify($this->bill($order), 'settlement');
+
+        $this->markPaid($order)->assertStatus(409)
+            ->assertJsonPath('already_paid_digital', true)
+            ->assertJsonPath('data.transaction.payment_method', 'qris');
+
+        $this->assertSame(['qris'], $this->settlements($order));
+        Queue::assertPushed(SendWhatsAppReceipt::class, 1);
+        Http::assertNothingSent();
+    }
+
+    public function test_webhook_during_the_status_check_is_reported(): void
+    {
+        $order = $this->pending();
+        $bill  = $this->bill($order);
+        Http::fake(function () use ($bill) {
+            $this->notify($bill, 'settlement');
+            throw new ConnectionException('timeout');
+        });
+
+        $this->markPaid($order)->assertStatus(409)->assertJsonPath('already_paid_digital', true);
+
+        $this->assertSame(['qris'], $this->settlements($order));
+        Queue::assertPushed(SendWhatsAppReceipt::class, 1);
+    }
+
+    public function test_marking_a_cash_order_twice_is_still_accepted(): void
+    {
+        Http::fake();
+        $order = $this->pending();
+
+        $this->markPaid($order)->assertOk();
+        $this->markPaid($order)->assertOk()->assertJsonPath('warning', null);
+
+        // Baris lama: tunai yang menimpa transaksi Midtrans
+        Transaction::where('order_id', $order->id)->update(['snap_token' => 'snap-lama']);
+        $this->markPaid($order)->assertOk();
+        $this->assertSame(['cash'], $this->settlements($order));
+    }
+
+    public function test_unreadable_reply_is_not_treated_as_closed(): void
+    {
+        $this->midtrans(['status' => [], 'cancel' => []]);
+        $order = $this->pending();
+        $bill  = $this->bill($order);
+
+        $this->assertNotNull($this->markPaid($order)->assertOk()->json('warning'));
+        $this->assertSame('pending', $bill->fresh()->status);
+    }
+
+    public function test_database_error_while_closing_still_answers_paid(): void
+    {
+        $this->midtrans(['status' => $this->notStarted(), 'cancel' => $this->notStarted(), 'snap' => $this->snapClosed()]);
+        $order = $this->pending();
+        $bill  = $this->bill($order);
+        DB::listen(function ($query) {
+            if (preg_match('/^update .transactions./', $query->sql)) { // kutip SQLite dan MySQL berbeda
+                throw new \RuntimeException('koneksi putus');
+            }
+        });
+
+        $res = $this->markPaid($order)->assertOk();
+
+        $this->assertStringContainsString('belum bisa ditutup', $res->json('warning'));
+        $this->assertSame('paid', $order->fresh()->status);
+        Queue::assertPushed(SendWhatsAppReceipt::class, 1);
     }
 
     public function test_payment_in_between_is_recorded_as_double(): void

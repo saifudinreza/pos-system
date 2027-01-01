@@ -62,6 +62,18 @@ class MidtransBillService
      */
     public function closePending(Order $order): ?string
     {
+        // Pesanan sudah tersimpan lunas: kegagalan di sini tidak boleh jadi error 500
+        try {
+            return $this->closeAll($order);
+        } catch (\Throwable $e) {
+            Log::error('Gagal menutup tagihan Midtrans', ['order_id' => $order->id, 'error' => $e::class]);
+
+            return self::CLOSE_FAILED;
+        }
+    }
+
+    private function closeAll(Order $order): ?string
+    {
         $this->unreachable = false;
         $failed = false;
 
@@ -102,13 +114,6 @@ class MidtransBillService
         $response   = $this->call($order, $bill, 'post', 'api', $cancelCore);
         $code       = $response['code'] ?? null;
 
-        if ($code === 200) {
-            // Supaya halaman Snap tidak bisa memulai pembayaran lain
-            $this->cancelSnap($order, $bill, true);
-
-            return 'closed';
-        }
-
         // Pelanggan belum memilih metode: yang ada baru halaman Snap
         if ($code === 404) {
             $snap = $this->cancelSnap($order, $bill);
@@ -120,17 +125,24 @@ class MidtransBillService
             if (isset($snap['body']['canceled_at']) || str_contains($message, 'already canceled')) {
                 return 'closed';
             }
-            // Pelanggan baru saja memilih metode
-            if (str_contains($message, 'on progress')
-                && ($this->call($order, $bill, 'post', 'api', $cancelCore)['code'] ?? null) === 200) {
-                return 'closed';
-            }
             // Token Snap paling lama 7 hari. Kalau lebih muda, toko mungkin sudah ganti key.
             if (str_contains($message, 'token not found') && $bill->created_at->lt(now()->subDays(7))) {
                 return 'closed';
             }
 
-            return $this->failed($bill, $snap['code']);
+            if (! str_contains($message, 'on progress')) {
+                return $this->failed($bill, $snap['code']);
+            }
+
+            // Pelanggan baru saja memilih metode: transaksinya sekarang ada
+            $code = $this->call($order, $bill, 'post', 'api', $cancelCore)['code'] ?? null;
+        }
+
+        if ($code === 200) {
+            // Supaya halaman Snap tidak bisa memulai pembayaran lain
+            $this->cancelSnap($order, $bill, true);
+
+            return 'closed';
         }
 
         if ($code === 412) {
@@ -217,8 +229,9 @@ class MidtransBillService
         }
 
         $body = (array) $response->json();
-        // Core API sering membalas HTTP 200, kode aslinya ada di status_code
-        $code = (int) ($body['status_code'] ?? $response->status());
+        // Core API sering membalas HTTP 200, kode aslinya ada di status_code.
+        // HTTP 200 tanpa status_code bukan jawaban Core yang sah (0 = gagal).
+        $code = (int) ($body['status_code'] ?? ($host === 'api' && $response->ok() ? 0 : $response->status()));
 
         if ($code === 401 || $code >= 500) {
             if (! $bestEffort) {
