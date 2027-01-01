@@ -669,7 +669,8 @@
 
 - Satu menu "Pesanan" (`/orders`): tabel dan detail memuat metode, status dan waktu bayar, plus batalkan transaksi digital. `/transactions` dialihkan ke `/orders`.
 - `GET /orders` menerima `payment_method` dan `payment_status`. Satu order bisa punya beberapa transaksi: yang mewakili adalah yang lunas paling awal, kalau belum ada yang terbaru (`Transaction::scopeRepresentative`).
-- Bertumpuk di atas #131, merge sesudahnya. 562 tes backend lulus, `npm run build` lulus. **Belum dicek di browser.**
+- Tabel menandai order dibayar 2x atau punya transaksi menunggu tertinggal, filter `payment_check`. Pencegahan bayar ganda: #139.
+- Bertumpuk di atas #131, merge sesudahnya. 565 tes backend lulus, `npm run build` lulus. **Belum dicek di browser.**
 
 ## 1 Januari 2027, Uji modul dan isolasi antar toko (#102, branch `test/modul-isolasi`)
 

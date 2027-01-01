@@ -193,7 +193,7 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid, onCanc
  * VoidModal, void order lunas: PIN toko (tersembunyi) + alasan.
  * PIN dicek di backend; pesan errornya ditampilkan di dalam modal.
  */
-function VoidModal({ order, onClose, onDone }) {
+function VoidModal({ order, onClose, onDone, onFail }) {
   const [pin, setPin]       = useState("");
   const [reason, setReason] = useState("");
   const [error, setError]   = useState("");
@@ -212,6 +212,7 @@ function VoidModal({ order, onClose, onDone }) {
         ? "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi."
         : getErrorMessage(err));
       setPin("");
+      onFail();
     } finally {
       setSaving(false);
     }
@@ -267,38 +268,44 @@ export default function OrdersPage() {
     finally { setLoadingDetail(false); }
   };
 
-  /** handleMarkPaid, Tandai order pending menjadi lunas (bayar tunai/manual). */
-  const handleMarkPaid = async (id) => {
-    if (!confirm("Tandai order ini sebagai LUNAS? (Bayar Tunai / Manual)")) return;
+  /**
+   * runAction, jalankan aksi lalu muat ulang daftar, berhasil atau gagal.
+   * Gagal: cukup toast, dan modal yang terbuka diisi status terbaru.
+   */
+  const runAction = async (orderId, action) => {
     try {
-      await updateStatus(id, "paid");
+      await action();
       setDetailOrder(null);
-      refetch(); // metode & waktu bayar ikut berubah
-    } catch (err) { toast(getErrorMessage(err), "error"); }
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+      if (detailOrder?.id === orderId) {
+        const fresh = await orderService.getById(orderId).catch(() => null);
+        if (fresh) setDetailOrder((open) => (open?.id === orderId ? fresh : open));
+      }
+    }
+    refetch();
+  };
+
+  /** handleMarkPaid, Tandai order pending menjadi lunas (bayar tunai/manual). */
+  const handleMarkPaid = (id) => {
+    if (!confirm("Tandai order ini sebagai LUNAS? (Bayar Tunai / Manual)")) return;
+    runAction(id, () => updateStatus(id, "paid"));
   };
 
   /** handleCancel, Batalkan order yang belum dibayar. */
-  const handleCancel = async (id) => {
+  const handleCancel = (id) => {
     if (!confirm("Batalkan order ini? Tindakan tidak dapat dibatalkan.")) return;
-    try {
-      await updateStatus(id, "cancelled");
-      setDetailOrder(null);
-      refetch();
-    } catch (err) { toast(getErrorMessage(err), "error"); }
+    runAction(id, () => updateStatus(id, "cancelled"));
   };
 
   /** handleCancelTx, Batalkan transaksi digital yang masih menunggu. */
-  const handleCancelTx = async (order, tx) => {
+  const handleCancelTx = (order, tx) => {
     // Backend hanya ikut membatalkan order yang masih pending
     const message = order.status === "pending"
       ? "Batalkan transaksi ini? Stok produk akan dikembalikan dan order akan dibatalkan."
       : "Batalkan transaksi yang tertinggal ini? Order dan stok tidak berubah.";
     if (!confirm(message)) return;
-    try {
-      await transactionService.cancel(tx.id);
-      setDetailOrder(null);
-      refetch();
-    } catch (err) { toast(getErrorMessage(err), "error"); }
+    runAction(order.id, () => transactionService.cancel(tx.id));
   };
 
   // ── Definisi kolom tabel ──
@@ -327,10 +334,12 @@ export default function OrdersPage() {
     { key: "total",      label: "Total",   render: (v) => <span className="font-mono font-bold text-sm">{formatCurrency(v)}</span> },
     {
       key: "transaction", label: "Pembayaran",
-      render: (tx) => tx ? (
+      render: (tx, row) => tx ? (
         <div className="flex items-center gap-1.5 flex-wrap max-md:justify-end">
           <span className="text-xs font-black font-mono">{tx.payment_method ? paymentMethodLabel(tx.payment_method) : "Belum dipilih"}</span>
           {tx.payment_method !== "kasbon" && <PaymentStatusBadge status={tx.status} />}
+          {row.settled_count > 1 && <NeoBadge color="warning">Dibayar {row.settled_count}x</NeoBadge>}
+          {row.leftover_pending && <NeoBadge color="warning">Ada transaksi menunggu</NeoBadge>}
         </div>
       ) : <span className="text-brand-black/30 text-xs">-</span>,
     },
@@ -397,7 +406,12 @@ export default function OrdersPage() {
         <select
           onChange={(e) => {
             const v = e.target.value;
-            updateFilters({ source: v === "offline" ? "offline" : undefined, flagged: v === "flagged" ? 1 : undefined, page: 1 });
+            updateFilters({
+              source: v === "offline" ? "offline" : undefined,
+              flagged: v === "flagged" ? 1 : undefined,
+              payment_check: v === "payment" ? 1 : undefined,
+              page: 1,
+            });
           }}
           className="px-3 py-2 text-sm border-2 border-brand-black outline-none bg-white"
           style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
@@ -406,6 +420,7 @@ export default function OrdersPage() {
           <option value="">Semua Sumber</option>
           <option value="offline">Kasir Offline</option>
           <option value="flagged">Perlu Dicek</option>
+          <option value="payment">Pembayaran Perlu Dicek</option>
         </select>
         <input type="date" aria-label="Dari tanggal" className="px-3 py-2 text-sm border-2 border-brand-black outline-none"
           style={{ boxShadow: "2px 2px 0 var(--shadow)" }}
@@ -433,7 +448,7 @@ export default function OrdersPage() {
         onVoid={(order) => { setDetailOrder(null); setVoidOrder(order); }} />
       {voidOrder && (
         <VoidModal order={voidOrder} onClose={() => setVoidOrder(null)}
-          onDone={() => { setVoidOrder(null); refetch(); }} />
+          onDone={() => { setVoidOrder(null); refetch(); }} onFail={refetch} />
       )}
     </div>
   );

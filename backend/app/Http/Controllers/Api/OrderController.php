@@ -50,7 +50,7 @@ class OrderController extends Controller
      * Eager load user/items.product/transaction → tanpa N+1.
      *
      * @param Request $request Query: status?, source?, flagged?, payment_method?, payment_status?,
-     *                          user_id?, date_from?, date_to?, per_page?
+     *                          payment_check?, user_id?, date_from?, date_to?, per_page?
      * @return JsonResponse { message, data, meta pagination }
      */
     public function index(Request $request): JsonResponse
@@ -61,6 +61,11 @@ class OrderController extends Controller
         ]);
 
         $query = Order::with(['user', 'customer', 'items.product', 'transaction'])
+                      // Untuk tanda "dibayar 2x" & "transaksi menunggu" di tabel
+                      ->withCount([
+                          'transactions as settled_count' => fn($t) => $t->where('status', 'settlement'),
+                          'transactions as pending_tx_count' => fn($t) => $t->where('status', 'pending'),
+                      ])
                       ->latest();
         // ↑ with() = eager load semua relasi sekaligus
         // items.product = load items dulu, lalu tiap item load productnya
@@ -82,6 +87,15 @@ class OrderController extends Controller
                     $request->input($param)
                 );
             }
+        }
+
+        // Dibayar lebih dari sekali, atau transaksi menunggu tertinggal
+        // pada order yang sudah lunas/batal (pending biasa tidak ikut)
+        if ($request->boolean('payment_check')) {
+            $query->where(fn($q) => $q
+                ->whereHas('transactions', fn($t) => $t->where('status', 'settlement'), '>=', 2)
+                ->orWhere(fn($q) => $q->where('orders.status', '!=', 'pending')
+                    ->whereHas('transactions', fn($t) => $t->where('status', 'pending'))));
         }
 
         // ----- FILTER USER -----
@@ -712,6 +726,11 @@ class OrderController extends Controller
                     'paid_at'        => $order->transaction->paid_at?->wib()->format('d M Y H:i'),
                 ]
                 : null,
+            // Hanya di daftar (hasil withCount di index)
+            ...(isset($order->settled_count) ? [
+                'settled_count'    => (int) $order->settled_count,
+                'leftover_pending' => $order->status !== 'pending' && $order->pending_tx_count > 0,
+            ] : []),
             // Semua percobaan pembayaran, hanya di detail
             ...($order->relationLoaded('transactions') ? [
                 'transactions' => $order->transactions->map(fn($t) => [
