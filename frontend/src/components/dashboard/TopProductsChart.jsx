@@ -44,7 +44,7 @@ export default function TopProductsChart({ data = [] }) {
           <div key={idx} className="flex items-center gap-2 group">
             {/* Rank badge */}
             <span
-              className="shrink-0 w-5 h-5 flex items-center justify-center text-[10px] font-black border-2 border-brand-black rounded-sm"
+              className="shrink-0 w-5 h-5 flex items-center justify-center text-xs font-black border-2 border-brand-black rounded-sm"
               style={{ backgroundColor: barBg, color: barFg }}
             >
               {idx + 1}
@@ -53,10 +53,10 @@ export default function TopProductsChart({ data = [] }) {
             {/* Bar + name */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-0.5">
-                <p className="text-[11px] font-bold text-brand-black truncate pr-2 leading-tight">
+                <p className="text-xs font-bold text-brand-black truncate pr-2 leading-tight">
                   {item.name}
                 </p>
-                <span className="shrink-0 text-[10px] font-black font-mono text-brand-black/60">
+                <span className="shrink-0 text-xs font-black font-mono text-brand-black/60">
                   {item.qty}
                 </span>
               </div>
