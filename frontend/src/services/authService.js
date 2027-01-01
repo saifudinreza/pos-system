@@ -5,29 +5,21 @@
 // dia yang ngurusin semua administrasi masuk/keluar:
 // daftar akun baru, login, logout, dan cek siapa yang sedang masuk.
 //
-// PENTING, Dua tempat penyimpanan token (detail di lib/session.js):
-//
-//   1. Storage browser → dibaca axios.js (header Authorization: Bearer)
-//      - default: sessionStorage, tutup tab/browser = auto logout
-//      - "Tetap masuk di perangkat ini" (centang di login): localStorage,
-//        supaya kasir offline bisa membuka aplikasi lagi tanpa internet
-//
-//   2. Cookie "token" → dibaca middleware.js (route guard di server)
-//      - default: cookie sesi; "tetap masuk": max-age 30 hari
-//
-//   Keduanya selalu ditulis/dihapus bersama lewat saveSession()/clearSession().
+// PENTING (detail di lib/session.js):
+//   - Token: cookie HttpOnly, dibuat /api/session. Tidak disimpan JavaScript.
+//   - Data user: sessionStorage, atau localStorage bila "Tetap masuk".
 //
 // Relasi:
 //   - authService ← dipanggil oleh authStore.js (login, register, logout, me)
-//   - authService → axios.js membaca token lewat lib/session.js
-//   - authService → middleware.js membaca cookie untuk route guard
+//   - authService → lib/session.js menyimpan sesi
+//   - middleware.js membaca cookie untuk route guard dan proxy API
 // ============================================================
 
 import api from "@/lib/axios";
-import { saveSession, clearSession, getToken, getStoredUserRaw, setStoredUser } from "@/lib/session";
-
-// Penyimpanan token (sessionStorage biasa, atau localStorage bila "tetap masuk
-// di perangkat ini") + cookie untuk middleware, semuanya di lib/session.js.
+import {
+  saveSession, endSession, revokeToken, goToLogin, sessionState, migrateLegacySession,
+  getStoredUserRaw, setStoredUser,
+} from "@/lib/session";
 
 const authService = {
 
@@ -47,7 +39,7 @@ const authService = {
     // Destructure token dan user dari nested data.data
     const token = data.data?.token;
     const user  = data.data?.user;
-    saveSession(token, user, remember);
+    await saveSession(token, user, remember);
     return { token, user, message: data.message };
   },
 
@@ -59,7 +51,7 @@ const authService = {
     const token      = data.data?.token;
     const user       = data.data?.user;
     const isNewStore = data.data?.is_new_store ?? true;
-    saveSession(token, user, false);
+    await saveSession(token, user, false);
     return { token, user, is_new_store: isNewStore, message: data.message };
   },
 
@@ -79,17 +71,18 @@ const authService = {
   },
 
   // --- LOGOUT ---
-  // Batalkan token di server (Sanctum hapus token dari DB),
-  // lalu bersihkan dari localStorage dan cookie
-  //
-  // try/finally: bahkan jika request gagal (misal token sudah expired),
-  // kita tetap bersihkan localStorage dan cookie
+  // Batalkan token di server (Sanctum hapus token dari DB), lalu hapus sesi.
+  // Pencabutan tidak ditunggu (server bisa sedang bangun). Offline tetap
+  // keluar: lib/session.js mengulanginya saat online.
   logout: async () => {
-    try {
-      await api.post("/logout");
-    } finally {
-      clearSession();
+    // Akun di perangkat sudah diganti lewat tab lain: keluarkan tab ini saja
+    if (sessionState() === "other") {
+      goToLogin();
+      return new Promise(() => {}); // halaman sedang berpindah
     }
+    await migrateLegacySession();
+    revokeToken();
+    await endSession();
   },
 
   // --- ME (ambil data user dari server) ---
@@ -120,13 +113,9 @@ const authService = {
     }
   },
 
-  // --- CEK APAKAH ADA TOKEN (synchronous) ---
-  // Dipakai authStore.isAuthenticated dan fetchCurrentUser
-  // untuk skip request ke server kalau token tidak ada
-  hasToken: () => {
-    if (typeof window === "undefined") return false;
-    return !!getToken();
-  },
+  // --- CEK APAKAH SUDAH LOGIN (synchronous) ---
+  // Data user tersimpan = login; tokennya sendiri tidak bisa dibaca JavaScript
+  hasSession: () => !!getStoredUserRaw(),
 };
 
 export default authService;

@@ -383,8 +383,9 @@ class TransactionController extends Controller
             if ($orderStatus === 'pending') {
                 // Kembalikan stok setiap item
                 foreach ($transaction->order->items as $item) {
-                    $beforeStock = $item->product->stock;
-                    $item->product->increment('stock', $item->quantity);
+                    $product     = $item->product()->lockForUpdate()->first();
+                    $beforeStock = $product->stock;
+                    $product->increment('stock', $item->quantity);
                     \App\Services\InventoryService::record(
                         $item->product_id,
                         $transaction->order->tenant_id,
@@ -696,8 +697,9 @@ class TransactionController extends Controller
             if (in_array($status, ['cancel', 'deny', 'expire'])
                 && ($orderStatus === 'pending' || ($orderStatus === 'paid' && $wasOnlyPayment))) {
                 foreach ($transaction->order->items as $item) {
-                    $beforeStock = $item->product->stock;
-                    $item->product->increment('stock', $item->quantity);
+                    $product     = $item->product()->lockForUpdate()->first();
+                    $beforeStock = $product->stock;
+                    $product->increment('stock', $item->quantity);
                     // ↑ Kembalikan stok yang tadi sudah dikurangi saat order dibuat
                     \App\Services\InventoryService::record(
                         $item->product_id,
