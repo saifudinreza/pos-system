@@ -90,34 +90,31 @@ class ReportController extends Controller
             ')
             ->first();
 
-        $totalOrders = Order::where('status', 'paid')
+        $orderTotals = Order::where('status', 'paid')
             ->whereBetween('created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->count();
-
-        $totalItems = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->where('orders.status', 'paid')
-            ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
-            ->whereBetween('orders.created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->sum('order_items.quantity');
+            ->selectRaw('COUNT(*) as total_orders, COUNT(DISTINCT user_id) as total_customers')
+            ->first();
+        $totalOrders    = (int) $orderTotals->total_orders;
+        $totalCustomers = (int) $orderTotals->total_customers;
 
         // ===== COGS & PROFIT =====
         // Modal terjual = jumlah item × harga modal saat transaksi (snapshot).
         // Item tanpa cost (produk lama / belum diisi) dihitung 0.
-        $totalCogs = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
+        $itemTotals = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             ->where('orders.status', 'paid')
             ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
             ->whereBetween('orders.created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->selectRaw('COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs')
-            ->value('cogs');
+            ->selectRaw('
+                COALESCE(SUM(order_items.quantity), 0) as items,
+                COALESCE(SUM(order_items.quantity * order_items.cost), 0) as cogs
+            ')
+            ->first();
+        $totalItems = $itemTotals->items;
+        $totalCogs  = $itemTotals->cogs;
 
         $totalRevenue = (float) ($summary->total_revenue ?? 0);
         $grossProfit  = $totalRevenue - (float) $totalCogs;
         $profitMargin = $totalRevenue > 0 ? (float) round(($grossProfit / $totalRevenue) * 100, 1) : 0.0;
-
-        $totalCustomers = Order::where('status', 'paid')
-            ->whereBetween('created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
-            ->distinct('user_id')
-            ->count('user_id');
 
         $paymentBreakdown = Transaction::where('status', 'settlement')
             ->whereBetween('paid_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])

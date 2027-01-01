@@ -649,3 +649,12 @@
 - Command `tenants:reencrypt-keys` (`--dry-run` tersedia) mengenkripsi ulang `tenants.midtrans_server_key`; dijalankan otomatis oleh `entrypoint.sh` selama `APP_PREVIOUS_KEYS` terisi. Diuji di `ReencryptTenantKeysTest`.
 - **Belum**: penggantian kunci di production, menunggu backend aktif. Langkah: `backend/docs/ROTASI_APP_KEY.md`.
 - Backend yang ter-deploy terakhir masih versi PR #51 (13 Des). Setelah service aktif, deploy `main` terbaru lalu cek migration `art`.
+
+## 1 Januari 2027, Backend aktif lagi + optimasi (branch `perf/optimasi-backend`)
+
+- Kuota Render reset, backend aktif lagi 08.04 WIB. `main` (PR #69) sudah di-deploy, migration kolom `art` DONE. `kostku-app` di-suspend.
+- **Kuota**: UptimeRobot membuat backend hidup 24 jam (744 dari ±750 jam per bulan), jadi service gratis lain di workspace yang sama hampir tidak punya jatah.
+- **Optimasi (belum di-deploy)**: OPcache + `docker/php.ini` dipakai di image, pool PHP-FPM 8 worker (`docker/fpm-pool.conf`), koneksi DB persisten (`DB_PERSISTENT`, default aktif di `entrypoint.sh`), gambar `/api/media` di-cache browser 1 tahun, layer Composer di Docker bisa dipakai ulang, query laporan penjualan berkurang 2, tutup shift tidak lagi memuat semua order.
+- **Queue**: `retry_after` 90 → 330 (harus lebih besar dari timeout worker 300), worker otomatis hidup lagi kalau berhenti.
+- **Seeder tidak lagi jalan tiap server start.** Untuk database baru: set env `RUN_SEEDER=true` sekali, lalu hapus.
+- Suite backend 424 tes lulus. Image Docker belum di-build di lokal (Docker tidak terpasang), jadi cek log build Render saat deploy.
