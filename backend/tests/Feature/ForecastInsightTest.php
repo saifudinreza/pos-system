@@ -32,7 +32,7 @@ class ForecastInsightTest extends TestCase
     private function seedOrders(Tenant $tenant, int $count, float $amount): void
     {
         for ($i = 0; $i < $count; $i++) {
-            $at = now()->subDays(rand(1, 20));
+            $at = now()->subDays(1 + $i % 20);
             $this->seedPaidOrder($tenant, $amount, $at, $at);
         }
     }
