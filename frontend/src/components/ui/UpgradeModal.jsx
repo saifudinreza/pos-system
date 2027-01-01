@@ -70,7 +70,7 @@ export default function UpgradeModal() {
   const user = useAuthStore((s) => s.user);
 
   const plan = user?.effective_plan ?? user?.subscription_plan ?? "free";
-  const isCashier = user?.role === "kasir";
+  const canBuy = user?.role === "admin"; // backend hanya menerima admin
   const copy = feature ? getCopy(feature, plan) : null;
 
   useEffect(() => {
@@ -101,7 +101,7 @@ export default function UpgradeModal() {
           </div>
         </div>
 
-        {isCashier ? (
+        {!canBuy ? (
           <p className="text-sm font-semibold text-brand-black/70 border-2 border-dashed border-brand-black/30 p-3">
             Upgrade paket dilakukan oleh pemilik atau admin toko. Hubungi mereka untuk membuka fitur ini.
           </p>

@@ -35,9 +35,8 @@ class AuthController extends Controller
     // Body: { name, email, password, phone?, store_name? }
     // =============================================================
     /**
-     * Daftar akun baru. Kalau nama toko sudah ada, user bergabung ke tenant
-     * itu sebagai kasir; kalau belum ada, tenant baru dibuat dan user jadi
-     * admin. Balas 201 + token Sanctum.
+     * Daftar akun baru: selalu membuat toko baru dan user jadi adminnya. Nama
+     * toko yang sudah dipakai ditolak 422. Balas 201 + token Sanctum.
      *
      * @param Request $request Data registrasi ter-validasi
      * @return JsonResponse 201 { message, data: { user, token, is_new_store } }
