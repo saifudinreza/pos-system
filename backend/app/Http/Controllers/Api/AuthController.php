@@ -367,7 +367,8 @@ class AuthController extends Controller
             $tenantData = [];
             if (isset($validated['store_name']))           $tenantData['name']                = $validated['store_name'];
             if (array_key_exists('store_description', $validated)) $tenantData['description'] = $validated['store_description'];
-            if (array_key_exists('midtrans_server_key', $validated)) $tenantData['midtrans_server_key'] = $validated['midtrans_server_key'];
+            // Form tidak pernah menerima server key, jadi kosong = tidak diubah (bukan dihapus)
+            if (! empty($validated['midtrans_server_key'])) $tenantData['midtrans_server_key'] = $validated['midtrans_server_key'];
             if (array_key_exists('midtrans_client_key', $validated)) $tenantData['midtrans_client_key'] = $validated['midtrans_client_key'];
             if (array_key_exists('midtrans_is_production', $validated)) $tenantData['midtrans_is_production'] = $validated['midtrans_is_production'];
             if (isset($validated['tax_enabled'])) $tenantData['tax_enabled'] = $validated['tax_enabled'];

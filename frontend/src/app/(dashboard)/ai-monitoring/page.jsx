@@ -171,7 +171,7 @@ export default function AiMonitoringPage() {
   // Hanya developer: endpoint /ai/stats menolak peran lain
   const role = useAuthStore((s) => s.user?.role);
 
-  useEffect(() => { if (role === "developer") fetchStats(); }, [role]);
+  useEffect(() => { if (role === "developer") void fetchStats(); }, [role]);
 
   if (role && role !== "developer") return (
     <p className="py-24 text-center font-black">Halaman ini hanya untuk Developer.</p>
