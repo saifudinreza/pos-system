@@ -149,11 +149,11 @@ class ShiftController extends Controller
             'verified_by'           => ['nullable', 'string', 'max:100'],
         ]);
 
-        $paidOrders = Order::where('shift_id', $shift->id)
+        $paidOrderIds = Order::where('shift_id', $shift->id)
             ->where('status', 'paid')
-            ->get();
+            ->pluck('id');
 
-        $cashTotal = Transaction::whereIn('order_id', $paidOrders->pluck('id'))
+        $cashTotal = Transaction::whereIn('order_id', $paidOrderIds)
             ->where('payment_method', 'cash')
             ->where('status', 'settlement')
             ->sum('amount');

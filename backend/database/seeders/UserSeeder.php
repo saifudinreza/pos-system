@@ -57,16 +57,17 @@ class UserSeeder extends Seeder
         }
 
         // Hubungkan/pindahkan user nabila@gmail.com ke tenant Maung Store ini
-        User::updateOrCreate(
-            ['email' => 'nabila@gmail.com'],
-            [
-                'tenant_id' => $maungTenant->id,
-                'name'      => 'Nabila',
-                'password'  => Hash::make('nabila123'),
-                'role'      => 'admin',
-                'is_active' => true,
-            ]
-        );
+        // Sandi hanya diisi untuk akun BARU, tidak pernah mereset akun yang ada.
+        // Repo ini publik: di production sandinya acak, atur lewat "Lupa password".
+        $nabila = User::firstOrNew(['email' => 'nabila@gmail.com']);
+        $nabila->tenant_id = $maungTenant->id;
+        $nabila->role      = 'admin';
+        $nabila->is_active = true;
+        if (! $nabila->exists) {
+            $nabila->name     = 'Nabila';
+            $nabila->password = Hash::make(app()->isProduction() ? Str::random(40) : 'nabila123');
+        }
+        $nabila->save();
 
         // 3. Bersihkan tenant duplikat kosong 'Nabila Store' (slug: nabila-store) jika ada
         Tenant::where('slug', 'nabila-store')

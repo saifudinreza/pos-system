@@ -33,6 +33,9 @@ DB_PORT="${DB_PORT:-3306}"
 DB_DATABASE="${DB_DATABASE}"
 DB_USERNAME="${DB_USERNAME}"
 DB_PASSWORD="${DB_PASSWORD}"
+# Pakai ulang koneksi DB antar request (hemat handshake TLS ke TiDB).
+# Set DB_PERSISTENT=false di Render untuk mematikan.
+DB_PERSISTENT="${DB_PERSISTENT:-true}"
 
 # SSL koneksi DB (TiDB Cloud butuh TLS). MYSQL_ATTR_SSL_VERIFY_SERVER_CERT
 # dipakai config/database.php via filter_var(), nilai "false" artinya TLS
@@ -128,16 +131,18 @@ rm -rf /var/www/html/public/storage
 ln -sf /var/www/html/storage/app/public /var/www/html/public/storage
 echo " Storage symlink created: public/storage → storage/app/public"
 
-# Clear cache lama lalu cache ulang
-php artisan config:clear
-php artisan route:clear
+# config:cache & route:cache menimpa cache lama, tidak perlu clear dulu
 php artisan config:cache
 php artisan route:cache
 echo " Config & routes cached"
 
-# Jalankan migration & seeder
 php artisan migrate --force 2>&1 || echo " Migration warning (non-fatal)"
-php artisan db:seed --force 2>&1 || echo " Seeder warning (non-fatal)"
+
+# Seeder HANYA untuk database baru: set RUN_SEEDER=true sekali, lalu hapus lagi.
+# Jangan dijalankan tiap start, seeder menulis ulang data toko & akun.
+if [ "${RUN_SEEDER:-false}" = "true" ]; then
+    php artisan db:seed --force 2>&1 || echo " Seeder warning (non-fatal)"
+fi
 
 # Masa penggantian APP_KEY: enkripsi ulang key Midtrans tenant dengan kunci baru.
 # Aman diulang tiap start; berhenti jalan setelah APP_PREVIOUS_KEYS dikosongkan.
@@ -150,7 +155,8 @@ echo " Laravel ready"
 # kirim WhatsApp (webhook Midtrans) & panggilan AI (Groq/OpenRouter) supaya
 # tidak menahan worker PHP-FPM. Connection mengikuti QUEUE_CONNECTION dari .env
 # (database, atau redis kalau REDIS_URL tersedia).
-php artisan queue:work --tries=3 --timeout=300 &
+# Diulang dalam loop supaya worker hidup lagi kalau berhenti atau crash.
+(while true; do php artisan queue:work --tries=3 --timeout=300 --max-time=3600 || true; sleep 2; done) &
 echo " Queue worker started"
 
 # Scheduler: menurunkan paket ke Free saat langganan berakhir (subscriptions:expire,

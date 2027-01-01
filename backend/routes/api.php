@@ -37,7 +37,11 @@ Route::get('/media/{path}', function (string $path) {
     if (! \Illuminate\Support\Facades\Storage::disk($disk)->exists($path)) {
         abort(404);
     }
-    return \Illuminate\Support\Facades\Storage::disk($disk)->response($path);
+    // Nama file unggahan acak & tidak pernah ditimpa, jadi aman di-cache lama:
+    // browser tidak meminta gambar yang sama dua kali ke worker PHP-FPM.
+    return \Illuminate\Support\Facades\Storage::disk($disk)->response($path, null, [
+        'Cache-Control' => 'public, max-age=31536000, immutable',
+    ]);
 })->where('path', '.*');
 // ↑ Endpoint ini bebas diakses siapa saja tanpa token (URL R2 tidak pernah
 //   diekspos langsung ke browser, gambar produk selalu lewat proxy ini)
