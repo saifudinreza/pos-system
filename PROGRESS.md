@@ -6,7 +6,7 @@
 
 ## Status Terakhir
 
-- Tanggal: 27 Desember 2026 (lihat entri terbawah untuk pekerjaan terbaru; terakhir: logo baru di video demo, branch `feat/video-logo-baru`)
+- Tanggal: 1 Januari 2027. Mulai dari entri "Ringkasan perbaikan QA dan urutan rilis" di bawah.
 - Database: **100% TERMIGRASI & TERISI (SEEDED) KE TIDB CLOUD!** (Cluster: `kasirai-db`, Host: `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`, SSL Active).
 - Git: Terakhir commit `docs & config: update database ssl settings and tidb migration progress`.
 - Backend Deployment: **Render.com** (bukan Railway/Fly), blueprint `render.yaml` + `backend/.dockerignore` + fix entrypoint env sudah siap di repo. **Sudah di-deploy & live (dikonfirmasi user).**
@@ -659,6 +659,29 @@
 - **Seeder tidak lagi jalan tiap server start.** Untuk database baru: set env `RUN_SEEDER=true` sekali, lalu hapus.
 - Suite backend 424 tes lulus. Image Docker belum di-build di lokal (Docker tidak terpasang), jadi cek log build Render saat deploy.
 
+## 1 Januari 2027, Ringkasan perbaikan QA dan urutan rilis (tracker #103)
+
+**Live di production**
+- Laba tanpa PPN, hari dan jam toko memakai WIB, PPN bisa dimatikan per toko, void dengan PIN toko, admin mengelola kasirnya sendiri (PR #105 sampai #122).
+- Semua metode bayar Midtrans dikenali, yang tidak dikenal tersimpan sebagai `other` (PR #132, migration `2027_01_01_000003`).
+- Aturan akses (PR #145, #147): nama toko yang sudah dipakai ditolak saat daftar, kasir hanya ditambahkan admin, langganan hanya untuk admin dan tidak mengubah peran, akun selain developer wajib punya toko.
+- Struk WhatsApp dari tombol kasir lewat `POST /api/orders/{id}/receipt`, memakai `FONNTE_TOKEN` di Render. Batas per hari 300 per toko dan 3 per order (`config/services.php`).
+- CI GitHub Actions: backend di SQLite dan MySQL 8, build frontend, SonarCloud.
+
+**Menunggu rilis, merge berurutan**
+#123 cookie login → #124 stok opname → #125 impor produk → #126 scan barcode → #128 parkir pesanan → #129 diskon → #131 kasbon → #133 gabung Pesanan dan Transaksi → #141 uji isolasi → #148 urungkan hapus → #150 istilah Indonesia.
+- Gabungan semuanya: 606 tes backend lulus, build lulus. **Belum dicoba di browser, HP, scanner, atau printer.**
+- #123 mengeluarkan semua pengguna dari sesi lama. Rilis di luar jam jualan, setelah 7 langkah cek preview di komentar PR-nya.
+- Tunggu backend live sebelum merge berikutnya. Di log Render tidak boleh ada "Migration warning".
+
+**Menunggu pemilik**
+- Token Fonnte baru di Render, lalu hapus `FONNTE_TOKEN` di Vercel.
+- Isi PIN void di Profil. Void pesanan lunas ditolak sampai PIN ada.
+- Keputusan: batas kasir per paket (#146), koreksi cicilan dan hapus utang (#140).
+- Uji manual di komentar issue #102.
+
+**Pekerjaan berikutnya:** #139 (tagihan digital lama tetap aktif setelah "Tandai Lunas"), #109, #127, #151.
+
 ## 1 Januari 2027, Audit UI: dashboard, wawasan AI, landing (#134, #135, #136)
 
 - **Live** lewat PR #143, #142, #144. Tanpa migration dan env baru.
@@ -672,6 +695,6 @@
 
 ## 1 Januari 2027, Perbaikan QA: #76, #81, #83, #82, #89, #91, #95, #80
 
-- Delapan PR bertumpuk (#110 sampai PR validasi produk), dasar `main`. **Merge berurutan setelah #107.** Belum ada yang di-merge.
+- **Live** lewat PR #110 sampai #122.
 - Isi: margin dari harga jual, filter stok menipis dari tautan, saran uang tunai, label kuota AI, detail Midtrans hanya untuk pembayaran digital, klaim paket yang belum ada dihapus, jumlah keranjang bisa diketik, validasi form produk berbahasa Indonesia.
 - Suite backend 474 tes lulus, `npm run build` lulus. **Belum dicek di browser**, lihat "Cek manual" di tiap PR.
