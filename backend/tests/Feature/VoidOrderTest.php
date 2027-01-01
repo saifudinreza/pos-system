@@ -244,11 +244,11 @@ class VoidOrderTest extends TestCase
 
     // ── notifikasi Midtrans (sesudah diverifikasi SDK) ──
 
-    private function notify(Transaction $trx, string $status, ?string $orderId = null): void
+    private function notify(Transaction $trx, string $status, ?string $orderId = null, string $type = 'qris'): void
     {
         $data = [
             'order_id' => $orderId ?? $trx->midtrans_order_id, 'transaction_status' => $status,
-            'payment_type' => 'qris', 'fraud_status' => 'accept', 'transaction_id' => 'mid-1',
+            'payment_type' => $type, 'fraud_status' => 'accept', 'transaction_id' => 'mid-1',
         ];
         $notification = new class($data) {
             public function __construct(private array $data) {}
@@ -282,6 +282,20 @@ class VoidOrderTest extends TestCase
         $this->notify($trx, 'cancel');
         $this->assertSame('cancelled', $order->fresh()->status);
         $this->assertSame(10, $this->product->fresh()->stock);
+    }
+
+    public function test_every_midtrans_method_settles_the_order(): void
+    {
+        Queue::fake();
+        foreach (['shopeepay' => 'shopeepay', 'echannel' => 'echannel', 'cstore' => 'cstore', 'metode_baru' => 'other'] as $type => $saved) {
+            $order = $this->pending(1);
+            $trx   = $this->midtrans($order, "MT-{$type}");
+
+            $this->notify($trx, 'settlement', null, $type);
+
+            $this->assertSame('paid', $order->fresh()->status);
+            $this->assertSame($saved, $trx->fresh()->payment_method);
+        }
     }
 
     public function test_expired_payment_cancels_pending_order(): void

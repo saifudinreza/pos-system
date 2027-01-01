@@ -213,42 +213,6 @@ function ReceiptModal({ isOpen, data, onClose }) {
   if (!data) return null;
 
   /**
-   * buildWhatsAppText, Susun teks struk berformat WhatsApp (bold via *).
-   * Struk disusun baris demi baris supaya rapi di tampilan chat.
-   */
-  const buildWhatsAppText = () => {
-    const SEP   = "━━━━━━━━━━━━━━━━━━━━";
-    const store = data.store_name ?? "KasirAI";
-    let t = "";
-
-    t += `*${store}*\n`;
-    t += `Struk Pembelian\n`;
-    t += `${SEP}\n`;
-    t += `No. Order  : *${data.order_number}*\n`;
-    t += `Tanggal    : ${data.date}\n`;
-    t += `Kasir      : ${data.kasir}\n`;
-    t += `${SEP}\n`;
-    data.items.forEach((i) => {
-      t += `${i.name}\n`;
-      t += `  ${i.quantity} x ${formatCurrency(i.price)} = ${formatCurrency(i.price * i.quantity)}\n`;
-    });
-    t += `${SEP}\n`;
-    t += `Subtotal    : ${formatCurrency(data.subtotal)}\n`;
-    if (data.tax > 0) t += `PPN 11%     : ${formatCurrency(data.tax)}\n`;
-    t += `${SEP}\n`;
-    t += `*TOTAL*      : *${formatCurrency(data.total)}*\n`;
-    t += `${SEP}\n`;
-    t += `Pembayaran  : ${data.payment_method} (Lunas)\n`;
-    t += `Bayar       : ${formatCurrency(data.cash)}\n`;
-    if (data.change > 0) t += `Kembalian   : *${formatCurrency(data.change)}*\n`;
-    t += `${SEP}\n`;
-    t += `Terima kasih sudah berbelanja di ${store}.\n`;
-    t += `Sampai jumpa lagi!`;
-
-    return t;
-  };
-
-  /**
    * handlePrint, Cetak struk: buka jendela baru, tulis HTML struk polos
    * (monospace, mirip struk thermal), lalu auto window.print() + close.
    */
@@ -285,29 +249,19 @@ function ReceiptModal({ isOpen, data, onClose }) {
   };
 
   /**
-   * handleWhatsApp, Kirim struk ke WhatsApp customer via endpoint proxy
-   * /api/send-whatsapp (backend pegang token Fonnte, tidak pernah ke browser).
-   * Nomor dinormalisasi: hanya digit, kosong → peringatan.
+   * handleWhatsApp, Minta backend mengirim struk ke nomor HP yang tersimpan
+   * di order. Order offline baru bisa dikirim setelah tersinkron.
    */
   const handleWhatsApp = async () => {
-    const phone = (data.customer_phone ?? "").replace(/\D/g, "");
-    if (!phone) return toast("Nomor HP pelanggan belum diisi di kolom No. HP.", "error");
+    if (!data.customer_phone) return toast("Nomor HP pelanggan belum diisi di kolom No. HP.", "error");
+    if (!data.order_id) return toast("Transaksi belum terkirim ke server. Coba lagi setelah tersinkron.", "error");
 
     setSending(true);
     try {
-      const res = await fetch("/api/send-whatsapp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: phone, message: buildWhatsAppText() }),
-      });
-      const json = await res.json();
-      if (json.status) {
-        toast("Struk terkirim ke WhatsApp pelanggan.", "success");
-      } else {
-        toast("Gagal kirim: " + (json.reason ?? "Cek token Fonnte di server."), "error");
-      }
+      const res = await orderService.sendReceipt(data.order_id);
+      toast(res.message, "success");
     } catch (err) {
-      toast("Gagal kirim WhatsApp: " + err.message, "error");
+      toast(getErrorMessage(err), "error");
     } finally {
       setSending(false);
     }
@@ -1326,6 +1280,7 @@ export default function KasirPage() {
   const buildReceipt = (orderRes, cashAmount, paymentMethod) => ({
     store_name:     user?.tenant_name ?? "KasirAI",
     order_number:   orderRes.data?.order_number ?? orderRes.order?.order_number ?? orderRes.order_number ?? "-",
+    order_id:       orderRes.data?.id ?? orderRes.order?.id ?? null,
     // Order offline: nomor sementara (OFF-xxxx) sampai tersinkron ke server
     pending_sync:   !!orderRes.pending_sync,
     kasir:          user?.name ?? "Kasir",
@@ -1403,7 +1358,7 @@ export default function KasirPage() {
     const synced = await getOutboxEntry(entry.client_uuid);
     if (synced?.status === "done" && synced.order_number) {
       setReceiptData((r) => (r && r.order_number === entry.local_number
-        ? { ...r, order_number: synced.order_number, pending_sync: false } : r));
+        ? { ...r, order_id: synced.order_id, order_number: synced.order_number, pending_sync: false } : r));
       loadCurrentShift();
     }
   };
