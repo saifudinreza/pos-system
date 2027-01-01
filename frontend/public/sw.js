@@ -19,10 +19,10 @@
 // Dikecualikan dari middleware.js (matcher) supaya tidak di-redirect ke /login.
 // ============================================================
 
-const VERSION      = "v2";
+const VERSION      = "v3";
 const PAGE_CACHE   = `kasirai-pages-${VERSION}`;
 const STATIC_CACHE = `kasirai-static-${VERSION}`;
-const MEDIA_CACHE  = `kasirai-media-${VERSION}`;
+const MEDIA_CACHE  = "kasirai-media-v2"; // gambar produk tidak perlu diunduh ulang
 const KEEP = [PAGE_CACHE, STATIC_CACHE, MEDIA_CACHE];
 const MEDIA_LIMIT  = 300;
 const OFFLINE_URL  = "/offline.html";
@@ -31,6 +31,8 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(PAGE_CACHE)
       .then((cache) => cache.addAll([OFFLINE_URL, "/manifest.webmanifest"]))
+      // Versi baru terpasang saat aplikasi dibuka online: simpan /kasir terbaru
+      .then(() => cacheKasir().catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -38,12 +40,40 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith("kasirai-") && !KEEP.includes(k)).map((k) => caches.delete(k))
-      ))
+      .then(async (keys) => {
+        const old = keys.filter((k) => k.startsWith("kasirai-") && !KEEP.includes(k));
+        await carryOver(old);
+        await Promise.all(old.map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim())
   );
 });
+
+/** Simpan halaman /kasir beserta file JS/CSS-nya, supaya bisa dibuka offline. */
+async function cacheKasir() {
+  const response = await fetch("/kasir", { credentials: "same-origin", cache: "no-store" });
+  if (!response.ok || response.redirected) return; // belum login
+  const html = await response.clone().text();
+  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s]+\.(?:js|css)/g));
+  const statics = await caches.open(STATIC_CACHE);
+  await Promise.allSettled([...assets].map((asset) => statics.add(asset)));
+  await (await caches.open(PAGE_CACHE)).put("/kasir", response);
+}
+
+// Pindahkan isi cache versi lama: file statis selalu (namanya ber-hash), halaman
+// /kasir hanya kalau yang baru belum berhasil diambil.
+async function carryOver(oldNames) {
+  const pages = await caches.open(PAGE_CACHE);
+  const statics = await caches.open(STATIC_CACHE);
+  for (const name of oldNames) {
+    const old = await caches.open(name);
+    for (const request of await old.keys()) {
+      const url = new URL(request.url);
+      const target = url.pathname === "/kasir" ? pages : url.pathname.endsWith(".html") || url.pathname.endsWith(".webmanifest") ? null : statics;
+      if (target && !(await target.match(request))) await target.put(request, await old.match(request));
+    }
+  }
+}
 
 // Pesan dari aplikasi:
 //  - CACHE_KASIR : simpan /kasir sekarang. Perlu karena kasir sering dibuka lewat
@@ -51,11 +81,7 @@ self.addEventListener("activate", (event) => {
 //  - CLEAR_PAGES : logout, hapus salinan halaman
 self.addEventListener("message", (event) => {
   if (event.data?.type === "CACHE_KASIR") {
-    event.waitUntil(fetch("/kasir", { credentials: "same-origin" }).then(async (response) => {
-      if (response.ok && !response.redirected) {
-        await (await caches.open(PAGE_CACHE)).put("/kasir", response);
-      }
-    }).catch(() => {}));
+    event.waitUntil(cacheKasir().catch(() => {}));
     return;
   }
   if (event.data?.type === "CLEAR_PAGES") {

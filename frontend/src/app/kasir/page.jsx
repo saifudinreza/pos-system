@@ -60,6 +60,7 @@ import useCartStore       from "@/stores/cartStore";
 import { reconcileCart }  from "@/lib/cartStorage";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
+import { goToLogin }      from "@/lib/session";
 import { cashSuggestions, formatCurrency, getErrorMessage, productErrors } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
@@ -1375,6 +1376,8 @@ export default function KasirPage() {
     } catch (err) {
       setPaying(false);
       toast("Gagal menyimpan transaksi di perangkat: " + (err?.message ?? err), "error");
+      // Keranjang tetap tersimpan; kasir diarahkan masuk lagi
+      if (err?.code === "ERR_SESSION") goToLogin();
       return;
     }
 

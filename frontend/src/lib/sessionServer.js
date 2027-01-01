@@ -10,15 +10,26 @@
 
 export const COOKIE = "sesi";
 export const LEGACY_COOKIE = "token";
+/** Id user pemilik cookie "sesi", untuk menolak tab yang akunnya sudah diganti. */
+export const USER_COOKIE = "sesi_user";
 
 /** Bentuk token Sanctum: "id|acak". */
 export const TOKEN_SHAPE = /^\d+\|[A-Za-z0-9]+$/;
 
+const valid = (request, name) => {
+  const value = request.cookies.get(name)?.value;
+  return value && TOKEN_SHAPE.test(value) ? value : null;
+};
+
 /** Token dari cookie. Cookie lama didahulukan: kalau masih ada, dia yang terbaru. */
-export function readToken(request) {
-  return [LEGACY_COOKIE, COOKIE]
-    .map((name) => request.cookies.get(name)?.value)
-    .find((value) => value && TOKEN_SHAPE.test(value)) ?? null;
+export const readToken = (request) => valid(request, LEGACY_COOKIE) ?? valid(request, COOKIE);
+
+/** true = cookie dipakai milik akun lain daripada yang disebut tab pengirim. */
+export function isOtherUser(request) {
+  if (valid(request, LEGACY_COOKIE)) return false; // sesi versi lama, tanpa id
+  const owner = request.cookies.get(USER_COOKIE)?.value;
+  const sender = request.headers.get("x-sikasir-user");
+  return !!owner && !!sender && owner !== sender;
 }
 
 /**
@@ -27,7 +38,7 @@ export function readToken(request) {
  */
 export function isForged(request) {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
-  if (request.headers.get("x-requested-with") !== "XMLHttpRequest") return true;
+  if (request.headers.get("x-sikasir") !== "1") return true;
 
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return true;
@@ -41,4 +52,5 @@ export function isForged(request) {
   }
 }
 
-export const forbidden = () => Response.json({ message: "Permintaan ditolak." }, { status: 403 });
+export const forbidden = () =>
+  Response.json({ message: "Permintaan ditolak." }, { status: 403, headers: { "Cache-Control": "no-store" } });
