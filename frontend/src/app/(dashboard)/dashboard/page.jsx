@@ -58,6 +58,7 @@ export default function DashboardPage() {
   // Data untuk checklist onboarding: pernah buka shift? pernah tanya AI?
   const [hasShift, setHasShift] = useState(false);
   const [aiUsed,   setAiUsed]   = useState(false);
+  const [openShift, setOpenShift] = useState(null);
   const user = useAuthStore((s) => s.user);
 
   const showInsights = (res) => {
@@ -126,6 +127,8 @@ export default function DashboardPage() {
     };
     fetchAll();
     try { setAiUsed(window.localStorage.getItem("kasirai_ai_used") === "1"); } catch {}
+
+    shiftService.getCurrent().then((res) => setOpenShift(res?.data ?? null)).catch(() => {});
 
     // Forecast & insight dimuat terpisah (punya state loading sendiri)
     reportService.getForecast()
@@ -217,6 +220,18 @@ export default function DashboardPage() {
 
       {/* ── Panduan langkah awal (hilang otomatis kalau semua selesai) ── */}
       {!loading && <OnboardingChecklist steps={onboardingSteps} />}
+
+      {/* ── Shift lupa ditutup ── (developer melihat lintas toko, jadi dilewati) */}
+      {openShift?.is_stale && role !== "developer" && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-orange-100 text-orange-900">
+          <p className="text-sm font-bold">
+            Shift {openShift.shift_name} yang dibuka {openShift.opened_at} oleh {openShift.user?.name ?? "-"} belum ditutup.
+          </p>
+          <Link href="/kasir?tutup=1" className="shrink-0">
+            <NeoButton size="sm" variant="dark">Tutup shift</NeoButton>
+          </Link>
+        </div>
+      )}
 
       {/* ── Low Stock Alert Banner ── */}
       {!loading && stock.length > 0 && (

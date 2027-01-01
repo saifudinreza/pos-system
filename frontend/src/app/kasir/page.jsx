@@ -907,7 +907,7 @@ function ShiftOpenModal({ isOpen, onClose, onConfirm, user }) {
  * onConfirm(payload) → backend; error ditampilkan bila pencatatan ditolak
  * (mis. masih ada transaksi belum sinkron).
  */
-function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
+function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
   const [closingDenoms, setClosingDenoms] = useState({});
   const [closingTotal, setClosingTotal] = useState(0);   // = saldo fisik laci
   const [pettyCash, setPettyCash] = useState("");
@@ -986,7 +986,7 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
               <p className="font-black">{shift.shift_name} <span className="text-brand-black/40 font-mono">#{shift.shift_number}</span></p>
             </div>
             <div className="p-3 bg-brand-cream border-2 border-brand-black">
-              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Kasir</p>
+              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Dibuka oleh</p>
               <p className="font-black text-xs">{shift.user?.name ?? "-"}</p>
             </div>
           </div>
@@ -1096,9 +1096,8 @@ function ShiftCloseModal({ isOpen, shift, report, onClose, onConfirm }) {
           {/* 6. Validasi (Otorisasi) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 border-2 border-brand-black bg-white">
-              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Ditutup oleh (Kasir)</p>
-              <p className="font-black text-sm mt-0.5">{shift.user?.name ?? "-"}</p>
-              <p className="text-[10px] text-brand-black/40">Tercatat otomatis oleh sistem</p>
+              <p className="text-[10px] font-bold text-brand-black/50 uppercase tracking-wider">Ditutup oleh</p>
+              <p className="font-black text-sm mt-0.5">{user?.name ?? "-"}</p>
             </div>
             <div>
               <label className="text-sm font-bold block mb-1">Diverifikasi oleh (Supervisor)</label>
@@ -1269,6 +1268,13 @@ export default function KasirPage() {
   useEffect(() => {
     if (!shiftLoading && !currentShift) setShiftOpenModal(true);
   }, [shiftLoading, currentShift]);
+
+  // Tombol "Tutup shift" di peringatan dashboard membuka /kasir?tutup=1
+  useEffect(() => {
+    if (!currentShift || new URLSearchParams(window.location.search).get("tutup") !== "1") return;
+    window.history.replaceState(null, "", "/kasir");
+    openCloseModal();
+  }, [currentShift]);
 
 
   // ============================================================
@@ -1772,7 +1778,14 @@ export default function KasirPage() {
             )}
           </section>
 
-          {currentShift && !shiftWithinWindow && (
+          {currentShift?.is_stale && (
+            <div role="alert" className="mt-3 rounded-2xl bg-orange-100 text-orange-900 px-4 py-3 text-sm font-medium flex flex-wrap items-center justify-between gap-3">
+              <span>Shift {currentShift.shift_name} yang dibuka {currentShift.opened_at} belum ditutup. Hitung uang di laci lalu tutup shift.</span>
+              <button type="button" onClick={openCloseModal} disabled={closeReportLoading} className={BTN_MAIN}>Tutup shift</button>
+            </div>
+          )}
+
+          {currentShift && !currentShift.is_stale && !shiftWithinWindow && (
             <p role="alert" className="mt-3 rounded-2xl bg-orange-100 text-orange-900 px-4 py-3 text-sm font-medium">
               Di luar jam shift {currentShift.shift_name} ({currentShift.start_time}–{currentShift.end_time}). Transaksi diblokir. Tutup shift ini untuk melanjutkan.
             </p>
@@ -1918,6 +1931,7 @@ export default function KasirPage() {
       isOpen={shiftCloseModal}
       shift={currentShift}
       report={shiftReport}
+      user={user}
       onClose={() => setShiftCloseModal(false)}
       onConfirm={handleCloseShift}
     />
