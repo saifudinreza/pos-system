@@ -12,7 +12,7 @@
 //   const { products, isLoading } = useProducts({ category_id: 1, search: "ayam" });
 // ============================================================
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import productService from "@/services/productService";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -34,21 +34,26 @@ export function useProducts(initialFilters = {}) {
     ...initialFilters,
   });
 
+  // Nomor request terakhir, supaya respons lama tidak menimpa hasil filter baru
+  const latest = useRef(0);
+
   // --- AMBIL DATA PRODUK ---
   // useCallback: fungsi ini tidak dibuat ulang setiap render,
   // hanya dibuat ulang jika "filters" berubah, optimasi performa
   const fetchProducts = useCallback(async () => {
+    const request = ++latest.current;
     setIsLoading(true);
     setError(null);
     try {
       const data = await productService.getAll(filters);
+      if (request !== latest.current) return;
       // Laravel pagination: data ada di data.data, meta di data.meta
       setProducts(data.data ?? data);
       setMeta(data.meta ?? null);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (request === latest.current) setError(getErrorMessage(err));
     } finally {
-      setIsLoading(false);
+      if (request === latest.current) setIsLoading(false);
     }
   }, [filters]);
 

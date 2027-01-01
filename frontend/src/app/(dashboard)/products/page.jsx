@@ -137,6 +137,11 @@ export default function ProductsPage() {
     window.history.replaceState(null, "", window.location.pathname);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Banner stok menipis di Dashboard: /products?low_stock=true → filter langsung aktif.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("low_stock") === "true") handleStockFilter("low");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** closeModal, Tutup modal & buang preview foto. */
   const closeModal = () => {
     setModal({ open: false, data: null });
@@ -238,6 +243,7 @@ export default function ProductsPage() {
       updateFilters({ low_stock: "true", page: 1 });
     } else {
       updateFilters({ low_stock: undefined, page: 1 });
+      window.history.replaceState(null, "", window.location.pathname);
     }
   };
 
