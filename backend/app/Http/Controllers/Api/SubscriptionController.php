@@ -379,6 +379,8 @@ class SubscriptionController extends Controller
         $user->update(['is_active' => $newActive]);
 
         if (!$newActive) {
+            // Sesi lama ikut dicabut: tidak semua route memeriksa is_active
+            $user->tokens()->delete();
             Subscription::where('user_id', $userId)->where('status', 'active')
                 ->update(['status' => 'suspended']);
         } else {

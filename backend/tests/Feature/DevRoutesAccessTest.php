@@ -68,6 +68,17 @@ class DevRoutesAccessTest extends TestCase
         $this->getJson('/api/dev/tenants')->assertStatus(403);
     }
 
+    public function test_suspending_an_account_ends_its_sessions(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $admin->createToken('pos-token');
+        Sanctum::actingAs($this->userWithRole('developer'));
+
+        $this->patchJson("/api/dev/subscriptions/{$admin->id}/toggle")->assertOk();
+
+        $this->assertSame(0, $admin->tokens()->count());
+    }
+
     public function test_me_exposes_role_and_active_flag_used_by_frontend_gate(): void
     {
         // Middleware frontend membaca data.role dan data.is_active dari GET /api/me
