@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Support\BusinessTime;
 use App\Support\Tax;
+use App\Exceptions\FonnteException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
@@ -13,10 +14,12 @@ use App\Models\Shift;
 use App\Models\Transaction;
 use App\Services\AuditLogService;
 use App\Services\InventoryService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -420,6 +423,39 @@ class OrderController extends Controller
             'message' => 'Status order berhasil diupdate.',
             'data'    => $this->formatOrder($order),
         ], 200);
+    }
+
+    /**
+     * Kirim struk WhatsApp dari tombol di kasir. Nomor tujuan dan isi pesan
+     * diambil dari order yang tersimpan, bukan dari kiriman browser.
+     * POST /api/orders/{id}/receipt
+     *
+     * @param int $id ID order
+     * @return JsonResponse 200 / 404 / 422
+     */
+    public function sendReceipt(WhatsAppService $whatsapp, int $id): JsonResponse
+    {
+        $order = Order::with(['tenant', 'user', 'items.product', 'transaction'])->find($id);
+
+        if (! $order) {
+            return response()->json(['message' => 'Order tidak ditemukan.'], 404);
+        }
+        if ($order->status !== 'paid') {
+            return response()->json(['message' => 'Struk hanya bisa dikirim untuk order yang sudah lunas.'], 422);
+        }
+        if (! $order->customer_phone) {
+            return response()->json(['message' => 'Nomor HP pelanggan belum diisi di order ini.'], 422);
+        }
+
+        try {
+            $whatsapp->sendReceipt($order);
+        } catch (FonnteException $e) {
+            Log::warning("Struk WA gagal dikirim: {$e->getMessage()} | order {$order->order_number}");
+
+            return response()->json(['message' => 'Struk gagal dikirim ke WhatsApp. Periksa nomornya lalu coba lagi.'], 422);
+        }
+
+        return response()->json(['message' => 'Struk terkirim ke WhatsApp pelanggan.']);
     }
 
     // =============================================================

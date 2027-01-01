@@ -29,6 +29,16 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <!-- Nilai tiruan: tes tidak boleh memakai key asli dari .env -->
+        <env name="MIDTRANS_SERVER_KEY" value="tes-server-key"/>
+        <env name="MIDTRANS_CLIENT_KEY" value="tes-client-key"/>
+        <env name="MIDTRANS_IS_PRODUCTION" value="false"/>
+        <env name="GROQ_API_KEY" value="tes"/>
+        <env name="OPENROUTER_API_KEY" value="tes"/>
+        <env name="FONNTE_TOKEN" value="tes"/>
+        <env name="RESEND_API_KEY" value="tes"/>
+        <env name="R2_ACCESS_KEY_ID" value="tes"/>
+        <env name="R2_SECRET_ACCESS_KEY" value="tes"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

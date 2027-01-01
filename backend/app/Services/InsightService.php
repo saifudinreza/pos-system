@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Log;
  */
 class InsightService
 {
+    /** Transaksi minimal tiap minggu sebelum boleh menyimpulkan tren atau produk terlaris. */
+    public const MIN_ORDERS = 10;
+
     /**
      * Generate ulang insight minggu berjalan untuk satu tenant.
      *
@@ -79,7 +82,9 @@ class InsightService
         $weekStart = BusinessTime::now()->startOfWeek()->utc();
         // Minggu dihitung dari hari pembayaran, sama dengan laporan
         $thisWeek = [$weekStart, now()];
-        $lastWeek = [$weekStart->copy()->subWeek(), $weekStart->copy()->subSecond()];
+        // Sampai hari & jam yang sama minggu lalu, supaya minggu yang belum
+        // selesai tidak dibandingkan dengan minggu penuh
+        $lastWeek = [$weekStart->copy()->subWeek(), now()->subWeek()];
 
         // ----- Pendapatan minggu ini vs minggu lalu -----
         $revenueThisWeek = (float) Order::where('tenant_id', $tenantId)
@@ -93,6 +98,14 @@ class InsightService
         $ordersThisWeek = Order::where('tenant_id', $tenantId)
             ->where(Order::settledIn($thisWeek))
             ->count();
+
+        $ordersLastWeek = Order::where('tenant_id', $tenantId)
+            ->where(Order::settledIn($lastWeek))
+            ->count();
+
+        // Data sedikit: angka pembanding tidak dikirim sama sekali ke AI
+        $enoughThisWeek = $ordersThisWeek >= self::MIN_ORDERS;
+        $comparable     = $enoughThisWeek && $ordersLastWeek >= self::MIN_ORDERS && $revenueLastWeek > 0;
 
         // ----- Top produk minggu ini -----
         $topProduct = OrderItem::query()
@@ -118,13 +131,14 @@ class InsightService
         return [
             'periode'             => $weekStart->wib()->locale('id')->isoFormat('D MMMM') . ' - ' . BusinessTime::now()->locale('id')->isoFormat('D MMMM'),
             'revenue_minggu_ini'  => (int) $revenueThisWeek,
-            'revenue_minggu_lalu' => (int) $revenueLastWeek,
-            'perubahan_persen'    => $revenueLastWeek > 0
+            'bisa_dibandingkan'   => $comparable,
+            'revenue_minggu_lalu' => $comparable ? (int) $revenueLastWeek : null,
+            'perubahan_persen'    => $comparable
                 ? round((($revenueThisWeek - $revenueLastWeek) / $revenueLastWeek) * 100, 1)
                 : null,
             'jumlah_order'        => $ordersThisWeek,
             'rata_nilai_order'    => $ordersThisWeek > 0 ? (int) round($revenueThisWeek / $ordersThisWeek) : 0,
-            'produk_terlaris'     => $topProduct ? [
+            'produk_terlaris'     => $enoughThisWeek && $topProduct ? [
                 'nama' => $topProduct->name, 'qty' => (int) $topProduct->qty,
             ] : null,
             'total_produk'        => $totalProducts,
@@ -151,7 +165,9 @@ Aturan:
 - Bahasa Indonesia, ringkas, hangat, dan actionable.
 - Setiap insight: title (maks 6 kata) + body (2-3 kalimat).
 - Stok menipis/habis wajib jadi insight dengan arahan restok.
-- Kalau revenue naik/turun signifikan (>10%), jelaskan polanya dari data.
+- Kalau bisa_dibandingkan true dan pendapatan naik/turun signifikan (>10%), jelaskan polanya dari data. Pembandingnya minggu lalu sampai hari dan jam yang sama.
+- Kalau bisa_dibandingkan false, data masih sedikit: JANGAN menyebut naik, turun, tren, atau persentase. Cukup sebut angkanya apa adanya.
+- Pakai kata \"pendapatan\", bukan \"revenue\". Jangan melebih-lebihkan (mis. \"drastis\", \"luar biasa\").
 - Jawab HANYA JSON array tanpa teks lain, format:
 [{\"type\":\"sales\",\"title\":\"...\",\"body\":\"...\"}, ...]
 - 3 sampai 5 item. type harus salah satu: sales, stock, customer.";
@@ -164,11 +180,34 @@ Aturan:
                 throw new \Exception('Response AI bukan JSON array.');
             }
 
+            if (! $metrics['bisa_dibandingkan']) {
+                $decoded = array_values(array_filter($decoded, fn($i) => ! $this->claimsTrend($i)));
+                if (count($decoded) === 0) {
+                    return $this->fallbackInsights($metrics);
+                }
+            }
+
             return array_slice($decoded, 0, 5);
         } catch (\Throwable $e) {
             Log::warning('Insight AI gagal, memakai fallback templated: ' . $e->getMessage());
             return $this->fallbackInsights($metrics);
         }
+    }
+
+    /**
+     * AI kadang tetap menulis tren walau sudah dilarang. Wawasan stok tidak
+     * diperiksa karena "stok turun" memang wajar.
+     */
+    private function claimsTrend(mixed $insight): bool
+    {
+        if (! is_array($insight) || ($insight['type'] ?? 'sales') === 'stock') {
+            return false;
+        }
+
+        return preg_match(
+            '/\b(naik|turun|meningkat|menurun|peningkatan|penurunan|kenaikan|melonjak|lonjakan|melesat|anjlok|merosot|tumbuh|pertumbuhan|drastis)\b|\d\s*%/iu',
+            ($insight['title'] ?? '') . ' ' . ($insight['body'] ?? '')
+        ) === 1;
     }
 
     /**
@@ -208,15 +247,21 @@ Aturan:
                 $insights[] = [
                     'type'  => 'sales',
                     'title' => "Pendapatan naik {$m['perubahan_persen']}%",
-                    'body'  => "Minggu ini kamu membukukan {$rupiah($m['revenue_minggu_ini'])} dari {$m['jumlah_order']} transaksi, naik dari {$rupiah($m['revenue_minggu_lalu'])} minggu lalu.",
+                    'body'  => "Minggu ini kamu membukukan {$rupiah($m['revenue_minggu_ini'])} dari {$m['jumlah_order']} transaksi, naik dari {$rupiah($m['revenue_minggu_lalu'])} di waktu yang sama minggu lalu.",
                 ];
             } else {
                 $insights[] = [
                     'type'  => 'sales',
                     'title' => "Pendapatan turun " . abs($m['perubahan_persen']) . "%",
-                    'body'  => "Minggu ini {$rupiah($m['revenue_minggu_ini'])} dari {$m['jumlah_order']} transaksi, lebih rendah dari {$rupiah($m['revenue_minggu_lalu'])} minggu lalu. Cek hari mana yang paling sepi di laporan.",
+                    'body'  => "Minggu ini {$rupiah($m['revenue_minggu_ini'])} dari {$m['jumlah_order']} transaksi, lebih rendah dari {$rupiah($m['revenue_minggu_lalu'])} di waktu yang sama minggu lalu. Cek hari mana yang paling sepi di laporan.",
                 ];
             }
+        } elseif ($m['jumlah_order'] > 0) {
+            $insights[] = [
+                'type'  => 'sales',
+                'title' => "{$m['jumlah_order']} transaksi minggu ini",
+                'body'  => "Pendapatan minggu ini {$rupiah($m['revenue_minggu_ini'])}. Perbandingan dengan minggu lalu muncul setelah ada minimal " . self::MIN_ORDERS . ' transaksi di tiap minggu.',
+            ];
         }
 
         if ($m['produk_terlaris']) {
