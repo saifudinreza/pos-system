@@ -20,6 +20,14 @@ export function formatCurrency(amount) {
   }).format(amount);
 }
 
+// --- SARAN UANG TUNAI ---
+// Uang pas, lalu total dibulatkan ke atas ke kelipatan pecahan yang beredar
+// (maksimal 6 tombol karena ada 5 pecahan).
+export function cashSuggestions(total) {
+  const rounded = [5000, 10000, 20000, 50000, 100000].map((p) => Math.ceil(total / p) * p);
+  return [...new Set([total, ...rounded])];
+}
+
 // --- FORMAT TANGGAL ---
 // Contoh: "2024-01-15T10:30:00Z" → "15 Jan 2024"
 export function formatDate(dateString) {

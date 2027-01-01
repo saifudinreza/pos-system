@@ -59,7 +59,7 @@ import shiftService       from "@/services/shiftService";
 import useCartStore       from "@/stores/cartStore";
 import useAuthStore       from "@/stores/authStore";
 import authService        from "@/services/authService";
-import { formatCurrency, getErrorMessage } from "@/lib/utils";
+import { cashSuggestions, formatCurrency, getErrorMessage } from "@/lib/utils";
 import { useDebounce }    from "@/hooks/useDebounce";
 import useUpgradeModalStore from "@/stores/upgradeModalStore";
 import { trackOnce }         from "@/lib/analytics";
@@ -106,9 +106,7 @@ function CashPaymentModal({ total, onConfirm, onClose }) {
   const change  = cash - total;
   const enough  = cash >= total;
 
-  const QUICK = [...new Set([total, Math.ceil(total / 5000) * 5000, 50000, 100000, 200000, 500000])]
-    .filter((v) => v >= total)
-    .slice(0, 6);
+  const QUICK = cashSuggestions(total);
 
   return (
     <>
