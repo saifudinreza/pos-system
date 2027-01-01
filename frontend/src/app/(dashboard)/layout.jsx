@@ -24,11 +24,11 @@
 // Responsif:
 //   - HP/tablet: header lengket + navigasi bawah (BottomNav), AI dibuka sebagai
 //     lembar dari bawah, konten bisa ditarik untuk memuat ulang
-//   - Desktop (lg+): sidebar tetap terlihat, AI panel selalu visible
+//   - Desktop (lg+): sidebar tetap terlihat, AI panel bisa dibuka/ditutup
 // ============================================================
 
 import { Fragment, useState, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Sidebar    from "@/components/layout/Sidebar";
 import Navbar     from "@/components/layout/Navbar";
 import AISidebar  from "@/components/layout/AISidebar";
@@ -36,6 +36,7 @@ import BottomNav  from "@/components/layout/BottomNav";
 import BottomSheet   from "@/components/mobile/BottomSheet";
 import PullToRefresh from "@/components/mobile/PullToRefresh";
 import Toaster       from "@/components/mobile/Toaster";
+import { OPEN_AI_EVENT } from "@/lib/aiPanel";
 import { waitForIdle } from "@/lib/axios";
 import UpgradeModal from "@/components/ui/UpgradeModal";
 import useAuthStore from "@/stores/authStore";
@@ -65,11 +66,9 @@ export default function DashboardLayout({ children }) {
 
   const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const pathname = usePathname();
 
   // Panel AI desktop: pilihan user ("open" | "closed") diingat di localStorage.
-  // Kalau belum pernah memilih, panel terbuka hanya di halaman Dashboard
-  // supaya area kerja kasir dan laporan lebih lega.
+  // Kalau belum pernah memilih, panel tertutup supaya area kerja lebih lega.
   const [aiPref, setAiPref] = useState(null);
   useEffect(() => {
     try { setAiPref(window.localStorage.getItem("kasirai_ai_panel")); } catch {}
@@ -78,7 +77,16 @@ export default function DashboardLayout({ children }) {
     setAiPref(value);
     try { window.localStorage.setItem("kasirai_ai_panel", value); } catch {}
   };
-  const aiDesktopOpen = aiPref ? aiPref === "open" : pathname === "/dashboard";
+  const aiDesktopOpen = aiPref === "open";
+
+  useEffect(() => {
+    const open = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) chooseAiPanel("open");
+      else setAiPanelOpen(true);
+    };
+    window.addEventListener(OPEN_AI_EVENT, open);
+    return () => window.removeEventListener(OPEN_AI_EVENT, open);
+  }, []);
 
   useEffect(() => {
     hydrateFromStorage();
