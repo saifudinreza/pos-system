@@ -156,6 +156,7 @@ class SyncController extends Controller
             // ↑ Hanya pembayaran yang dikonfirmasi kasir. Midtrans butuh internet,
             //   jadi tidak pernah lewat jalur offline.
             'orders.*.shift_id'           => ['nullable', 'integer'],
+            'orders.*.discount'           => ['nullable', 'integer', 'min:0'],
             'orders.*.amount_tendered'    => ['nullable', 'numeric', 'min:0'],
             'orders.*.customer_phone'     => ['nullable', 'string', 'max:20'],
             'orders.*.notes'              => ['nullable', 'string', 'max:500'],

@@ -113,6 +113,12 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
               <span className="font-mono">{formatCurrency(order.subtotal)}</span>
             </div>
           )}
+          {Number(order.discount) > 0 && (
+            <div className="flex justify-between text-xs text-brand-black/50">
+              <span>Diskon</span>
+              <span className="font-mono">-{formatCurrency(order.discount)}</span>
+            </div>
+          )}
           {Number(order.tax) > 0 && (
             <div className="flex justify-between text-xs text-brand-black/50">
               <span>PPN 11%</span>

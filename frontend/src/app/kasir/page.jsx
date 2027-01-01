@@ -227,6 +227,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
     });
     t += `${SEP}\n`;
     t += `Subtotal    : ${formatCurrency(data.subtotal)}\n`;
+    if (data.discount > 0) t += `Diskon      : -${formatCurrency(data.discount)}\n`;
     if (data.tax > 0) t += `PPN 11%     : ${formatCurrency(data.tax)}\n`;
     t += `${SEP}\n`;
     t += `*TOTAL*      : *${formatCurrency(data.total)}*\n`;
@@ -263,6 +264,7 @@ function ReceiptModal({ isOpen, data, onClose }) {
       ${data.items.map((i) => `<div class="b">${i.name}</div><div class="row"><span style="padding-left:8px">${i.quantity} x ${fmt(i.price)}</span><span>${fmt(i.price * i.quantity)}</span></div>`).join("")}
       <div class="sep"></div>
       <div class="row"><span>Subtotal</span><span>${fmt(data.subtotal)}</span></div>
+      ${data.discount > 0 ? `<div class="row"><span>Diskon</span><span>-${fmt(data.discount)}</span></div>` : ""}
       ${data.tax > 0 ? `<div class="row"><span>PPN 11%</span><span>${fmt(data.tax)}</span></div>` : ""}
       <div class="sep"></div>
       <div class="row b"><span>TOTAL</span><span>${fmt(data.total)}</span></div>
@@ -346,6 +348,9 @@ function ReceiptModal({ isOpen, data, onClose }) {
           ))}
           <div className="border-t border-dashed border-brand-black/30 my-2" />
           <div className="flex justify-between text-xs"><span>Subtotal</span><span>{formatCurrency(data.subtotal)}</span></div>
+          {data.discount > 0 && (
+            <div className="flex justify-between text-xs"><span>Diskon</span><span>-{formatCurrency(data.discount)}</span></div>
+          )}
           {data.tax > 0 && (
             <div className="flex justify-between text-xs text-brand-black/60"><span>PPN 11%</span><span>{formatCurrency(data.tax)}</span></div>
           )}
@@ -1004,6 +1009,9 @@ function ShiftCloseModal({ isOpen, shift, report, user, onClose, onConfirm }) {
               <div className="px-4 py-2 bg-brand-black text-white"><p className="font-bold text-xs uppercase">Ringkasan Penjualan</p></div>
               <div className="p-4 space-y-2 text-sm">
                 <div className="flex justify-between"><span>Penjualan Kotor (sebelum PPN)</span><span className="font-mono font-bold">{formatCurrency(sales.gross_sales)}</span></div>
+                {Number(sales.discount) > 0 && (
+                  <div className="flex justify-between"><span>Diskon</span><span className="font-mono font-bold">-{formatCurrency(sales.discount)}</span></div>
+                )}
                 {Number(sales.tax) > 0 && (
                   <div className="flex justify-between"><span>PPN 11%</span><span className="font-mono font-bold">{formatCurrency(sales.tax)}</span></div>
                 )}
@@ -1231,7 +1239,7 @@ export default function KasirPage() {
 
   // Ambil fungsi dan data dari cartStore (Zustand)
   // Destructuring langsung dari store, semua ini reaktif
-  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
+  const { items, addItem, removeItem, deleteItem, setQuantity, getSubtotal, getTaxRate, getTax, getTotal, getDiscount, discount, setDiscount, clearCart, getOrderPayload, notes, setNotes, customerPhone, setCustomerPhone } = useCartStore();
   const user = useAuthStore((s) => s.user);
 
   // ── Katalog dari IndexedDB (lib/offline), bukan langsung dari API ──
@@ -1324,6 +1332,7 @@ export default function KasirPage() {
     items:          [...items],
     // Order digital: angka dari server, karena itu yang ditagih Midtrans
     subtotal:       Number(orderRes.data?.subtotal ?? getSubtotal()),
+    discount:       Number(orderRes.data?.discount ?? getDiscount()),
     tax:            Number(orderRes.data?.tax ?? getTax()),
     total:          Number(orderRes.data?.total ?? getTotal()),
     cash:           cashAmount,
@@ -1375,6 +1384,7 @@ export default function KasirPage() {
         shift_id:        currentShift.id,
         total:           getTotal(),
         tax_rate:        getTaxRate(),
+        discount:        getDiscount(),
       });
     } catch (err) {
       setPaying(false);
@@ -1439,6 +1449,10 @@ export default function KasirPage() {
       showUpgrade("qris");
       return;
     }
+    if (getTotal() <= 0) {
+      toast("Total Rp 0 tidak bisa dibayar digital. Gunakan TUNAI.", "error");
+      return;
+    }
     if (!user?.midtrans_client_key) {
       toast("Midtrans belum dikonfigurasi. Masuk ke Profil → atur Midtrans Client Key & Server Key terlebih dahulu.", "error");
       return;
@@ -1451,6 +1465,7 @@ export default function KasirPage() {
         items: getOrderPayload(),
         notes,
         ...(customerPhone ? { customer_phone: customerPhone } : {}),
+        ...(getDiscount() > 0 ? { discount: getDiscount() } : {}),
       });
       const orderId   = orderRes.data?.id ?? orderRes.order?.id;
       const txRes     = await transactionService.create({ order_id: orderId });
@@ -1739,7 +1754,7 @@ export default function KasirPage() {
       }
       const active = useCartStore.getState();
       if (active.items.length) await parkCart(user.tenant_id, active);
-      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "" });
+      useCartStore.setState({ items: next.items, customerPhone: order.customerPhone ?? "", notes: order.notes ?? "", discount: order.discount ?? null });
       setParkedOpen(false);
       if (next.notice) toast(next.notice, "error");
       // Hapus dari daftar hanya kalau keranjang sudah benar-benar tersimpan
@@ -1860,8 +1875,38 @@ export default function KasirPage() {
           className="w-full h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
         />
 
+        {items.length > 0 && (
+          <div className="flex gap-2">
+            <input
+              type="text" inputMode="numeric" value={discount?.value || ""}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "");
+                const type = discount?.type ?? "amount";
+                setDiscount({ type, value: type === "percent" ? Math.min(Number(digits), 100) : Number(digits) });
+              }}
+              placeholder={discount?.type === "percent" ? "Diskon (%)" : "Diskon (Rp)"} aria-label="Diskon"
+              className="flex-1 min-w-0 h-11 px-3.5 text-sm border-2 border-brand-black bg-white"
+            />
+            <div className="flex gap-1" role="group" aria-label="Jenis diskon">
+              {[["amount", "Rp"], ["percent", "%"]].map(([type, label]) => {
+                const active = (discount?.type ?? "amount") === type;
+                return (
+                  <button key={type} type="button" aria-pressed={active}
+                    onClick={() => { if (!active) setDiscount({ type, value: 0 }); }}
+                    className={`w-11 h-11 rounded-xl text-sm font-semibold ring-1 ring-inset ${active ? "bg-brand-sand ring-brand-black" : "ring-[var(--line)] hover:bg-brand-cream"}`}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <dl className="rounded-2xl bg-brand-cream/70 px-4 py-3 text-[15px]">
           <div className="flex justify-between text-brand-muted"><dt>Subtotal</dt><dd className="font-mono">{formatCurrency(getSubtotal())}</dd></div>
+          {getDiscount() > 0 && (
+            <div className="flex justify-between text-brand-muted"><dt>Diskon</dt><dd className="font-mono">-{formatCurrency(getDiscount())}</dd></div>
+          )}
           {getTax() > 0 && (
             <div className="flex justify-between text-brand-muted"><dt>PPN 11%</dt><dd className="font-mono">{formatCurrency(getTax())}</dd></div>
           )}

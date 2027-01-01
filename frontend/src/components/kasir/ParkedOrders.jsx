@@ -7,8 +7,14 @@ import { useState } from "react";
 import BottomSheet from "@/components/mobile/BottomSheet";
 import { neoButtonClass } from "@/components/ui/NeoButton";
 import { formatCurrency } from "@/lib/utils";
+import { discountAmount } from "@/lib/discount";
 
 const BTN_MAIN = neoButtonClass({ variant: "primary", size: "lg", className: "w-full disabled:opacity-40" });
+
+const afterDiscount = (order) => {
+  const subtotal = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+  return subtotal - discountAmount(subtotal, order.discount);
+};
 
 const defaultName = (order) =>
   order.name || `Pesanan ${new Date(order.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
@@ -53,7 +59,7 @@ export function ParkedList({ isOpen, onClose, orders, busy, onResume, onDelete }
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                 </p>
                 <p className="text-sm font-mono font-bold text-brand-rust">
-                  {formatCurrency(order.items.reduce((s, i) => s + i.price * i.quantity, 0))}
+                  {formatCurrency(afterDiscount(order))}
                 </p>
               </div>
               <button type="button" onClick={() => onDelete(order)} disabled={busy}

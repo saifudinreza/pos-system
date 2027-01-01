@@ -176,7 +176,7 @@ class AiController extends Controller
                 ->where('orders.status', 'paid')
                 ->when($tenantId, fn($q) => $q->where('orders.tenant_id', $tenantId))
                 ->whereBetween('transactions.paid_at', [$start, $end])
-                ->selectRaw('COALESCE(SUM(orders.total - orders.tax), 0) as revenue, COALESCE(SUM(orders.tax), 0) as tax')
+                ->selectRaw('COALESCE(SUM(orders.total - orders.tax), 0) as revenue, COALESCE(SUM(orders.tax), 0) as tax, COALESCE(SUM(orders.discount), 0) as discount')
                 ->first();
             $revenue = (float) $sales->revenue;
 
@@ -196,6 +196,7 @@ class AiController extends Controller
                 'total_revenue' => 'Rp ' . number_format($revenue, 0, ',', '.'),
                 'total_orders'  => $orders,
                 'ppn_dipungut'  => 'Rp ' . number_format((float) $sales->tax, 0, ',', '.'),
+                'total_diskon'  => 'Rp ' . number_format((float) $sales->discount, 0, ',', '.'),
                 'total_modal'   => 'Rp ' . number_format((float) $items->cogs, 0, ',', '.'),
                 'laba_kotor'    => 'Rp ' . number_format($profit, 0, ',', '.'),
                 'margin_persen' => $revenue > 0 ? round($profit / $revenue * 100, 1) : 0,
@@ -211,7 +212,7 @@ class AiController extends Controller
                 products.name,
                 products.sku,
                 SUM(order_items.quantity) as total_terjual,
-                SUM(order_items.subtotal) as total_pendapatan
+                SUM(order_items.subtotal) as penjualan_kotor_sebelum_diskon
             ')
             ->groupBy('products.name', 'products.sku')
             ->orderByDesc('total_terjual')

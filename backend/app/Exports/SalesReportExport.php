@@ -55,6 +55,7 @@ class SalesReportExport extends DefaultValueBinder implements FromCollection, Wi
             'profit'         => $transaction->profit,
             'margin'         => $transaction->margin . '%',
             'paid_at'        => $transaction->paid_at->wib()->format('d M Y H:i'),
+            'discount'       => $transaction->order->discount,
         ])->values();
 
         // Baris ringkasan di bawah data transaksi
@@ -63,6 +64,7 @@ class SalesReportExport extends DefaultValueBinder implements FromCollection, Wi
         $rows->push(['RINGKASAN', null, null, null, null, null, null, null, null]);
         $rows->push(['Pendapatan (tanpa PPN)', null, null, null, $summary['total_revenue'] ?? 0, null, null, null, null]);
         $rows->push(['PPN dipungut', null, null, null, $summary['total_tax'] ?? 0, null, null, null, null]);
+        $rows->push(['Diskon diberikan (sudah dipotong)', null, null, null, $summary['total_discount'] ?? 0, null, null, null, null]);
         $rows->push(['Total COGS', null, null, null, $summary['total_cogs'] ?? 0, null, null, null, null]);
         $rows->push(['Laba Kotor', null, null, null, $summary['gross_profit'] ?? 0, null, null, null, null]);
         $rows->push(['Margin', null, null, null, ($summary['profit_margin'] ?? 0) . '%', null, null, null, null]);
@@ -75,7 +77,7 @@ class SalesReportExport extends DefaultValueBinder implements FromCollection, Wi
      */
     public function headings(): array
     {
-        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal'];
+        return ['No', 'Order Number', 'Customer', 'Metode Bayar', 'Total (Rp)', 'PPN (Rp)', 'COGS (Rp)', 'Laba (Rp)', 'Margin (%)', 'Tanggal', 'Diskon (Rp)'];
     }
 
     /**

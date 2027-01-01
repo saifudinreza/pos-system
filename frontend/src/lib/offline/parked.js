@@ -9,7 +9,7 @@ export async function listParked(tenantId) {
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export function parkCart(tenantId, { items, customerPhone, notes }, name = "") {
+export function parkCart(tenantId, { items, customerPhone, notes, discount }, name = "") {
   if (!tenantId) throw new Error("Akun ini tidak punya toko.");
   return db.parked.add({
     tenant_id: tenantId,
@@ -17,6 +17,7 @@ export function parkCart(tenantId, { items, customerPhone, notes }, name = "") {
     items,
     customerPhone,
     notes,
+    discount,
     created_at: new Date().toISOString(),
   });
 }

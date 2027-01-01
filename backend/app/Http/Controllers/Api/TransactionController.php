@@ -276,29 +276,19 @@ class TransactionController extends Controller
             ], 200);
         }
 
+        // Midtrans menolak nominal 0 (diskon penuh): selesaikan sebagai tunai
+        if ((int) $order->total <= 0) {
+            return response()->json([
+                'message' => 'Total order Rp 0, tidak bisa dibayar digital. Gunakan pembayaran tunai.',
+            ], 422);
+        }
+
         // ===== BUAT TRANSAKSI KE MIDTRANS =====
         $midtransOrderId = $order->order_number . '-' . time();
         // ↑ Tambah timestamp supaya unik kalau order pernah retry
         // Midtrans tidak boleh terima order_id yang sama 2x
 
-        // Format item detail untuk Midtrans
-        $itemDetails = $order->items->map(fn($item) => [
-            'id'       => $item->product_id,
-            'price'    => (int) $item->price,
-            'quantity' => $item->quantity,
-            'name'     => substr($item->product->name, 0, 50),
-            // ↑ Midtrans maksimal 50 karakter untuk nama item
-        ])->toArray();
-
-        // Tambahkan tax sebagai item tersendiri
-        if ((float) $order->tax > 0) {
-            $itemDetails[] = [
-                'id'       => 'TAX',
-                'price'    => (int) $order->tax,
-                'quantity' => 1,
-                'name'     => 'PPN 11%',
-            ];
-        }
+        $itemDetails = self::itemDetails($order);
 
         // Parameter yang dikirim ke Midtrans
         $params = [
@@ -339,6 +329,44 @@ class TransactionController extends Controller
             'snap_token' => $snapToken,
             // ↑ snap_token di root response supaya mudah diambil frontend
         ], 201);
+    }
+
+    /**
+     * Rincian item untuk Midtrans. Jumlahnya harus sama persis dengan
+     * gross_amount (total order).
+     */
+    public static function itemDetails(Order $order): array
+    {
+        // Format item detail untuk Midtrans
+        $itemDetails = $order->items->map(fn($item) => [
+            'id'       => $item->product_id,
+            'price'    => (int) $item->price,
+            'quantity' => $item->quantity,
+            'name'     => substr($item->product->name, 0, 50),
+            // ↑ Midtrans maksimal 50 karakter untuk nama item
+        ])->toArray();
+
+        // Diskon sebagai baris negatif supaya jumlah item sama dengan total
+        if ((float) $order->discount > 0) {
+            $itemDetails[] = [
+                'id'       => 'DISCOUNT',
+                'price'    => -(int) $order->discount,
+                'quantity' => 1,
+                'name'     => 'Diskon',
+            ];
+        }
+
+        // Tambahkan tax sebagai item tersendiri
+        if ((float) $order->tax > 0) {
+            $itemDetails[] = [
+                'id'       => 'TAX',
+                'price'    => (int) $order->tax,
+                'quantity' => 1,
+                'name'     => 'PPN 11%',
+            ];
+        }
+
+        return $itemDetails;
     }
 
     // =============================================================
@@ -747,6 +775,7 @@ class TransactionController extends Controller
                 'order_number' => $order->order_number,
                 'status'       => $order->status,
                 'subtotal'     => $order->subtotal,
+                'discount'     => $order->discount,
                 'tax'          => $order->tax,
                 'total'        => $order->total,
                 'notes'        => $order->notes,

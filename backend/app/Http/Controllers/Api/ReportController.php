@@ -96,6 +96,7 @@ class ReportController extends Controller
                 COUNT(*) as total_transactions,
                 SUM({$net}) as total_revenue,
                 SUM(orders.tax) as total_tax,
+                SUM(orders.discount) as total_discount,
                 SUM(transactions.amount) as total_received,
                 AVG({$net}) as avg_transaction
             ")
@@ -227,6 +228,8 @@ class ReportController extends Controller
                     'total_transactions' => $summary->total_transactions ?? 0,
                     'total_revenue'      => $totalRevenue,
                     'total_tax'          => (float) ($summary->total_tax ?? 0),
+                    // Sudah dipotong dari total_revenue; top_products masih kotor
+                    'total_discount'     => (float) ($summary->total_discount ?? 0),
                     'total_received'     => (float) ($summary->total_received ?? 0),
                     'avg_transaction'    => round($summary->avg_transaction ?? 0, 2),
                     'total_orders'       => $totalOrders,
@@ -375,6 +378,7 @@ class ReportController extends Controller
         $summary = [
             'total_revenue' => round($totalRevenue, 2),
             'total_tax'     => round($transactions->sum(fn($t) => (float) $t->order->tax), 2),
+            'total_discount' => round($transactions->sum(fn($t) => (float) $t->order->discount), 2),
             'total_cogs'    => round($totalCogs, 2),
             'gross_profit'  => round($grossProfit, 2),
             'profit_margin' => $profitMargin,

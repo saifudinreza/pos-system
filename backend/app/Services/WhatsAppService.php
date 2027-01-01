@@ -124,6 +124,9 @@ class WhatsAppService
         $total    = number_format($order->total,    0, ',', '.');
 
         $lines[] = "Subtotal    : Rp {$subtotal}";
+        if ((float) $order->discount > 0) {
+            $lines[] = "Diskon      : -Rp " . number_format($order->discount, 0, ',', '.');
+        }
         if ((float) $order->tax > 0) {
             $lines[] = "PPN 11%     : Rp {$tax}";
         }

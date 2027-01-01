@@ -82,6 +82,11 @@ export default function OrderDetailPage() {
           <div className="flex justify-between text-sm font-semibold">
             <span>Subtotal</span><span className="font-mono">{formatCurrency(order.subtotal)}</span>
           </div>
+          {Number(order.discount) > 0 && (
+            <div className="flex justify-between text-sm font-semibold text-brand-black/60">
+              <span>Diskon</span><span className="font-mono">-{formatCurrency(order.discount)}</span>
+            </div>
+          )}
           {Number(order.tax) > 0 && (
             <div className="flex justify-between text-sm font-semibold text-brand-black/60">
               <span>PPN 11%</span><span className="font-mono">{formatCurrency(order.tax)}</span>

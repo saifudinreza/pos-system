@@ -173,6 +173,13 @@ class OfflineOrderSyncService
         [$shiftId, $shiftFlags] = $this->resolveShift($data['shift_id'] ?? null);
         $flags = array_merge($flags, $shiftFlags);
 
+        // Harga di sistem bisa sudah turun: diskon dibatasi ke subtotal, bukan ditolak.
+        $discountSeen = (int) ($data['discount'] ?? 0);
+        $discount     = min($discountSeen, (int) floor($subtotal));
+        if ($discount < $discountSeen) {
+            $flags[] = ['type' => 'discount_capped', 'discount_seen' => $discountSeen, 'discount' => $discount];
+        }
+
         // Uang sudah diterima memakai tarif di perangkat. Kalau admin mengubah
         // setelan PPN sesudahnya, order tetap mengikuti yang dibayar pelanggan.
         $tenantRate = Tax::rateFor($user->tenant);
@@ -181,8 +188,8 @@ class OfflineOrderSyncService
         if ($taxRate !== $tenantRate) {
             $flags[] = ['type' => 'tax_changed', 'tax_rate' => $taxRate];
         }
-        $tax   = Tax::amount($subtotal, $taxRate);
-        $total = $subtotal + $tax;
+        $tax   = Tax::amount($subtotal - $discount, $taxRate);
+        $total = $subtotal - $discount + $tax;
 
         $customer = Customer::findOrCreateByPhone($data['customer_phone'] ?? null, $user->tenant_id);
 
@@ -194,6 +201,7 @@ class OfflineOrderSyncService
             'order_number'      => Order::generateOrderNumber(),
             'status'            => 'paid',
             'subtotal'          => $subtotal,
+            'discount'          => $discount,
             'tax'               => $tax,
             'total'             => $total,
             'notes'             => $data['notes'] ?? null,

@@ -197,6 +197,12 @@ function TransactionDetailModal({ txId, onClose, onCancelled }) {
                       <span className="font-mono">{formatCurrency(tx.order.subtotal)}</span>
                     </div>
                   )}
+                  {Number(tx.order.discount) > 0 && (
+                    <div className="flex justify-between text-xs text-brand-black/50">
+                      <span>Diskon</span>
+                      <span className="font-mono">-{formatCurrency(tx.order.discount)}</span>
+                    </div>
+                  )}
                   {Number(tx.order.tax) > 0 && (
                     <div className="flex justify-between text-xs text-brand-black/50">
                       <span>PPN 11%</span>

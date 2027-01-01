@@ -172,7 +172,7 @@ function uuid() {
  * @param {{ items: {product_id:number, quantity:number, price:number}[],
  *           payment_method: "cash"|"qris", amount_tendered?: number,
  *           customer_phone?: string, notes?: string, shift_id?: number,
- *           total?: number, tax_rate?: number }} order
+ *           total?: number, tax_rate?: number, discount?: number }} order
  * @returns {Promise<object>} entri outbox (punya client_uuid & local_number)
  */
 export async function enqueueOrder(order) {
@@ -200,6 +200,7 @@ export async function enqueueOrder(order) {
       shift_id:          order.shift_id ?? null,
       // Tarif PPN yang benar-benar dibayar pelanggan (0 atau 0.11)
       tax_rate:          order.tax_rate,
+      discount:          order.discount ?? 0,
       items: order.items.map((i) => ({
         product_id: i.product_id,
         quantity:   i.quantity,
