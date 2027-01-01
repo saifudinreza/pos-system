@@ -23,13 +23,13 @@
         <thead>
             <tr>
                 <th>No</th>
-                <th>Order Number</th>
-                <th>Customer</th>
+                <th>Nomor Pesanan</th>
+                <th>Pelanggan</th>
                 <th>Metode Bayar</th>
                 <th>Total</th>
                 <th>Diskon</th>
                 <th>PPN</th>
-                <th>COGS</th>
+                <th>Modal</th>
                 <th>Laba</th>
                 <th>Margin</th>
                 <th>Tanggal</th>
@@ -58,7 +58,7 @@
         Pendapatan (tanpa PPN): Rp {{ number_format($summary['total_revenue'], 0, ',', '.') }} &nbsp;|&nbsp;
         PPN dipungut: Rp {{ number_format($summary['total_tax'] ?? 0, 0, ',', '.') }} &nbsp;|&nbsp;
         Diskon diberikan: Rp {{ number_format($summary['total_discount'] ?? 0, 0, ',', '.') }} &nbsp;|&nbsp;
-        Total COGS: Rp {{ number_format($summary['total_cogs'], 0, ',', '.') }} &nbsp;|&nbsp;
+        Total Modal: Rp {{ number_format($summary['total_cogs'], 0, ',', '.') }} &nbsp;|&nbsp;
         Laba Kotor: Rp {{ number_format($summary['gross_profit'], 0, ',', '.') }} &nbsp;|&nbsp;
         Margin: {{ $summary['profit_margin'] }}%
     </p>

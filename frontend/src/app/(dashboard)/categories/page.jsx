@@ -129,7 +129,6 @@ export default function CategoriesPage() {
         </div>
       ),
     },
-    { key: "slug",      label: "Slug", render: (v) => <span className="font-mono text-xs text-brand-black/50">{v}</span> },
     ...(isDeveloper ? [{
       key: "tenant", label: "Tenant",
       render: (v) => v?.name ?? <span className="text-brand-black/30">-</span>,

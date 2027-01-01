@@ -30,7 +30,14 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // $tanggal->wib(): salinan di jam toko, dipakai saat menampilkan waktu
+        // (nama bulan bahasa Indonesia, lihat App\Support\TanggalToko)
         \Illuminate\Support\Carbon::macro('wib', function () {
+            return \App\Support\TanggalToko::instance($this)->setTimezone(config('app.business_timezone'));
+        });
+        // Khusus field yang dibaca ulang formatDateTime() di frontend: nama bulan
+        // wajib Inggris, "Des" membuat new Date() gagal (termasuk frontend lama di
+        // cache). Yang dilihat pengguna tetap bahasa Indonesia, dari frontend.
+        \Illuminate\Support\Carbon::macro('wibUntukParse', function () {
             return $this->copy()->setTimezone(config('app.business_timezone'));
         });
 

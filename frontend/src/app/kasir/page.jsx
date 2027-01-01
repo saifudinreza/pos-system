@@ -691,6 +691,10 @@ const CartItem = ({ item, product, onAdd, onRemove, onDelete, onSetQty }) => {
   );
 };
 
+/** "01 Des 2026 23:00", dipakai untuk shift dari cache offline. */
+const formatShiftTime = (d) =>
+  `${d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })} ${d.toTimeString().slice(0, 5)}`;
+
 // Lama tombol "Urungkan" tersedia setelah baris keranjang dihapus
 const UNDO_MS = 8000;
 
@@ -1632,9 +1636,7 @@ export default function KasirPage() {
         setCurrentShift(cached ? {
           ...cached,
           // Format sama dengan ShiftController (d M Y H:i), di jam perangkat
-          opened_at: cached.opened_at
-            ? new Date(cached.opened_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "")
-            : "-",
+          opened_at: cached.opened_at ? formatShiftTime(new Date(cached.opened_at)) : "-",
         } : null);
         setShiftWithinWindow(cached ? isWithinShiftWindow(cached) : true);
       }

@@ -141,6 +141,23 @@ class QaP0Test extends TestCase
         $this->getJson('/api/orders?date_from=2026-12-04&date_to=2026-12-04')->assertJsonCount(0, 'data');
     }
 
+    /** Frontend mem-parse field ini: "Des" akan membuat halaman error. */
+    public function test_tanggal_yang_diparse_frontend_tetap_bahasa_inggris(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-05 10:00', 'Asia/Jakarta')->utc());
+        $this->admin->forceFill(['created_at' => now()])->save();
+        $order = $this->sell();
+        $waktu = '05 Dec 2026 10:00';
+
+        $this->getJson("/api/orders/{$order->id}")
+            ->assertJsonPath('data.created_at', $waktu)
+            ->assertJsonPath('data.transaction.paid_at', $waktu);
+        $this->getJson('/api/transactions')
+            ->assertJsonPath('data.0.paid_at', $waktu)
+            ->assertJsonPath('data.0.created_at', $waktu);
+        $this->getJson('/api/users')->assertJsonPath('data.0.created_at', '05 Dec 2026');
+    }
+
     // ── #93 PPN per toko ──
 
     public function test_admin_can_turn_tax_off(): void

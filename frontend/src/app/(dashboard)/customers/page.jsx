@@ -15,7 +15,7 @@
 // ============================================================
 import { useState, useEffect } from "react";
 import { toast } from "@/stores/toastStore";
-import { Search, RefreshCw, UsersRound } from "lucide-react";
+import { Search, UserRound, UsersRound } from "lucide-react";
 import customerService from "@/services/customerService";
 import NeoButton from "@/components/ui/NeoButton";
 import NeoTable  from "@/components/ui/NeoTable";
@@ -26,7 +26,7 @@ import { formatCurrency, getOrderStatusConfig } from "@/lib/utils";
 // Nomor HP tersimpan format 628xx → tampilkan 08xx untuk dibaca orang
 /** formatPhone, Ubah format nomor HP internal (628xx) jadi tampilan user (08xx). */
 function formatPhone(phone) {
-  if (!phone) return ", ";
+  if (!phone) return "-";
   if (phone.startsWith("62")) return "0" + phone.slice(2);
   return phone;
 }
@@ -81,7 +81,7 @@ export default function CustomersPage() {
       render: (v, row) => (
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-brand-yellow border-2 border-brand-black flex items-center justify-center font-black text-xs shrink-0">
-            {(v ?? formatPhone(row.phone) ?? "?")[0]?.toUpperCase() ?? "?"}
+            {v?.trim() ? v.trim()[0].toUpperCase() : <UserRound size={16} aria-hidden="true" />}
           </div>
           <div>
             <p className="font-bold text-sm leading-tight">{v ?? "Tanpa nama"}</p>
@@ -96,7 +96,7 @@ export default function CustomersPage() {
       label: "Total Nilai",
       render: (v) => <span className="font-black text-sm font-mono">{formatCurrency(v)}</span>,
     },
-    { key: "last_order_at", label: "Terakhir Belanja", render: (v) => <span className="text-xs text-brand-black/60">{v ?? ", "}</span> },
+    { key: "last_order_at", label: "Terakhir Belanja", render: (v) => <span className="text-xs text-brand-black/60">{v ?? "-"}</span> },
     {
       key: "id",
       label: "Aksi",
@@ -135,7 +135,7 @@ export default function CustomersPage() {
             />
           </div>
           <NeoButton onClick={fetchCustomers} disabled={isLoading}>
-            <RefreshCw size={14} className={`${isLoading ? "animate-spin" : ""} inline mr-1`} />
+            <Search size={14} aria-hidden="true" />
             Cari
           </NeoButton>
         </div>
@@ -170,7 +170,7 @@ export default function CustomersPage() {
               </div>
               <div className="border-2 border-brand-black/15 p-3 rounded-md">
                 <p className="text-[10px] font-black uppercase text-brand-black/40">Total Order (lunas)</p>
-                <p className="font-bold text-sm">{detail.summary?.orders_count ?? ", "}</p>
+                <p className="font-bold text-sm">{detail.summary?.orders_count ?? "-"}</p>
               </div>
               <div className="border-2 border-brand-black/15 p-3 rounded-md">
                 <p className="text-[10px] font-black uppercase text-brand-black/40">Total Belanja</p>

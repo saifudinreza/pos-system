@@ -770,7 +770,7 @@ class TransactionController extends Controller
             'status'                  => $transaction->status,
             'amount'                  => $transaction->amount,
             'snap_token'              => $transaction->snap_token,
-            'paid_at'                 => $transaction->paid_at?->wib()->format('d M Y H:i'),
+            'paid_at'                 => $transaction->paid_at?->wibUntukParse()->format('d M Y H:i'),
             'order'                   => $order ? [
                 'id'           => $order->id,
                 'order_number' => $order->order_number,
@@ -795,7 +795,7 @@ class TransactionController extends Controller
                     ])
                     : null,
             ] : null,
-            'created_at' => $transaction->created_at->wib()->format('d M Y H:i'),
+            'created_at' => $transaction->created_at->wibUntukParse()->format('d M Y H:i'),
         ];
     }
 }

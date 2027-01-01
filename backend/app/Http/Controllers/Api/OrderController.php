@@ -773,7 +773,7 @@ class OrderController extends Controller
                 ? [
                     'status'         => $order->transaction->status,
                     'payment_method' => $order->transaction->payment_method,
-                    'paid_at'        => $order->transaction->paid_at?->wib()->format('d M Y H:i'),
+                    'paid_at'        => $order->transaction->paid_at?->wibUntukParse()->format('d M Y H:i'),
                 ]
                 : null,
             // Hanya di daftar (hasil withCount di index)
@@ -788,8 +788,8 @@ class OrderController extends Controller
                     'status'                  => $t->status,
                     'payment_method'          => $t->payment_method,
                     'amount'                  => $t->amount,
-                    'paid_at'                 => $t->paid_at?->wib()->format('d M Y H:i'),
-                    'created_at'              => $t->created_at->wib()->format('d M Y H:i'),
+                    'paid_at'                 => $t->paid_at?->wibUntukParse()->format('d M Y H:i'),
+                    'created_at'              => $t->created_at->wibUntukParse()->format('d M Y H:i'),
                     'midtrans_order_id'       => $t->midtrans_order_id,
                     'midtrans_transaction_id' => $t->midtrans_transaction_id,
                     // Tunai bisa menyimpan snap_token dari percobaan digital yang ditinggalkan
@@ -800,7 +800,7 @@ class OrderController extends Controller
             'kasbon'       => $order->relationLoaded('transaction')
                 ? $order->kasbonSummary($order->transaction?->payment_method)
                 : null,
-            'created_at'   => $order->created_at->wib()->format('d M Y H:i'),
+            'created_at'   => $order->created_at->wibUntukParse()->format('d M Y H:i'),
             'void'         => $order->voided_at ? [
                 'reason' => $order->void_reason,
                 'by'     => $order->voidedBy?->name,

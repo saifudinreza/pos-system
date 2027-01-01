@@ -692,6 +692,12 @@
 
 ## 1 Januari 2027, Keranjang kasir: urungkan hapus dan tombol 44 px (#137, branch `feat/kasir-urungkan`)
 
-- Baris yang dihapus bisa diurungkan (posisi, jumlah, diskon). Batal sendiri setelah dibayar, disimpan, dikosongkan, atau ganti akun. Klik ganda hanya menghapus satu baris (`cartStore`, jeda 400 ms).
+- Baris yang dihapus bisa diurungkan (posisi, jumlah, diskon). Batal sendiri setelah dibayar, disimpan, dikosongkan, atau ganti akun. Klik ganda hanya menghapus satu baris (`cartStore`, jeda 400 ms untuk baris yang bergeser). Tawaran urungkan melayang dan hilang setelah 8 detik.
 - Tombol −, +, hapus 44 px; banner shift lupa ditutup jadi satu-satunya tombol "Tutup shift"; foto produk kotak bersudut bulat; ilustrasi baru rokok, kebutuhan rumah, paket bundling.
 - `npm run build` lulus, logika keranjang dicek dengan skrip Node sementara. **Belum dicek di browser**, termasuk lebar 320 px.
+
+## 1 Januari 2027, Istilah Indonesia dan badge (#138, branch `feat/istilah-badge`)
+
+- `App\Support\TanggalToko`: `$tanggal->wib()->format()` menulis bulan dalam bahasa Indonesia. **Field yang dibaca `formatDateTime()` di frontend (tanggal pesanan, transaksi, pengguna) wajib `wibUntukParse()`** (tetap Inggris), kalau tidak halaman error.
+- Kolom Slug dihapus, badge produk hanya saat bermasalah, ikon dan avatar Pelanggan, tab Laporan pil, "Pilih tanggal", "COGS" jadi "Modal" (termasuk PDF/Excel), tanggal shift offline.
+- 588 tes backend lulus, `npm run build` lulus. **Belum dicek di browser.**

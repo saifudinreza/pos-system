@@ -66,17 +66,24 @@ export function formatDate(dateString) {
 // Contoh: "2024-01-15T10:30:00Z" → "15 Jan 2024, 17.30" (WIB)
 // Backend juga mengirim teks yang SUDAH WIB ("05 Dec 2026 02:30" atau tanpa jam):
 // angkanya tidak boleh digeser, jadi dibaca dan ditulis sama-sama sebagai UTC.
+const BULAN_INGGRIS = { Mei: "May", Agu: "Aug", Okt: "Oct", Des: "Dec" };
+
 export function formatDateTime(dateString) {
   if (!dateString) return "-";
-  const wib = /^\d{1,2} [A-Za-z]{3} \d{4}( \d{2}:\d{2})?$/.exec(dateString);
+  // new Date() tidak mengenal nama bulan Indonesia
+  const text = String(dateString).replace(/\b(Mei|Agu|Okt|Des)\b/, (m) => BULAN_INGGRIS[m]);
+  const wib = /^\d{1,2} [A-Za-z]{3} \d{4}( \d{2}:\d{2})?$/.exec(text);
   const hasTime = !wib || !!wib[1];
+  const date = new Date(wib ? `${text} UTC` : text);
+  // Tanggal tak terbaca: tampilkan apa adanya daripada halaman error
+  if (Number.isNaN(date.getTime())) return String(dateString);
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
     ...(hasTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     timeZone: wib ? "UTC" : "Asia/Jakarta",
-  }).format(new Date(wib ? `${dateString} UTC` : dateString));
+  }).format(date);
 }
 
 // --- TANGGAL LOKAL "YYYY-MM-DD" ---

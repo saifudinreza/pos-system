@@ -49,7 +49,7 @@ const PRESETS = [
   { id: "7d",      label: "7 Hari" },
   { id: "30d",     label: "30 Hari" },
   { id: "monthly", label: "Bulanan" },
-  { id: "custom",  label: "Custom" },
+  { id: "custom",  label: "Pilih tanggal" },
 ];
 
 // ── Tooltip ──────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ export default function ReportsPage() {
       </div>
 
       {/* ── Tabs ── */}
-      <div className="flex border-b-2 border-brand-black">
+      <div className="flex gap-2">
         {[
           { key: "sales", label: "Penjualan" },
           { key: "stock", label: "Stok" },
@@ -277,8 +277,9 @@ export default function ReportsPage() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-5 py-2.5 font-bold text-sm border-b-2 -mb-0.5 transition-colors
-              ${tab === t.key ? "border-brand-black bg-brand-yellow" : "border-transparent hover:bg-brand-yellow/20"}`}
+            aria-pressed={tab === t.key}
+            className={`min-h-[44px] px-5 rounded-full font-semibold text-sm transition-colors
+              ${tab === t.key ? "bg-brand-yellow" : "bg-white ring-1 ring-inset ring-[var(--line)] hover:bg-brand-sand"}`}
           >
             {t.label}
           </button>
@@ -396,7 +397,7 @@ export default function ReportsPage() {
           {sales?.summary && (
             <div className="grid grid-cols-2 [@container_(min-width:560px)]:grid-cols-3 gap-3">
               <StatCard
-                label="Harga Pokok (COGS)"
+                label="Modal"
                 value={formatCurrency(sales.summary.total_cogs ?? 0)}
                 icon={<Package size={20} />}
                 color="black"
@@ -407,7 +408,7 @@ export default function ReportsPage() {
                 value={formatCurrency(sales.summary.gross_profit ?? 0)}
                 icon={<TrendingUp size={20} />}
                 color="green"
-                sub="pendapatan tanpa PPN − COGS"
+                sub="pendapatan tanpa PPN − modal"
               />
               <StatCard
                 label="Margin Laba"

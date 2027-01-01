@@ -385,7 +385,7 @@ class UserController extends Controller
             'role'        => $user->role,
             'phone'       => $user->phone,
             'is_active'   => $user->is_active,
-            'created_at'  => $user->created_at->wib()->format('d M Y'),
+            'created_at'  => $user->created_at->wibUntukParse()->format('d M Y'),
         ];
     }
 }

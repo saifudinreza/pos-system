@@ -25,7 +25,7 @@
                 <th>Nama Produk</th>
                 <th>Kategori</th>
                 <th>Stok</th>
-                <th>Alert</th>
+                <th>Stok Minimum</th>
                 <th>Modal</th>
                 <th>Nilai Stok</th>
                 <th>Status</th>

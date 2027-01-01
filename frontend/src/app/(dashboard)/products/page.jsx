@@ -58,12 +58,12 @@ function generateSku(name) {
 }
 
 /**
- * StockBadge, Badge status stok produk: Habis (0) / Menipis (≤ alert) / Normal.
+ * StockBadge, Badge stok bermasalah saja: Habis (≤ 0) atau Menipis (≤ alert).
  */
 function StockBadge({ stock, stockAlert }) {
-  if (stock === 0)                          return <NeoBadge color="red">Habis</NeoBadge>;
-  if (stock > 0 && stock <= stockAlert)     return <NeoBadge color="orange">Menipis</NeoBadge>;
-  return <NeoBadge color="green">Normal</NeoBadge>;
+  if (stock <= 0)          return <NeoBadge color="red">Habis</NeoBadge>;
+  if (stock <= stockAlert) return <NeoBadge color="orange">Menipis</NeoBadge>;
+  return null;
 }
 
 export default function ProductsPage() {
@@ -316,6 +316,9 @@ export default function ProductsPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            role="switch"
+            aria-checked={!!v}
+            aria-label={`Produk aktif: ${row.name}`}
             onClick={() => handleToggleStatus(row)}
             className={`relative w-10 h-6 rounded-full border-2 border-brand-black transition-colors shrink-0 ${v ? "bg-success" : "bg-brand-sand"}`}
             style={{ boxShadow: "1px 1px 0 var(--shadow)" }}
@@ -325,7 +328,7 @@ export default function ProductsPage() {
               className={`absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all ${v ? "left-[19px]" : "left-[2px]"}`}
             />
           </button>
-          <NeoBadge color={v ? "green" : "gray"}>{v ? "Aktif" : "Nonaktif"}</NeoBadge>
+          {!v && <NeoBadge color="gray">Nonaktif</NeoBadge>}
         </div>
       ),
     },

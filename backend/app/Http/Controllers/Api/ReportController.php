@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Support\BusinessTime;
+use App\Support\TanggalToko;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
@@ -151,7 +152,7 @@ class ReportController extends Controller
                 ->groupBy(fn($t) => (int) $t->paid_at->wib()->month)
                 ->map(fn($rows, $month) => [
                     'period'             => $month,
-                    'label'              => \Illuminate\Support\Carbon::create()->month($month)->translatedFormat('F'),
+                    'label'              => TanggalToko::create()->month($month)->format('F'),
                     'total_transactions' => $rows->count(),
                     'total_revenue'      => (float) $rows->sum('amount'),
                 ])
@@ -168,7 +169,7 @@ class ReportController extends Controller
                 ->get()
                 ->map(fn($r) => [
                     'period'             => $r->period,
-                    'label'              => \Illuminate\Support\Carbon::parse($r->period)->format('d M'),
+                    'label'              => TanggalToko::parse($r->period)->format('d M'),
                     'total_transactions' => (int) $r->total_transactions,
                     'total_revenue'      => (float) $r->total_revenue,
                 ]);
