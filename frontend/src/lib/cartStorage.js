@@ -32,7 +32,7 @@ export function removeCart(key) {
 /**
  * Cocokkan keranjang tersimpan dengan katalog: nama dan harga diperbarui,
  * jumlah dibatasi stok, produk yang hilang atau habis dibuang.
- * @returns {{ items: object[], notice: string }} notice kosong = tidak ada perubahan
+ * @returns {{ items: object[], removed: string[], notice: string }} notice kosong = tidak ada perubahan
  */
 export function reconcileCart(items, products) {
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -58,5 +58,5 @@ export function reconcileCart(items, products) {
     repriced.length && `Harga diperbarui: ${repriced.join(", ")}.`,
   ].filter(Boolean).join("\n");
 
-  return { items: next, notice };
+  return { items: next, removed, notice };
 }

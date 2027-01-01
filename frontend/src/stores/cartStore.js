@@ -15,7 +15,7 @@
 //
 // Rumus harga:
 //   subtotal = Σ (item.price × item.quantity)
-//   diskon   = rupiah penuh, 0 sampai subtotal (lib/discount.js)
+//   diskon   = rupiah penuh, 0 sampai subtotal; isian salah tidak dipotong (lib/discount.js)
 //   tax      = Math.round((subtotal - diskon) × tarif PPN toko), tarif 0 kalau toko bukan PKP
 //   total    = subtotal - diskon + tax
 // ============================================================
@@ -62,7 +62,7 @@ const useCartStore = create((set, get) => ({
 
   getTaxRate: () => useAuthStore.getState().user?.tax_rate ?? DEFAULT_TAX_RATE,
 
-  /** { discount, tax, total } dari isi keranjang saat ini */
+  /** { discount, discountError, tax, total } dari isi keranjang saat ini */
   getTotals: () => orderTotals(get().getSubtotal(), get().discount, get().getTaxRate()),
 
   // Diskon dalam rupiah (persen sudah dihitung)

@@ -198,7 +198,7 @@ class ReportController extends Controller
                 'total_quantity' => (int) $p->total_quantity,
                 'total_revenue'  => (float) $p->total_revenue,
                 'total_cogs'     => (float) $p->total_cogs,
-                'profit'         => (float) $p->total_revenue - (float) $p->total_cogs,
+                // Tanpa laba per produk: total_revenue masih kotor (sebelum diskon transaksi)
             ]);
 
         // ===== RECENT TRANSACTIONS =====

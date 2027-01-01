@@ -8,6 +8,7 @@ import orderService from "@/services/orderService";
 import NeoCard  from "@/components/ui/NeoCard";
 import NeoBadge from "@/components/ui/NeoBadge";
 import { formatCurrency, formatDateTime, getOrderStatusConfig } from "@/lib/utils";
+import { describeSyncFlag } from "@/lib/offline/flags";
 
 export default function OrderDetailPage() {
   // ── State: ambil id order dari URL, lalu fetch detail satu kali ──
@@ -61,6 +62,20 @@ export default function OrderDetailPage() {
           )}
         </div>
       </NeoCard>
+
+      {order.sync_flags?.length > 0 && (
+        <div className="p-4 border-2 border-warning bg-warning/15">
+          <p className="font-black text-sm mb-1">Perlu dicek</p>
+          <ul className="list-disc pl-4 space-y-1 text-sm">
+            {order.sync_flags.map((flag) => (
+              <li key={`${flag.type}-${flag.product_id ?? ""}`}>
+                {describeSyncFlag(flag, (id) =>
+                  (order.items ?? []).find((it) => it.product_id === id)?.product_name ?? `produk #${id}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Item-item order */}
       <NeoCard noPad>

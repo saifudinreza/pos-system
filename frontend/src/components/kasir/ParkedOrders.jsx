@@ -7,14 +7,13 @@ import { useState } from "react";
 import BottomSheet from "@/components/mobile/BottomSheet";
 import { neoButtonClass } from "@/components/ui/NeoButton";
 import { formatCurrency } from "@/lib/utils";
-import { discountAmount } from "@/lib/discount";
+import { orderTotals } from "@/lib/discount";
 
 const BTN_MAIN = neoButtonClass({ variant: "primary", size: "lg", className: "w-full disabled:opacity-40" });
 
-const afterDiscount = (order) => {
-  const subtotal = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
-  return subtotal - discountAmount(subtotal, order.discount);
-};
+// Total setelah diskon dan PPN, harga saat disimpan (dicocokkan lagi saat dilanjutkan)
+const savedTotals = (order, taxRate) =>
+  orderTotals(order.items.reduce((s, i) => s + i.price * i.quantity, 0), order.discount, taxRate);
 
 const defaultName = (order) =>
   order.name || `Pesanan ${new Date(order.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
@@ -44,7 +43,7 @@ export function ParkSheet({ isOpen, onClose, busy, onSave }) {
   );
 }
 
-export function ParkedList({ isOpen, onClose, orders, busy, onResume, onDelete }) {
+export function ParkedList({ isOpen, onClose, orders, taxRate, busy, onResume, onDelete }) {
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Pesanan tersimpan" size="md" zIndex={60}>
       {orders.length === 0 ? (
@@ -59,7 +58,8 @@ export function ParkedList({ isOpen, onClose, orders, busy, onResume, onDelete }
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                 </p>
                 <p className="text-sm font-mono font-bold text-brand-rust">
-                  {formatCurrency(afterDiscount(order))}
+                  {formatCurrency(savedTotals(order, taxRate).total)}
+                  {savedTotals(order, taxRate).discountError && <span className="font-sans text-danger"> (diskon perlu dicek)</span>}
                 </p>
               </div>
               <button type="button" onClick={() => onDelete(order)} disabled={busy}

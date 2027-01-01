@@ -48,10 +48,10 @@ function OrderDetailModal({ order, onClose, onCancel, onVoid, onMarkPaid }) {
         </div>
 
         {/* Order dari kasir offline + catatan konflik saat sinkron */}
-        {order.source === "offline" && (
+        {(order.source === "offline" || order.sync_flags?.length > 0) && (
           <div className={`p-3 border-2 ${order.sync_flags?.length ? "bg-warning/15 border-warning" : "bg-brand-cream border-brand-black/10"}`}>
             <p className="text-xs font-black uppercase tracking-wider text-brand-black/60 mb-1">
-              Dibuat saat kasir offline{order.sync_flags?.length ? ", perlu dicek" : ""}
+              {order.source === "offline" ? "Dibuat saat kasir offline" : "Catatan sinkron"}{order.sync_flags?.length ? ", perlu dicek" : ""}
             </p>
             {order.sync_flags?.length > 0 && (
               <ul className="list-disc pl-4 space-y-1 text-sm">
